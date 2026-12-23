@@ -4,6 +4,8 @@ import { diary } from "@/lib/diary";
 import { names } from "@/lib/people";
 import { requireUser } from "@/lib/session";
 import { social } from "@/lib/social";
+import { mySharing, together } from "@/lib/together";
+import { setSharing } from "../together/actions";
 import { acceptFriend, removeFriend, takeRecommendation } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
@@ -18,6 +20,18 @@ export default async function Friends({ params, searchParams }: Props) {
   ]);
   const list = (links.data ?? []).map((f) => ({ ...f, other: (f.requester_id === user.id ? f.addressee_id : f.requester_id) as string }));
   const who = await names(supabase, list.map((f) => f.other));
+  const w = together[locale];
+  const sharing = await mySharing(supabase, user.id);
+  const [counts, reviews, kinds] = sharing
+    ? await Promise.all([
+        supabase.rpc("reading_counts"),
+        supabase.from("reviews").select("book_id, user_id, title, author, body").neq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
+        supabase.from("friendships").select("requester_id, addressee_id, kind"),
+      ])
+    : [null, null, null];
+  const readers = (counts?.data ?? []) as { user_id: string; this_month: number; this_year: number }[];
+  const writers = await names(supabase, [...readers.map((r) => r.user_id), ...(reviews?.data ?? []).map((r) => r.user_id as string)]);
+  const kind = new Map((kinds?.data ?? []).map((k) => [k.requester_id === user.id ? k.addressee_id : k.requester_id, k.kind as "friend" | "acquaintance"]));
   const hidden = (other: string) => (
     <>
       <input type="hidden" name="locale" value={locale} />
@@ -56,6 +70,7 @@ export default async function Friends({ params, searchParams }: Props) {
           return (
             <li key={f.other}>
               <strong>{who.get(f.other) ?? t.reader}</strong>
+              {kind.get(f.other) && <p className="muted">{w[kind.get(f.other)!]}</p>}
               {!f.accepted && <p className="muted">{incoming ? t.requests : t.waiting}</p>}
               {incoming && (
                 <form action={acceptFriend}>{hidden(f.other)}<button className="button">{t.accept}</button></form>
@@ -68,6 +83,47 @@ export default async function Friends({ params, searchParams }: Props) {
           );
         })}
       </ul>
+
+      {sharing && (
+        <section>
+          <h2>{w.countsTitle}</h2>
+          {sharing.counts && (
+            <>
+              <ul className="cards">
+                {readers.map((r) => (
+                  <li key={r.user_id}>
+                    <strong>{r.user_id === user.id ? w.you : (writers.get(r.user_id) ?? t.reader)}</strong>
+                    <p>{w.month}: {r.this_month}, {w.year}: {r.this_year}</p>
+                  </li>
+                ))}
+              </ul>
+              <p>{w.together}: {w.month} {readers.reduce((n, r) => n + r.this_month, 0)}, {w.year} {readers.reduce((n, r) => n + r.this_year, 0)}</p>
+            </>
+          )}
+          <form action={setSharing}>
+            <p className="muted">{w.countsHint}</p>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="what" value="counts" />
+            <button className={sharing.counts ? "button quiet" : "button"} name="on" value={sharing.counts ? "no" : "yes"}>
+              {sharing.counts ? w.stopCounts : w.joinCounts}
+            </button>
+          </form>
+        </section>
+      )}
+      {!!reviews?.data?.length && (
+        <section>
+          <h2>{w.reviewsTitle}</h2>
+          <ul className="cards">
+            {reviews.data.map((r) => (
+              <li key={r.book_id}>
+                <strong>{r.title}</strong>{r.author && `, ${r.author}`}
+                <p className="muted">{writers.get(r.user_id) ?? t.reader}</p>
+                <p className="note">{r.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

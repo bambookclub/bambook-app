@@ -1,0 +1,31 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { field, isId } from "@/lib/forms";
+import { requireUser } from "@/lib/session";
+
+// Row Level Security keeps every write to the signed-in person's own rows.
+export async function setSharing(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const what = field(form, "what", 7) === "ratings" ? "ratings" : "counts";
+  const back = `/${locale}/${what === "ratings" ? "books/top" : "friends"}`;
+  const on = form.get("on") === "yes";
+  const { error } = await supabase.from("sharing").upsert(what === "ratings" ? { ratings: on } : { counts: on }, { onConflict: "user_id" });
+  if (error) redirect(`${back}?error=1`);
+  revalidatePath(back);
+}
+
+export async function saveReview(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "book", 36);
+  if (!isId(id)) redirect(`/${locale}/books`);
+  const body = field(form, "body", 1000);
+  const { data: book } = await supabase.from("books").select("title, author").eq("id", id).maybeSingle();
+  if (!book) redirect(`/${locale}/books`);
+  const { error } = body && form.get("remove") !== "yes"
+    ? await supabase.from("reviews").upsert({ book_id: id, title: book.title, author: book.author, body }, { onConflict: "book_id" })
+    : await supabase.from("reviews").delete().eq("book_id", id);
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books/${id}`);
+}

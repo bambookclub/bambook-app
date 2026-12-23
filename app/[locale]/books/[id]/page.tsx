@@ -8,6 +8,8 @@ import { friendIds, names } from "@/lib/people";
 import { review } from "@/lib/review";
 import { share, sharePath } from "@/lib/share";
 import { social } from "@/lib/social";
+import { mySharing, together } from "@/lib/together";
+import { saveReview } from "../../together/actions";
 import { recommend } from "../../friends/actions";
 import { addNote, deleteBook, deleteNote, updateBook } from "../actions";
 
@@ -25,6 +27,9 @@ export default async function Book({ params, searchParams }: Props) {
   const failed = Boolean(error);
   const friends = await names(supabase, await friendIds(supabase, user.id));
   const s = social[locale];
+  const w = together[locale];
+  const sharing = book.status === "finished" ? await mySharing(supabase, user.id) : null;
+  const mine = sharing ? (await supabase.from("reviews").select("body").eq("book_id", book.id).maybeSingle()).data : null;
   const hidden = (
     <>
       <input type="hidden" name="locale" value={locale} />
@@ -79,6 +84,18 @@ export default async function Book({ params, searchParams }: Props) {
 
       {book.status === "finished" && (
         <ReviewShare path={sharePath(locale, book)} title={book.title} label={r.button} textLabel={r.text} copied={share[locale].copied} />
+      )}
+
+      {sharing && (
+        <form action={saveReview} className="stack" key={mine?.body ?? ""}>
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="book" value={book.id} />
+          <label>{w.reviewLabel}
+            <textarea name="body" required maxLength={1000} rows={3} defaultValue={mine?.body ?? ""} />
+          </label>
+          <button className="button">{w.reviewSave}</button>
+          {mine && <button className="button quiet" name="remove" value="yes">{w.reviewRemove}</button>}
+        </form>
       )}
 
       <ul className="cards">

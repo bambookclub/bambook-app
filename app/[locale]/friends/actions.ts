@@ -21,7 +21,7 @@ export async function requestFriend(form: FormData) {
     .select("requester_id")
     .or(`and(requester_id.eq.${other},addressee_id.eq.${user.id}),and(requester_id.eq.${user.id},addressee_id.eq.${other})`);
   if (!existing?.length) {
-    const { error } = await supabase.from("friendships").insert({ addressee_id: other });
+    const { error } = await supabase.from("friendships").insert({ addressee_id: other, ...(form.has("kind") && { kind: form.get("kind") === "acquaintance" ? "acquaintance" : "friend" }) });
     if (error) redirect(`${back}?error=1`);
   }
   redirect(back);

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import Offline from "@/components/Offline";
 import { dictionaries, isLocale, locales } from "@/lib/i18n";
 import "@fontsource-variable/literata";
 import "@fontsource-variable/golos-text";
@@ -28,7 +29,7 @@ export default async function Layout({ children, params }: Params & { children: 
   if (!isLocale(locale)) notFound();
   return (
     <html lang={locale}>
-      <body>{children}</body>
+      <body>{children}<Offline /></body>
     </html>
   );
 }

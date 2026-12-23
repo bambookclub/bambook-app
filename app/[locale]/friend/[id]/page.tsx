@@ -5,6 +5,7 @@ import { isId } from "@/lib/forms";
 import { dictionaries, isLocale } from "@/lib/i18n";
 import { about } from "@/lib/profile";
 import { social } from "@/lib/social";
+import { mySharing, together } from "@/lib/together";
 import { createClient, googleEnabled } from "@/lib/supabase/server";
 import { requestFriend } from "../../friends/actions";
 
@@ -14,9 +15,12 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
   const { locale, id } = await params;
   if (!isLocale(locale) || !isId(id)) notFound();
   const t = social[locale];
-  const user = (await (await createClient()).auth.getUser()).data.user;
+  const supabase = await createClient();
+  const user = (await supabase.auth.getUser()).data.user;
   const next = `/${locale}/friend/${id}`;
   if (user && !about(user.user_metadata)) redirect(`/${locale}/profile?next=${encodeURIComponent(next)}`);
+  const w = together[locale];
+  const ready = Boolean(user && (await mySharing(supabase, user.id)));
   return (
     <main>
       <h1>{t.addFriend}</h1>
@@ -35,6 +39,11 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
           <p>{t.addFriendHint}</p>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="other" value={id} />
+          {ready && (["friend", "acquaintance"] as const).map((kind) => (
+            <label key={kind} className="row">
+              <input type="radio" name="kind" value={kind} defaultChecked={kind === "friend"} /> {w[kind]}
+            </label>
+          ))}
           <button className="button">{t.addFriend}</button>
         </form>
       )}
