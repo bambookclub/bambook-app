@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { searchBooks } from "@/lib/books";
 import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { addBook } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; q?: string }> };
 
 export default async function Books({ params, searchParams }: Props) {
   const { supabase, locale } = await requireUser((await params).locale);
@@ -12,22 +13,61 @@ export default async function Books({ params, searchParams }: Props) {
     .from("books")
     .select("id, title, author, status, rating")
     .order("created_at", { ascending: false });
-  const failed = Boolean(error) || Boolean((await searchParams).error);
+  const { error: flag, q: rawQuery } = await searchParams;
+  const failed = Boolean(error) || Boolean(flag);
+  const q = String(rawQuery ?? "").trim().slice(0, 200);
+  const search = q ? await searchBooks(q) : null;
 
   return (
     <main>
       <p><Link href={`/${locale}`}>← BamBook Club</Link></p>
       <h1>{t.myBooks}</h1>
       {failed && <p role="alert">{t.error}</p>}
-      <form action={addBook} className="stack">
-        <input type="hidden" name="locale" value={locale} />
-        <input name="title" required maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
-        <input name="author" maxLength={200} placeholder={t.author} aria-label={t.author} />
-        <select name="status" aria-label={t.status}>
-          {statuses.map((s) => <option key={s} value={s}>{t.statuses[s]}</option>)}
-        </select>
-        <button className="button">{t.add}</button>
+      <form className="stack" action={`/${locale}/books`}>
+        <input name="q" type="search" required maxLength={200} defaultValue={q} placeholder={t.search} aria-label={t.search} />
+        <button className="button">{t.find}</button>
       </form>
+
+      {search?.failed && <p role="alert">{t.error}</p>}
+      {search && !search.failed && search.results.length === 0 && <p>{t.nothing}</p>}
+      {search && search.results.length > 0 && (
+        <ul className="cards">
+          {search.results.map((r, i) => (
+            <li key={`${r.source}-${i}`} className="found">
+              {r.cover && <img src={r.cover} alt="" width={40} loading="lazy" referrerPolicy="no-referrer" />}
+              <div>
+                <strong>{r.title}</strong>
+                <br />
+                <small>
+                  {r.author && `${r.author} · `}
+                  {r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer">{r.source}</a> : r.source}
+                </small>
+              </div>
+              <form action={addBook}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="title" value={r.title} />
+                <input type="hidden" name="author" value={r.author} />
+                <input type="hidden" name="isbn" value={r.isbn} />
+                <input type="hidden" name="url" value={r.url} />
+                <button className="button">{t.add}</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <details open={search?.results.length === 0}>
+        <summary>{t.manual}</summary>
+        <form action={addBook} className="stack">
+          <input type="hidden" name="locale" value={locale} />
+          <input name="title" required maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
+          <input name="author" maxLength={200} placeholder={t.author} aria-label={t.author} />
+          <select name="status" aria-label={t.status}>
+            {statuses.map((s) => <option key={s} value={s}>{t.statuses[s]}</option>)}
+          </select>
+          <button className="button">{t.add}</button>
+        </form>
+      </details>
       {books?.length === 0 && <p>{t.empty}</p>}
       <ul className="cards">
         {books?.map((b) => (

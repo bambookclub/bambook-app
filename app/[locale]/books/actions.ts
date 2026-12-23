@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ratings, statuses, type Status } from "@/lib/diary";
+import { legalUrl } from "@/lib/books";
 import { requireUser } from "@/lib/session";
 
 // Row Level Security limits every query below to the signed-in user's own rows.
@@ -13,11 +14,16 @@ export async function addBook(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const title = field(form, "title", 300);
   if (!title) redirect(`/${locale}/books`);
-  const { error } = await supabase
-    .from("books")
-    .insert({ title, author: field(form, "author", 200) || null, status: toStatus(field(form, "status", 10)) });
+  const { error } = await supabase.from("books").insert({
+    title,
+    author: field(form, "author", 200) || null,
+    isbn: field(form, "isbn", 13) || null,
+    legal_url: legalUrl(field(form, "url", 1000)),
+    status: toStatus(field(form, "status", 10)),
+  });
   if (error) redirect(`/${locale}/books?error=1`);
-  revalidatePath(`/${locale}/books`);
+  // Also clears the search results after adding from them.
+  redirect(`/${locale}/books`);
 }
 
 export async function updateBook(form: FormData) {

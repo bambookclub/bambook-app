@@ -1,0 +1,64 @@
+// Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
+export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books"; cover: string };
+
+const get = async (url: string) => {
+  const res = await fetch(url, {
+    headers: { "User-Agent": "BamBookClub (bambookclub.app@gmail.com)" },
+    signal: AbortSignal.timeout(6000),
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
+  return res.json();
+};
+
+/** Only catalogue pages may be stored as a book's legal link. */
+export function legalUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    url.protocol = "https:";
+    const { hostname, pathname } = url;
+    const ok =
+      (hostname === "openlibrary.org" && pathname.startsWith("/works/")) ||
+      /^books\.google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(hostname) ||
+      hostname === "play.google.com" && pathname.startsWith("/store/books") ||
+      hostname === "www.google.com" && pathname.startsWith("/books");
+    return ok ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function openLibrary(q: string): Promise<Found[]> {
+  const data = await get(`https://openlibrary.org/search.json?limit=8&fields=key,title,author_name,cover_i&q=${encodeURIComponent(q)}`);
+  return (data.docs ?? []).map((d: { key: string; title: string; author_name?: string[]; cover_i?: number }) => ({
+    title: d.title,
+    author: d.author_name?.slice(0, 3).join(", ") ?? "",
+    isbn: "",
+    url: `https://openlibrary.org${d.key}`,
+    source: "Open Library" as const,
+    cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg` : "",
+  }));
+}
+
+async function googleBooks(q: string): Promise<Found[]> {
+  const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=8&q=${encodeURIComponent(q)}`);
+  type Volume = { volumeInfo: { title: string; authors?: string[]; infoLink?: string; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: { smallThumbnail?: string } } };
+  return (data.items ?? []).map(({ volumeInfo: v }: Volume) => ({
+    title: v.title,
+    author: v.authors?.slice(0, 3).join(", ") ?? "",
+    isbn: v.industryIdentifiers?.find((i) => i.type === "ISBN_13")?.identifier ?? "",
+    url: legalUrl(v.infoLink ?? "") ?? "",
+    source: "Google Books" as const,
+    cover: v.imageLinks?.smallThumbnail?.replace(/^http:/, "https:") ?? "",
+  }));
+}
+
+/** Results from whichever catalogue answers; `failed` only when both are unavailable. */
+export async function searchBooks(q: string) {
+  const answers = await Promise.allSettled([openLibrary(q), googleBooks(q)]);
+  answers.forEach((a) => a.status === "rejected" && console.error("book search", String(a.reason)));
+  const lists = answers.map((a) => (a.status === "fulfilled" ? a.value : []));
+  // Interleave so both sources are visible near the top.
+  const results = lists[0].flatMap((item, i) => [item, lists[1][i]]).concat(lists[1].slice(lists[0].length)).filter(Boolean);
+  return { results, failed: answers.every((a) => a.status === "rejected") };
+}

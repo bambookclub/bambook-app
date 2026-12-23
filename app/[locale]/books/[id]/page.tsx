@@ -10,7 +10,7 @@ export default async function Book({ params, searchParams }: Props) {
   const { id, locale: raw } = await params;
   const { supabase, locale } = await requireUser(raw);
   const t = diary[locale];
-  const { data: book } = await supabase.from("books").select("id, title, author, status, rating").eq("id", id).maybeSingle();
+  const { data: book } = await supabase.from("books").select("id, title, author, status, rating, legal_url").eq("id", id).maybeSingle();
   if (!book) notFound();
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
   const failed = Boolean((await searchParams).error);
@@ -26,6 +26,7 @@ export default async function Book({ params, searchParams }: Props) {
       <p><Link href={`/${locale}/books`}>← {t.back}</Link></p>
       <h1>{book.title}</h1>
       {book.author && <p>{book.author}</p>}
+      {book.legal_url && <p><a href={book.legal_url} target="_blank" rel="noopener noreferrer">{t.legal} ↗</a></p>}
       {failed && <p role="alert">{t.error}</p>}
 
       <form action={updateBook} className="stack" key={`${book.status}-${book.rating}`}>
