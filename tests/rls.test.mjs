@@ -13,6 +13,7 @@ await db.exec(`
   grant usage on schema auth, public to anon, authenticated;
 `);
 await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0002_social.sql", "utf8"));
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
 await db.exec(`insert into auth.users values ('${A}'),('${B}'),('${C}')`);
@@ -43,6 +44,25 @@ assert.equal((await as(C, `select * from profiles where id = '${A}'`)).length, 0
 await as(B, "update friendships set accepted = true");
 await as(A, `insert into recommendations (to_id, title) values ('${B}', 'T')`);
 
+// Counts, reviews and the common list: nothing is shared before the person agrees.
+await as(B, "insert into books (title, status, rating, finished_on) values ('Book', 'finished', 4, current_date)");
+const seen = async (uid) => (await as(uid, "select * from reading_counts()")).map((r) => r.user_id).sort();
+assert.deepEqual(await seen(A), [A]);
+await as(B, "insert into sharing (counts, ratings) values (true, true)");
+assert.deepEqual(await seen(A), [A, B]);
+assert.deepEqual(await seen(C), [C]);
+await denied(C, `insert into sharing (user_id, counts) values ('${A}', true)`);
+await as(A, `insert into reviews (book_id, title, body) values ('${book.id}', 'Book', 'good')`);
+assert.equal((await as(B, "select * from reviews")).length, 1);
+assert.equal((await as(C, "select * from reviews")).length, 0);
+await denied(B, `insert into reviews (book_id, title, body) values ('${book.id}', 'x', 'x')`);
+await as(A, "insert into sharing (ratings) values (true)");
+assert.equal((await as(A, "select * from top_books()")).length, 0);
+await as(C, "insert into books (title, rating) values ('book ', 5)");
+await as(C, "insert into sharing (ratings) values (true)");
+assert.equal((await as(A, "select * from top_books()"))[0].votes, 3);
+await denied(C, "select export_base_data()");
+
 const [club] = await as(A, "insert into clubs (name) values ('Club') returning id, invite_code");
 await denied(B, `insert into club_posts (club_id, body) values ('${club.id}', 'x')`);
 await denied(B, `insert into club_members values ('${club.id}', '${B}')`);
@@ -57,6 +77,7 @@ await denied(C, "insert into translation_cache values ('i','en','t')");
 
 const [{ export_my_data: data }] = await as(B, "select export_my_data()");
 assert.equal(data.posts.length, 1);
+assert.equal(data.sharing.counts, true);
 
 const count = async (t) => Number((await db.query(`select count(*) n from ${t}`)).rows[0].n);
 await as(B, "select delete_my_account()");
@@ -64,5 +85,6 @@ assert.equal(await count("club_posts"), 1);
 assert.equal(await count("friendships"), 0);
 assert.equal(await count("recommendations"), 0);
 await as(A, "select delete_my_account()");
-for (const t of ["books", "notes", "clubs", "club_members", "club_posts"]) assert.equal(await count(t), 0, t);
+await as(C, "select delete_my_account()");
+for (const t of ["books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing"]) assert.equal(await count(t), 0, t);
 console.log("RLS and GDPR cascade checks passed");
