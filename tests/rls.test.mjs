@@ -35,6 +35,11 @@ await as(A, `insert into friendships (addressee_id) values ('${B}')`);
 await as(A, "update friendships set accepted = true");
 assert.equal((await as(A, "select accepted from friendships"))[0].accepted, false);
 await denied(B, `update friendships set requester_id = '${C}'`);
+await db.exec(`insert into profiles (id, display_name) values ('${A}', 'A'), ('${B}', 'B'), ('${C}', 'C')`);
+// The invited person sees who is asking; the one asking sees no name until accepted.
+assert.equal((await as(B, `select * from profiles where id = '${A}'`)).length, 1);
+assert.equal((await as(A, `select * from profiles where id = '${B}'`)).length, 0);
+assert.equal((await as(C, `select * from profiles where id = '${A}'`)).length, 0);
 await as(B, "update friendships set accepted = true");
 await as(A, `insert into recommendations (to_id, title) values ('${B}', 'T')`);
 

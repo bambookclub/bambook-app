@@ -3,19 +3,25 @@ import { notFound } from "next/navigation";
 import ShareButton from "@/components/ShareButton";
 import { diary, ratings, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
+import { friendIds, names } from "@/lib/people";
 import { share, sharePath } from "@/lib/share";
+import { social } from "@/lib/social";
+import { recommend } from "../../friends/actions";
 import { addNote, deleteBook, deleteNote, updateBook } from "../actions";
 
-type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string }> };
+type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string }> };
 
 export default async function Book({ params, searchParams }: Props) {
   const { id, locale: raw } = await params;
-  const { supabase, locale } = await requireUser(raw);
+  const { supabase, user, locale } = await requireUser(raw);
   const t = diary[locale];
   const { data: book } = await supabase.from("books").select("id, title, author, status, rating, legal_url").eq("id", id).maybeSingle();
   if (!book) notFound();
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
-  const failed = Boolean((await searchParams).error);
+  const { error, sent } = await searchParams;
+  const failed = Boolean(error);
+  const friends = await names(supabase, await friendIds(supabase, user.id));
+  const s = social[locale];
   const hidden = (
     <>
       <input type="hidden" name="locale" value={locale} />
@@ -31,6 +37,22 @@ export default async function Book({ params, searchParams }: Props) {
       {book.legal_url && <p><a href={book.legal_url} target="_blank" rel="noopener noreferrer">{t.legal} ↗</a></p>}
       {failed && <p role="alert">{t.error}</p>}
       <ShareButton path={sharePath(locale, book)} title={book.title} label={share[locale].button} copied={share[locale].copied} />
+
+      {sent && <p role="status">{s.sent}</p>}
+      {friends.size > 0 && (
+        <details>
+          <summary>{s.recommend}</summary>
+          <form action={recommend} className="stack">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="book" value={book.id} />
+            <select name="other" aria-label={s.friends}>
+              {[...friends].map(([friend, name]) => <option key={friend} value={friend}>{name}</option>)}
+            </select>
+            <textarea name="message" maxLength={1000} rows={2} placeholder={s.message} aria-label={s.message} />
+            <button className="button">{s.send}</button>
+          </form>
+        </details>
+      )}
 
       <form action={updateBook} className="stack" key={`${book.status}-${book.rating}`}>
         {hidden}

@@ -1,0 +1,61 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { field, isId } from "@/lib/forms";
+import { requireUser } from "@/lib/session";
+
+// Who may do what is enforced by Row Level Security.
+async function context(form: FormData) {
+  const ctx = await requireUser(field(form, "locale", 2));
+  const club = field(form, "club", 36);
+  return { ...ctx, club, back: `/${ctx.locale}/clubs/${club}` };
+}
+
+export async function createClub(form: FormData) {
+  const { supabase, locale } = await context(form);
+  const name = field(form, "name", 80);
+  if (!name) redirect(`/${locale}/clubs`);
+  const { data, error } = await supabase.from("clubs").insert({ name }).select("id").single();
+  if (error) redirect(`/${locale}/clubs?error=1`);
+  redirect(`/${locale}/clubs/${data.id}`);
+}
+
+export async function joinClub(form: FormData) {
+  const { supabase, locale } = await context(form);
+  const code = field(form, "code", 36);
+  const { data, error } = isId(code) ? await supabase.rpc("join_club", { code }) : { data: null, error: true };
+  if (error) redirect(`/${locale}/clubs?error=1`);
+  redirect(`/${locale}/clubs/${data}`);
+}
+
+export async function addPost(form: FormData) {
+  const { supabase, club, back } = await context(form);
+  const body = field(form, "body", 5000);
+  if (!body) redirect(back);
+  const { error } = await supabase.from("club_posts").insert({ club_id: club, body, is_spoiler: form.get("spoiler") === "yes" });
+  if (error) redirect(`${back}?error=1`);
+  revalidatePath(back);
+}
+
+export async function deletePost(form: FormData) {
+  const { supabase, back } = await context(form);
+  const { error } = await supabase.from("club_posts").delete().eq("id", field(form, "post", 36));
+  if (error) redirect(`${back}?error=1`);
+  revalidatePath(back);
+}
+
+export async function leaveClub(form: FormData) {
+  const { supabase, user, locale, club, back } = await context(form);
+  const { error } = await supabase.from("club_members").delete().eq("club_id", club).eq("user_id", user.id);
+  if (error) redirect(`${back}?error=1`);
+  redirect(`/${locale}/clubs`);
+}
+
+export async function deleteClub(form: FormData) {
+  const { supabase, locale, club, back } = await context(form);
+  if (form.get("confirm") !== "yes") redirect(back);
+  const { error } = await supabase.from("clubs").delete().eq("id", club);
+  if (error) redirect(`${back}?error=1`);
+  redirect(`/${locale}/clubs`);
+}
