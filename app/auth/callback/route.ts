@@ -1,0 +1,24 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { defaultLocale, isLocale } from "@/lib/i18n";
+import { createClient } from "@/lib/supabase/server";
+
+export async function GET(request: NextRequest) {
+  const value = request.nextUrl.searchParams.get("locale") ?? "";
+  const locale = isLocale(value) ? value : defaultLocale;
+  const fail = NextResponse.redirect(new URL(`/${locale}?auth=error`, request.url));
+  const code = request.nextUrl.searchParams.get("code");
+  if (!code) return fail;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error || !data.user) return fail;
+
+  // First sign-in creates the profile; later sign-ins leave the user's own edits alone.
+  const name = String(data.user.user_metadata?.full_name ?? "").trim().slice(0, 60) || "Reader";
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .upsert({ id: data.user.id, display_name: name, locale }, { onConflict: "id", ignoreDuplicates: true });
+  if (profileError) console.error("profile upsert failed", profileError.code);
+
+  return NextResponse.redirect(new URL(`/${locale}`, request.url));
+}
