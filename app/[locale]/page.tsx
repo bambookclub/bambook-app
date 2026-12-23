@@ -4,7 +4,6 @@ import { account } from "@/lib/account";
 import { diary } from "@/lib/diary";
 import LangSelect from "@/components/LangSelect";
 import Shelf from "@/components/Shelf";
-import Spoiler from "@/components/Spoiler";
 import { dictionaries, isLocale, locales } from "@/lib/i18n";
 import { createClient, googleEnabled } from "@/lib/supabase/server";
 
@@ -27,6 +26,7 @@ export default async function Home({ params, searchParams }: Props) {
         <LangSelect current={locale} options={locales.map((code) => ({ code, name: dictionaries[code].names }))} />
       </header>
       <Shelf />
+      <div className="hero">
       <h1>{t.tagline}</h1>
       <p className="muted">{t.description}</p>
       {auth === "error" && <p role="alert">{t.authError}</p>}
@@ -38,9 +38,11 @@ export default async function Home({ params, searchParams }: Props) {
           <button className={user ? "button quiet" : "button"}>{user ? t.signOut : t.signIn}</button>
         </form>
       )}
-      <ul className="features">{t.features.map((f) => <li key={f}>{f}</li>)}</ul>
-      <Spoiler label={t.spoiler}>{t.example}</Spoiler>
-      <p className="muted"><small>{t.soon} <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></small></p>
+      </div>
+      <ul className="features">
+        {t.features.map(([title, text]) => <li key={title}><h2>{title}</h2><p className="muted">{text}</p></li>)}
+      </ul>
+      <footer><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
     </main>
   );
 }
