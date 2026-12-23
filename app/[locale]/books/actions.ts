@@ -14,14 +14,16 @@ export async function addBook(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const title = field(form, "title", 300);
   if (!title) redirect(`/${locale}/books`);
-  const { error } = await supabase.from("books").insert({
+  const status = toStatus(field(form, "status", 10));
+  const { data: added, error } = await supabase.from("books").insert({
     title,
     author: field(form, "author", 200) || null,
     isbn: field(form, "isbn", 13) || null,
     legal_url: legalUrl(field(form, "url", 1000)),
-    status: toStatus(field(form, "status", 10)),
-  });
+    status,
+  }).select("id").single();
   if (error) redirect(`/${locale}/books?error=1`);
+  if (status === "finished") redirect(`/${locale}/books/${added.id}?rate=1`);
   // Also clears the search results after adding from them.
   redirect(`/${locale}/books`);
 }
@@ -34,6 +36,7 @@ export async function updateBook(form: FormData) {
   const today = new Date().toISOString().slice(0, 10);
   const { data: book } = await supabase.from("books").select("started_on, finished_on").eq("id", id).single();
   if (!book) redirect(`/${locale}/books`);
+  if (status === "finished" && !ratings.includes(rating)) redirect(`/${locale}/books/${id}?rate=1`);
   const { error } = await supabase
     .from("books")
     .update({
@@ -44,7 +47,7 @@ export async function updateBook(form: FormData) {
     })
     .eq("id", id);
   if (error) redirect(`/${locale}/books/${id}?error=1`);
-  revalidatePath(`/${locale}/books/${id}`);
+  redirect(`/${locale}/books/${id}`);
 }
 
 export async function deleteBook(form: FormData) {

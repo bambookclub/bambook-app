@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ReviewShare from "@/components/ReviewShare";
 import ShareButton from "@/components/ShareButton";
 import { diary, ratings, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { friendIds, names } from "@/lib/people";
+import { review } from "@/lib/review";
 import { share, sharePath } from "@/lib/share";
 import { social } from "@/lib/social";
 import { recommend } from "../../friends/actions";
 import { addNote, deleteBook, deleteNote, updateBook } from "../actions";
 
-type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string }> };
+type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string }> };
 
 export default async function Book({ params, searchParams }: Props) {
   const { id, locale: raw } = await params;
@@ -18,7 +20,8 @@ export default async function Book({ params, searchParams }: Props) {
   const { data: book } = await supabase.from("books").select("id, title, author, status, rating, legal_url").eq("id", id).maybeSingle();
   if (!book) notFound();
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
-  const { error, sent } = await searchParams;
+  const { error, sent, rate } = await searchParams;
+  const r = review[locale];
   const failed = Boolean(error);
   const friends = await names(supabase, await friendIds(supabase, user.id));
   const s = social[locale];
@@ -54,21 +57,29 @@ export default async function Book({ params, searchParams }: Props) {
         </details>
       )}
 
-      <form action={updateBook} className="stack" key={`${book.status}-${book.rating}`}>
+      <form action={updateBook} className="stack" key={`${book.status}-${book.rating}-${rate}`}>
         {hidden}
+        {rate && <p role="alert">{r.needRating}</p>}
         <label>{t.status}
-          <select name="status" defaultValue={book.status}>
+          <select name="status" defaultValue={rate ? "finished" : book.status}>
             {statuses.map((s) => <option key={s} value={s}>{t.statuses[s]}</option>)}
           </select>
         </label>
         <label>{t.rating}
-          <select name="rating" defaultValue={book.rating ? String(Number(book.rating)) : ""}>
+          <select name="rating" required={Boolean(rate)} defaultValue={book.rating ? String(Number(book.rating)) : ""}>
             <option value="">{t.noRating}</option>
             {ratings.map((r) => <option key={r} value={r}>★ {r}</option>)}
           </select>
         </label>
+        <ul className="muted">
+          {r.hints.map((hint, i) => <li key={hint}>★ {5 - i}: {hint}</li>)}
+        </ul>
         <button className="button">{t.save}</button>
       </form>
+
+      {book.status === "finished" && (
+        <ReviewShare path={sharePath(locale, book)} title={book.title} label={r.button} textLabel={r.text} copied={share[locale].copied} />
+      )}
 
       <ul className="cards">
         {notes?.map((n) => (

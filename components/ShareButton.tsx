@@ -2,17 +2,17 @@
 
 import { useState } from "react";
 
-export default function ShareButton({ path, title, label, copied }: { path: string; title: string; label: string; copied: string }) {
+export default function ShareButton({ path, title, label, copied, text }: { path: string; title: string; label: string; copied: string; text?: string }) {
   const [link, setLink] = useState("");
   async function share() {
     const url = new URL(path, window.location.origin).toString();
     try {
-      if (navigator.share) return await navigator.share({ title, url });
-      await navigator.clipboard.writeText(url);
+      if (navigator.share) return await navigator.share({ title, url, text: text || undefined });
+      await navigator.clipboard.writeText(text ? `${text}\n${url}` : url);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
     }
-    setLink(url);
+    setLink(text ? `${text} ${url}` : url);
   }
   return (
     <div className="stack">
