@@ -5,13 +5,12 @@ import assert from "node:assert/strict";
 
 const db = new PGlite();
 await db.exec(`
-  create role anon; create role authenticated;
+  create role anon; create role authenticated; create role service_role;
   create schema auth;
   create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
 `);
 await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
 
@@ -48,7 +47,7 @@ await as(A, `insert into club_posts (club_id, body) values ('${club.id}', 'hi')`
 assert.equal((await as(B, "select * from club_posts")).length, 2);
 assert.equal((await as(C, "select * from club_posts")).length, 0);
 await db.exec("insert into translation_cache values ('h','en','t')");
-assert.equal((await as(C, "select * from translation_cache")).length, 0);
+await denied(C, "select * from translation_cache");
 await denied(C, "insert into translation_cache values ('i','en','t')");
 
 const [{ export_my_data: data }] = await as(B, "select export_my_data()");

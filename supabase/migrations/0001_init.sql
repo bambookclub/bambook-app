@@ -177,8 +177,16 @@ create policy delete_posts on public.club_posts for delete to authenticated usin
   user_id = auth.uid()
   or exists (select 1 from public.clubs c where c.id = club_id and c.owner_id = auth.uid()));
 
+-- Explicit table privileges: do not rely on Supabase auto-granting. Nothing for anon.
+revoke all on public.profiles, public.books, public.notes, public.friendships, public.recommendations,
+  public.clubs, public.club_members, public.club_posts, public.translation_cache from anon, authenticated;
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on public.profiles, public.books, public.notes to authenticated;
+grant select, insert, delete on public.friendships, public.recommendations, public.clubs, public.club_posts to authenticated;
+grant select, delete on public.club_members to authenticated;
+grant select, insert, update, delete on public.translation_cache to service_role;
+
 -- Only these columns may be updated
-revoke update on public.friendships, public.clubs from anon, authenticated;
 grant update (accepted) on public.friendships to authenticated;
 grant update (name) on public.clubs to authenticated;
 
