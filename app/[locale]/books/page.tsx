@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { searchBooks } from "@/lib/books";
+import { searchBooks, spine } from "@/lib/books";
 import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { addBook } from "./actions";
@@ -23,7 +23,7 @@ export default async function Books({ params, searchParams }: Props) {
       <p><Link href={`/${locale}`}>← BamBook Club</Link></p>
       <h1>{t.myBooks}</h1>
       {failed && <p role="alert">{t.error}</p>}
-      <form className="stack" action={`/${locale}/books`}>
+      <form className="search" action={`/${locale}/books`}>
         <input name="q" type="search" required maxLength={200} defaultValue={q} placeholder={t.search} aria-label={t.search} />
         <button className="button">{t.find}</button>
       </form>
@@ -71,10 +71,13 @@ export default async function Books({ params, searchParams }: Props) {
       {books?.length === 0 && <p>{t.empty}</p>}
       <ul className="cards">
         {books?.map((b) => (
-          <li key={b.id}>
+          <li key={b.id} className="book" style={{ "--spine": spine(b.title) } as React.CSSProperties}>
             <Link href={`/${locale}/books/${b.id}`}>{b.title}</Link>
-            <br />
-            <small>{[b.author, t.statuses[b.status as keyof typeof t.statuses], b.rating && `★ ${b.rating}`].filter(Boolean).join(" · ")}</small>
+            {b.author && <p>{b.author}</p>}
+            <p>
+              {t.statuses[b.status as keyof typeof t.statuses]}
+              {b.rating && <span className="stars">{"  "}★ {Number(b.rating)}</span>}
+            </p>
           </li>
         ))}
       </ul>

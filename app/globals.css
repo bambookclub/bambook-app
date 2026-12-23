@@ -1,20 +1,63 @@
-:root { color-scheme: light dark; }
-body { margin: 0; font: 1.05rem/1.6 system-ui, sans-serif; }
-main { max-width: 36rem; margin: 0 auto; padding: 1.5rem; }
-nav { display: flex; flex-wrap: wrap; gap: .75rem; font-size: .9rem; }
-nav a { color: inherit; }
-nav a[aria-current] { font-weight: 700; }
-.spoiler { display: block; width: 100%; padding: 1rem; font: inherit; color: inherit; background: none; border: 1px dashed; border-radius: .5rem; cursor: pointer; }
-.spoiler span { display: block; filter: blur(6px); user-select: none; }
-.button { display: inline-block; text-decoration: none; font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: .5rem; background: #2f6b4f; color: #fff; cursor: pointer; }
-.stack { display: grid; gap: .6rem; margin: 1.5rem 0; }
-.stack label { display: grid; gap: .2rem; }
-input, select, textarea { font: inherit; padding: .5rem; border: 1px solid; border-radius: .5rem; background: Canvas; color: CanvasText; }
-.cards { list-style: none; padding: 0; display: grid; gap: .8rem; }
-.cards li { border: 1px solid; border-radius: .5rem; padding: .8rem 1rem; }
-.cards a { color: inherit; font-weight: 700; }
-.note { white-space: pre-wrap; margin: .3rem 0; }
+:root {
+  color-scheme: light dark;
+  --paper: #f1f5ec; --surface: #ffffff; --ink: #172b20; --muted: #55685b; --line: #cbd8c4;
+  --bamboo: #2f6b4f; --on-bamboo: #ffffff; --leaf: #8bb04a; --shoot: #e2bc3a;
+  --serif: "Literata Variable", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0f1d16; --surface: #172a20; --ink: #e8f0e4; --muted: #a3b7a8; --line: #2e4738; --bamboo: #9cc45c; --on-bamboo: #10221a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 "Golos Text Variable", system-ui, sans-serif; }
+main { max-width: 38rem; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+h1 { font: 650 clamp(2rem, 7vw, 2.9rem)/1.12 var(--serif); letter-spacing: -.01em; margin: 1.25rem 0 1rem; text-wrap: balance; }
+a { color: var(--bamboo); text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--shoot); outline-offset: 2px; }
+.muted { color: var(--muted); }
+
+.brand { font: 700 1.15rem var(--serif); margin: 0 0 .5rem; }
+nav { display: flex; flex-wrap: wrap; gap: .1rem .9rem; font-size: .875rem; }
+nav a { color: var(--muted); text-decoration: none; padding: .2rem 0; border-bottom: 2px solid transparent; }
+nav a[aria-current] { color: var(--ink); border-color: var(--leaf); }
+
+/* The shelf: book spines standing like bamboo stalks. */
+.shelf { display: flex; align-items: flex-end; gap: 5px; height: 9.5rem; margin-top: 1.75rem; border-bottom: 7px solid var(--ink); }
+.shelf i { flex: 1; max-width: 3.4rem; height: var(--h); border-radius: 5px 5px 0 0; background:
+  linear-gradient(var(--paper), var(--paper)) 0 30%/100% 3px no-repeat,
+  linear-gradient(var(--paper), var(--paper)) 0 68%/100% 3px no-repeat, var(--c); }
+.shelf i:last-child { transform-origin: bottom left; transform: rotate(-9deg); margin-left: 1.1rem; }
+
+.features { list-style: none; padding: 0; margin: 2.5rem 0 1.5rem; border-top: 1px solid var(--line); }
+.features li { padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.account { margin: 1.5rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.account p { margin: 0; width: 100%; }
+
+.button, button { font: 600 1rem/1.3 "Golos Text Variable", system-ui, sans-serif; cursor: pointer; border-radius: 999px; }
+.button { display: inline-block; text-align: center; text-decoration: none; padding: .75rem 1.4rem; border: 2px solid var(--bamboo); background: var(--bamboo); color: var(--on-bamboo); }
+.button.quiet { background: transparent; color: var(--bamboo); }
+details button { padding: .4rem 1rem; border: 1px solid #b4432f; background: transparent; color: inherit; }
+summary { cursor: pointer; margin: .5rem 0; color: var(--muted); }
+
+input, select, textarea { width: 100%; font: inherit; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); color: var(--ink); }
+.stack { display: grid; gap: .7rem; margin: 1.5rem 0; }
+.stack label { display: grid; gap: .25rem; color: var(--muted); font-size: .9rem; }
+.search { display: flex; gap: .5rem; margin: 1.25rem 0; }
+.search input { flex: 1; min-width: 0; border-radius: 999px; }
+
+.cards { list-style: none; padding: 0; display: grid; gap: .6rem; margin: 1.5rem 0; }
+.cards li { background: var(--surface); border-radius: .25rem .8rem .8rem .25rem; padding: .85rem 1rem; }
+.cards li.book { border-left: 10px solid var(--spine); position: relative; }
+.book a { font: 650 1.15rem/1.3 var(--serif); color: var(--ink); text-decoration: none; }
+.book a::after { content: ""; position: absolute; inset: 0; }
+.book p, .found p { margin: .15rem 0 0; font-size: .9rem; color: var(--muted); }
+.book:hover { outline: 2px solid var(--leaf); }
+.stars { color: var(--ink); font-weight: 600; white-space: nowrap; margin-left: .75rem; }
 .cards li.found { display: flex; gap: .8rem; align-items: center; }
+.found img { border-radius: 2px; }
 .found div { flex: 1; min-width: 0; }
-.found a { font-weight: 400; }
-summary { cursor: pointer; margin: .5rem 0; }
+.found strong { font-family: var(--serif); }
+.found .button { padding: .45rem .9rem; font-size: .9rem; }
+.note { white-space: pre-wrap; margin: .3rem 0; font-family: var(--serif); }
+
+.spoiler { display: block; width: 100%; padding: 1rem; color: inherit; background: var(--surface); border: 1px dashed var(--leaf); border-radius: .8rem; }
+.spoiler span { display: block; filter: blur(6px); user-select: none; }

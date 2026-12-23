@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { dictionaries, isLocale, locales } from "@/lib/i18n";
+import "@fontsource-variable/literata";
+import "@fontsource-variable/golos-text";
 import "../globals.css";
 
 type Params = { params: Promise<{ locale: string }> };

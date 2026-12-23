@@ -62,3 +62,9 @@ export async function searchBooks(q: string) {
   const results = lists[0].flatMap((item, i) => [item, lists[1][i]]).concat(lists[1].slice(lists[0].length)).filter(Boolean);
   return { results, failed: answers.every((a) => a.status === "rejected") };
 }
+
+/** A stable spine colour per title, so a book looks the same every visit. */
+export function spine(title: string) {
+  const colors = ["#2f6b4f", "#8bb04a", "#e2bc3a", "#3f7d5a", "#a9c46c", "#1f4a37"];
+  return colors[[...title].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % colors.length];
+}
