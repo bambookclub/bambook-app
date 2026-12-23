@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ShareButton from "@/components/ShareButton";
 import { diary, ratings, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
+import { share, sharePath } from "@/lib/share";
 import { addNote, deleteBook, deleteNote, updateBook } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string }> };
@@ -28,6 +30,7 @@ export default async function Book({ params, searchParams }: Props) {
       {book.author && <p>{book.author}</p>}
       {book.legal_url && <p><a href={book.legal_url} target="_blank" rel="noopener noreferrer">{t.legal} ↗</a></p>}
       {failed && <p role="alert">{t.error}</p>}
+      <ShareButton path={sharePath(locale, book)} title={book.title} label={share[locale].button} copied={share[locale].copied} />
 
       <form action={updateBook} className="stack" key={`${book.status}-${book.rating}`}>
         {hidden}
