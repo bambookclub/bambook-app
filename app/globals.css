@@ -1,11 +1,8 @@
 :root {
-  color-scheme: light dark;
-  --paper: #f1f5ec; --surface: #ffffff; --ink: #172b20; --muted: #55685b; --line: #cbd8c4;
-  --bamboo: #2f6b4f; --on-bamboo: #ffffff; --leaf: #8bb04a; --shoot: #e2bc3a;
+  color-scheme: dark;
+  --paper: #0f1d16; --surface: #172a20; --ink: #e8f0e4; --muted: #a3b7a8; --line: #2e4738;
+  --bamboo: #9cc45c; --on-bamboo: #10221a; --leaf: #8bb04a; --shoot: #e2bc3a;
   --serif: "Literata Variable", Georgia, serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --paper: #0f1d16; --surface: #172a20; --ink: #e8f0e4; --muted: #a3b7a8; --line: #2e4738; --bamboo: #9cc45c; --on-bamboo: #10221a; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 "Golos Text Variable", system-ui, sans-serif; }
@@ -21,8 +18,7 @@ nav a { color: var(--muted); text-decoration: none; padding: .2rem 0; border-bot
 nav a[aria-current] { color: var(--ink); border-color: var(--leaf); }
 
 /* The shelf: a photo-like picture of books with bamboo spines. */
-.shelf { display: block; width: 100%; height: auto; margin-top: 1.5rem; border-radius: 1rem; }
-@media (prefers-color-scheme: dark) { .shelf { filter: brightness(.82); } }
+.shelf { display: block; width: 100%; height: auto; margin-top: 1.5rem; border-radius: 0 0 .5rem .5rem; }
 
 .features { list-style: none; padding: 0; margin: 2.5rem 0 1.5rem; border-top: 1px solid var(--line); }
 .features li { padding: .7rem 0; border-bottom: 1px solid var(--line); }

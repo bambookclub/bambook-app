@@ -9,7 +9,7 @@ import "../globals.css";
 type Params = { params: Promise<{ locale: string }> };
 
 export const generateStaticParams = () => locales.map((locale) => ({ locale }));
-export const viewport: Viewport = { themeColor: "#2f6b4f" };
+export const viewport: Viewport = { themeColor: "#0f1d16" };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale } = await params;
