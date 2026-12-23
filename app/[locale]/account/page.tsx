@@ -1,6 +1,6 @@
 import Link from "next/link";
 import CopyText from "@/components/CopyText";
-import { account } from "@/lib/account";
+import { account, deleteWord } from "@/lib/account";
 import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { deleteAccount } from "./actions";
@@ -54,6 +54,10 @@ export default async function Account({ params, searchParams }: Props) {
           <input type="hidden" name="locale" value={locale} />
           <p>{t.removeHint}</p>
           <label className="check"><input type="checkbox" name="confirm" value="yes" required /> {t.confirm}</label>
+          <label>
+            {deleteWord[locale].ask} <strong>{deleteWord[locale].word}</strong>
+            <input name="word" required autoComplete="off" />
+          </label>
           <button className="button">{t.remove}</button>
         </form>
       </details>

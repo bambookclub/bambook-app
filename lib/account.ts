@@ -44,3 +44,13 @@ export const account: Record<Locale, Words> = {
     "Télécharger mes données", "Un seul fichier avec tout ce que vous avez ajouté.", "Supprimer le compte",
     "Vos livres, remarques et notes seront supprimés définitivement.", "Oui, tout supprimer définitivement", "Confidentialité"]),
 };
+
+// Deleting everything takes a typed word, so it cannot happen by a stray tap.
+export const deleteWord: Record<Locale, { word: string; ask: string }> = {
+  uk: { word: "ВИДАЛИТИ", ask: "Спочатку завантажте свої дані. Щоб видалити, впишіть слово" },
+  pl: { word: "USUŃ", ask: "Najpierw pobierz swoje dane. Aby usunąć, wpisz słowo" },
+  en: { word: "DELETE", ask: "Download your data first. To delete, type the word" },
+  ru: { word: "УДАЛИТЬ", ask: "Сначала скачайте свои данные. Чтобы удалить, впишите слово" },
+  de: { word: "LÖSCHEN", ask: "Lade zuerst deine Daten herunter. Zum Löschen tippe das Wort" },
+  fr: { word: "SUPPRIMER", ask: "Téléchargez d'abord vos données. Pour supprimer, saisissez le mot" },
+};
