@@ -1,8 +1,10 @@
 import Link from "next/link";
 import Scanner from "@/components/Scanner";
+import { isOwner } from "@/lib/admin";
 import { account } from "@/lib/account";
 import { searchBooks, spine } from "@/lib/books";
 import { diary, scan, statuses, top } from "@/lib/diary";
+import { profileWords } from "@/lib/profile";
 import { social } from "@/lib/social";
 import { requireUser } from "@/lib/session";
 import { addBook } from "./actions";
@@ -10,7 +12,7 @@ import { addBook } from "./actions";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; q?: string }> };
 
 export default async function Books({ params, searchParams }: Props) {
-  const { supabase, locale } = await requireUser((await params).locale);
+  const { supabase, user, locale } = await requireUser((await params).locale);
   const t = diary[locale];
   const { data: books, error } = await supabase
     .from("books")
@@ -25,7 +27,7 @@ export default async function Books({ params, searchParams }: Props) {
     <main>
       <p><Link href={`/${locale}`}>← BamBook Club</Link></p>
       <h1>{t.myBooks}</h1>
-      <p><Link className="button quiet" href={`/${locale}/books/top`}>{top[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/account`}>{account[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/friends`}>{social[locale].friends}</Link>{" "}<Link className="button quiet" href={`/${locale}/clubs`}>{social[locale].clubs}</Link></p>
+      <p><Link className="button quiet" href={`/${locale}/books/top`}>{top[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/account`}>{account[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/friends`}>{social[locale].friends}</Link>{" "}<Link className="button quiet" href={`/${locale}/clubs`}>{social[locale].clubs}</Link>{" "}<Link className="button quiet" href={`/${locale}/profile`}>{profileWords[locale].title}</Link>{isOwner(user) && <>{" "}<Link className="button quiet" href={`/${locale}/stats`}>Статистика читателей</Link></>}</p>
       {failed && <p role="alert">{t.error}</p>}
       <form className="search" action={`/${locale}/books`}>
         <input name="q" type="search" required maxLength={200} defaultValue={q} placeholder={t.search} aria-label={t.search} />

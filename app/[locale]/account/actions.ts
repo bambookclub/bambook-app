@@ -5,7 +5,7 @@ import { deleteWord } from "@/lib/account";
 import { requireUser } from "@/lib/session";
 
 export async function deleteAccount(form: FormData) {
-  const { supabase, locale } = await requireUser(String(form.get("locale")));
+  const { supabase, locale } = await requireUser(String(form.get("locale")), true);
   const typed = String(form.get("word") ?? "").trim().toLocaleUpperCase(locale);
   if (form.get("confirm") !== "yes" || typed !== deleteWord[locale].word) redirect(`/${locale}/account`);
   const { error } = await supabase.rpc("delete_my_account");

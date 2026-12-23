@@ -8,7 +8,7 @@ import { deleteAccount } from "./actions";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 
 export default async function Account({ params, searchParams }: Props) {
-  const { supabase, locale } = await requireUser((await params).locale);
+  const { supabase, locale } = await requireUser((await params).locale, true);
   const t = account[locale];
   const d = diary[locale];
   const [books, notes] = await Promise.all([

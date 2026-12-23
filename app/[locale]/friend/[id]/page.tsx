@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { isId } from "@/lib/forms";
 import { isLocale } from "@/lib/i18n";
+import { about } from "@/lib/profile";
 import { social } from "@/lib/social";
 import { createClient } from "@/lib/supabase/server";
 import { requestFriend } from "../../friends/actions";
@@ -14,6 +15,8 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
   if (!isLocale(locale) || !isId(id)) notFound();
   const t = social[locale];
   const user = (await (await createClient()).auth.getUser()).data.user;
+  const next = `/${locale}/friend/${id}`;
+  if (user && !about(user.user_metadata)) redirect(`/${locale}/profile?next=${encodeURIComponent(next)}`);
   return (
     <main>
       <h1>{t.addFriend}</h1>
