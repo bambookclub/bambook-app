@@ -6,4 +6,11 @@ nav a { color: inherit; }
 nav a[aria-current] { font-weight: 700; }
 .spoiler { display: block; width: 100%; padding: 1rem; font: inherit; color: inherit; background: none; border: 1px dashed; border-radius: .5rem; cursor: pointer; }
 .spoiler span { display: block; filter: blur(6px); user-select: none; }
-.button { font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: .5rem; background: #2f6b4f; color: #fff; cursor: pointer; }
+.button { display: inline-block; text-decoration: none; font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: .5rem; background: #2f6b4f; color: #fff; cursor: pointer; }
+.stack { display: grid; gap: .6rem; margin: 1.5rem 0; }
+.stack label { display: grid; gap: .2rem; }
+input, select, textarea { font: inherit; padding: .5rem; border: 1px solid; border-radius: .5rem; background: Canvas; color: CanvasText; }
+.cards { list-style: none; padding: 0; display: grid; gap: .8rem; }
+.cards li { border: 1px solid; border-radius: .5rem; padding: .8rem 1rem; }
+.cards a { color: inherit; font-weight: 700; }
+.note { white-space: pre-wrap; margin: .3rem 0; }

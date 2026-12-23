@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { diary, ratings, statuses } from "@/lib/diary";
+import { requireUser } from "@/lib/session";
+import { addNote, deleteBook, deleteNote, updateBook } from "../actions";
+
+type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string }> };
+
+export default async function Book({ params, searchParams }: Props) {
+  const { id, locale: raw } = await params;
+  const { supabase, locale } = await requireUser(raw);
+  const t = diary[locale];
+  const { data: book } = await supabase.from("books").select("id, title, author, status, rating").eq("id", id).maybeSingle();
+  if (!book) notFound();
+  const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
+  const failed = Boolean((await searchParams).error);
+  const hidden = (
+    <>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={book.id} />
+    </>
+  );
+
+  return (
+    <main>
+      <p><Link href={`/${locale}/books`}>← {t.back}</Link></p>
+      <h1>{book.title}</h1>
+      {book.author && <p>{book.author}</p>}
+      {failed && <p role="alert">{t.error}</p>}
+
+      <form action={updateBook} className="stack" key={`${book.status}-${book.rating}`}>
+        {hidden}
+        <label>{t.status}
+          <select name="status" defaultValue={book.status}>
+            {statuses.map((s) => <option key={s} value={s}>{t.statuses[s]}</option>)}
+          </select>
+        </label>
+        <label>{t.rating}
+          <select name="rating" defaultValue={book.rating ? String(Number(book.rating)) : ""}>
+            <option value="">{t.noRating}</option>
+            {ratings.map((r) => <option key={r} value={r}>★ {r}</option>)}
+          </select>
+        </label>
+        <button className="button">{t.save}</button>
+      </form>
+
+      <ul className="cards">
+        {notes?.map((n) => (
+          <li key={n.id}>
+            <small>{n.kind === "quote" ? t.quote : t.note}</small>
+            <p className="note">{n.body}</p>
+            <form action={deleteNote}>
+              {hidden}
+              <input type="hidden" name="note" value={n.id} />
+              <details><summary>{t.remove}</summary><button>{t.confirm}</button></details>
+            </form>
+          </li>
+        ))}
+      </ul>
+
+      <form action={addNote} className="stack">
+        {hidden}
+        <select name="kind" aria-label={t.note}>
+          <option value="note">{t.note}</option>
+          <option value="quote">{t.quote}</option>
+        </select>
+        <textarea name="body" required maxLength={5000} rows={4} placeholder={t.text} aria-label={t.text} />
+        <button className="button">{t.add}</button>
+      </form>
+
+      <form action={deleteBook}>
+        {hidden}
+        <details><summary>{t.remove}: {book.title}</summary><button>{t.confirm}</button></details>
+      </form>
+    </main>
+  );
+}

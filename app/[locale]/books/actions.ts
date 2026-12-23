@@ -1,0 +1,69 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { ratings, statuses, type Status } from "@/lib/diary";
+import { requireUser } from "@/lib/session";
+
+// Row Level Security limits every query below to the signed-in user's own rows.
+const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
+const toStatus = (value: string): Status => ((statuses as readonly string[]).includes(value) ? (value as Status) : "planned");
+
+export async function addBook(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const title = field(form, "title", 300);
+  if (!title) redirect(`/${locale}/books`);
+  const { error } = await supabase
+    .from("books")
+    .insert({ title, author: field(form, "author", 200) || null, status: toStatus(field(form, "status", 10)) });
+  if (error) redirect(`/${locale}/books?error=1`);
+  revalidatePath(`/${locale}/books`);
+}
+
+export async function updateBook(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const status = toStatus(field(form, "status", 10));
+  const rating = Number(form.get("rating"));
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: book } = await supabase.from("books").select("started_on, finished_on").eq("id", id).single();
+  if (!book) redirect(`/${locale}/books`);
+  const { error } = await supabase
+    .from("books")
+    .update({
+      status,
+      rating: ratings.includes(rating) ? rating : null,
+      started_on: status === "reading" ? (book.started_on ?? today) : book.started_on,
+      finished_on: status === "finished" ? (book.finished_on ?? today) : null,
+    })
+    .eq("id", id);
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books/${id}`);
+}
+
+export async function deleteBook(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const { error } = await supabase.from("books").delete().eq("id", id);
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  redirect(`/${locale}/books`);
+}
+
+export async function addNote(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const body = field(form, "body", 5000);
+  if (!body) redirect(`/${locale}/books/${id}`);
+  const kind = field(form, "kind", 5) === "quote" ? "quote" : "note";
+  const { error } = await supabase.from("notes").insert({ book_id: id, kind, body });
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books/${id}`);
+}
+
+export async function deleteNote(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const { error } = await supabase.from("notes").delete().eq("id", field(form, "note", 36));
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books/${id}`);
+}

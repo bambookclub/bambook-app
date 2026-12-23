@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { diary } from "@/lib/diary";
 import Spoiler from "@/components/Spoiler";
 import { dictionaries, isLocale, locales } from "@/lib/i18n";
 import { createClient, googleEnabled } from "@/lib/supabase/server";
@@ -28,6 +29,7 @@ export default async function Home({ params, searchParams }: Props) {
       <h1>BamBook Club</h1>
       <p>{t.tagline}</p>
       {auth === "error" && <p role="alert">{t.authError}</p>}
+      {user && <p><Link className="button" href={`/${locale}/books`}>{diary[locale].myBooks}</Link></p>}
       {canSignIn && (
         <form method="post" action={user ? "/auth/signout" : "/auth/login"}>
           <input type="hidden" name="locale" value={locale} />
