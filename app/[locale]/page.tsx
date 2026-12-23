@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
 import { diary } from "@/lib/diary";
+import LangSelect from "@/components/LangSelect";
 import Shelf from "@/components/Shelf";
 import Spoiler from "@/components/Spoiler";
 import { dictionaries, isLocale, locales } from "@/lib/i18n";
@@ -23,13 +24,7 @@ export default async function Home({ params, searchParams }: Props) {
     <main>
       <header>
         <p className="brand">BamBook Club</p>
-        <nav>
-          {locales.map((l) => (
-            <Link key={l} href={`/${l}`} aria-current={l === locale ? "page" : undefined}>
-              {dictionaries[l].names}
-            </Link>
-          ))}
-        </nav>
+        <LangSelect current={locale} options={locales.map((code) => ({ code, name: dictionaries[code].names }))} />
       </header>
       <Shelf />
       <h1>{t.tagline}</h1>
