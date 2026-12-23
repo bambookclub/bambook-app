@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 "Golos Text Variable", system-ui, sans-serif; }
 main { max-width: 38rem; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
-h1 { font: 650 clamp(2rem, 7vw, 2.9rem)/1.12 var(--serif); letter-spacing: -.01em; margin: 1.25rem 0 1rem; text-wrap: balance; }
+h1 { hyphens: auto; overflow-wrap: break-word; font: 650 clamp(1.75rem, 7vw, 2.9rem)/1.12 var(--serif); letter-spacing: -.01em; margin: 1.25rem 0 1rem; text-wrap: balance; }
 a { color: var(--bamboo); text-underline-offset: .18em; }
 :focus-visible { outline: 3px solid var(--shoot); outline-offset: 2px; }
 .muted { color: var(--muted); }
@@ -66,3 +66,12 @@ input, select, textarea { width: 100%; font: inherit; padding: .7rem .9rem; bord
 .top { counter-reset: place; }
 .cards.top li { counter-increment: place; padding-right: 3.5rem; }
 .top li::after { content: counter(place); position: absolute; right: 1rem; top: .7rem; font: 700 1.6rem/1 var(--serif); color: var(--bamboo); }
+
+h2 { font: 650 1.35rem/1.25 var(--serif); margin: 2rem 0 .5rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .6rem; margin: 0; }
+.stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 3px solid var(--leaf); padding-top: .35rem; }
+.stats dt { color: var(--muted); font-size: .875rem; }
+.stats dd { margin: 0; font: 700 1.6rem var(--serif); }
+textarea[readonly] { width: 100%; }
+.check { display: flex; gap: .6rem; align-items: flex-start; }
+.check input { width: auto; margin-top: .3rem; }

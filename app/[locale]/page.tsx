@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { account } from "@/lib/account";
 import { diary } from "@/lib/diary";
 import Shelf from "@/components/Shelf";
 import Spoiler from "@/components/Spoiler";
@@ -44,7 +45,7 @@ export default async function Home({ params, searchParams }: Props) {
       )}
       <ul className="features">{t.features.map((f) => <li key={f}>{f}</li>)}</ul>
       <Spoiler label={t.spoiler}>{t.example}</Spoiler>
-      <p className="muted"><small>{t.soon}</small></p>
+      <p className="muted"><small>{t.soon} <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></small></p>
     </main>
   );
 }
