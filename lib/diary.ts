@@ -36,3 +36,12 @@ export const top: Record<Locale, { title: string; empty: string }> = {
   de: { title: "Meine Top 10", empty: "Bewerte Bücher, dann erscheint hier deine Bestenliste." },
   fr: { title: "Mon top 10", empty: "Notez des livres et votre classement apparaîtra ici." },
 };
+
+export const scan: Record<Locale, { button: string; hint: string; stop: string; noCamera: string }> = {
+  uk: { button: "Сканувати штрихкод", hint: "Наведіть камеру на штрихкод на звороті книги.", stop: "Закрити камеру", noCamera: "Камера недоступна. Введіть цифри під штрихкодом у пошук." },
+  pl: { button: "Zeskanuj kod kreskowy", hint: "Skieruj aparat na kod z tyłu książki.", stop: "Zamknij aparat", noCamera: "Aparat niedostępny. Wpisz cyfry spod kodu w wyszukiwarkę." },
+  en: { button: "Scan barcode", hint: "Point the camera at the barcode on the back cover.", stop: "Close camera", noCamera: "Camera unavailable. Type the digits under the barcode into search." },
+  ru: { button: "Сканировать штрихкод", hint: "Наведите камеру на штрихкод на задней обложке.", stop: "Закрыть камеру", noCamera: "Камера недоступна. Введите цифры под штрихкодом в поиск." },
+  de: { button: "Strichcode scannen", hint: "Richte die Kamera auf den Strichcode auf der Rückseite.", stop: "Kamera schließen", noCamera: "Kamera nicht verfügbar. Gib die Ziffern unter dem Strichcode in die Suche ein." },
+  fr: { button: "Scanner le code-barres", hint: "Visez le code-barres au dos du livre.", stop: "Fermer la caméra", noCamera: "Caméra indisponible. Saisissez les chiffres sous le code-barres dans la recherche." },
+};

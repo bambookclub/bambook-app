@@ -1,5 +1,7 @@
+import { toIsbn } from "./isbn";
+
 // Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
-export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books"; cover: string };
+export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa"; cover: string };
 
 const get = async (url: string) => {
   const res = await fetch(url, {
@@ -53,13 +55,40 @@ async function googleBooks(q: string): Promise<Found[]> {
   }));
 }
 
+// Polish National Library: the best source for Polish editions. Used for barcode (ISBN) lookups only.
+async function nationalLibrary(isbn: string): Promise<Found[]> {
+  const data = await get(`https://data.bn.org.pl/api/institutions/bibs.json?limit=5&isbnIssn=${isbn}`);
+  type Bib = { title?: string; author?: string; language?: string };
+  const bibs: Bib[] = data.bibs ?? [];
+  // A Polish barcode (978-83) should show the Polish edition first, not a translation that lists the same number.
+  if (isbn.startsWith("97883")) bibs.sort((a, b) => Number(b.language === "polski") - Number(a.language === "polski"));
+  return bibs.slice(0, 2).flatMap((b) => {
+    const { title, author } = parseBib(b);
+    return title ? [{ title, author, isbn, url: "", source: "Biblioteka Narodowa" as const, cover: "" }] : [];
+  });
+}
+
+/** Catalogue cards read "Title : subtitle / statement" and "Surname, Name (born- ) ...". */
+export function parseBib(bib: { title?: string; author?: string }) {
+  const title = (bib.title ?? "").split(" / ")[0].split(" : ")[0].trim().slice(0, 300);
+  const name = /^([^,()]+), ([^,().]+)/.exec(bib.author ?? "");
+  return { title, author: name ? `${name[2].trim()} ${name[1].trim()}` : "" };
+}
+
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */
 export async function searchBooks(q: string) {
-  const answers = await Promise.allSettled([openLibrary(q), googleBooks(q)]);
+  const isbn = toIsbn(q);
+  const answers = await Promise.allSettled(
+    isbn
+      ? [nationalLibrary(isbn), openLibrary(isbn), googleBooks(`isbn:${isbn}`)]
+      : [openLibrary(q), googleBooks(q)],
+  );
   answers.forEach((a) => a.status === "rejected" && console.error("book search", String(a.reason)));
   const lists = answers.map((a) => (a.status === "fulfilled" ? a.value : []));
-  // Interleave so both sources are visible near the top.
-  const results = lists[0].flatMap((item, i) => [item, lists[1][i]]).concat(lists[1].slice(lists[0].length)).filter(Boolean);
+  // Interleave so every source is visible near the top.
+  const longest = Math.max(...lists.map((l) => l.length), 0);
+  const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
+    .map((r) => (isbn ? { ...r, isbn } : r));
   return { results, failed: answers.every((a) => a.status === "rejected") };
 }
 

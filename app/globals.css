@@ -75,3 +75,5 @@ h2 { font: 650 1.35rem/1.25 var(--serif); margin: 2rem 0 .5rem; }
 textarea[readonly] { width: 100%; }
 .check { display: flex; gap: .6rem; align-items: flex-start; }
 .check input { width: auto; margin-top: .3rem; }
+
+.scanner video { width: 100%; border-radius: .8rem; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
