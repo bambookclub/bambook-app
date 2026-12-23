@@ -61,3 +61,8 @@ input, select, textarea { width: 100%; font: inherit; padding: .7rem .9rem; bord
 
 .spoiler { display: block; width: 100%; padding: 1rem; color: inherit; background: var(--surface); border: 1px dashed var(--leaf); border-radius: .8rem; }
 .spoiler span { display: block; filter: blur(6px); user-select: none; }
+
+/* Top 10: the place number is real information here. */
+.top { counter-reset: place; }
+.cards.top li { counter-increment: place; padding-right: 3.5rem; }
+.top li::after { content: counter(place); position: absolute; right: 1rem; top: .7rem; font: 700 1.6rem/1 var(--serif); color: var(--bamboo); }

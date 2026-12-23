@@ -27,3 +27,12 @@ export const diary: Record<Locale, Words> = {
   de: w(["Meine Bücher", "Hinzufügen", "Buchtitel", "Autor", "Noch leer. Füge dein erstes Buch hinzu.", "Speichern", "Status", "Bewertung", "Nicht bewertet", "Notiz", "Zitat", "Text", "Löschen", "Ja, löschen", "Zurück", "Speichern fehlgeschlagen. Bitte versuche es erneut."], ["Möchte ich lesen", "Lese ich", "Gelesen", "Abgebrochen"], ["Nach Titel oder Autor suchen", "Suchen", "Nichts gefunden. Füge das Buch manuell hinzu.", "Manuell hinzufügen", "Legal finden"]),
   fr: w(["Mes livres", "Ajouter", "Titre du livre", "Auteur", "Rien pour l'instant. Ajoutez votre premier livre.", "Enregistrer", "Statut", "Note", "Sans note", "Remarque", "Citation", "Texte", "Supprimer", "Oui, supprimer", "Retour", "Échec de l'enregistrement. Veuillez réessayer."], ["À lire", "En cours", "Terminé", "Abandonné"], ["Rechercher par titre ou auteur", "Rechercher", "Aucun résultat. Ajoutez le livre manuellement.", "Ajouter manuellement", "Où le trouver légalement"]),
 };
+
+export const top: Record<Locale, { title: string; empty: string }> = {
+  uk: { title: "Мій топ-10", empty: "Поставте оцінки книгам, і тут з'явиться ваш топ." },
+  pl: { title: "Moje top 10", empty: "Oceń książki, a pojawi się tu Twój ranking." },
+  en: { title: "My top 10", empty: "Rate some books and your top list will appear here." },
+  ru: { title: "Мой топ-10", empty: "Поставьте книгам оценки, и здесь появится ваш топ." },
+  de: { title: "Meine Top 10", empty: "Bewerte Bücher, dann erscheint hier deine Bestenliste." },
+  fr: { title: "Mon top 10", empty: "Notez des livres et votre classement apparaîtra ici." },
+};

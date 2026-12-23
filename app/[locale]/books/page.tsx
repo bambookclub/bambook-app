@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { searchBooks, spine } from "@/lib/books";
-import { diary, statuses } from "@/lib/diary";
+import { diary, statuses, top } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { addBook } from "./actions";
 
@@ -22,6 +22,7 @@ export default async function Books({ params, searchParams }: Props) {
     <main>
       <p><Link href={`/${locale}`}>← BamBook Club</Link></p>
       <h1>{t.myBooks}</h1>
+      <p><Link className="button quiet" href={`/${locale}/books/top`}>{top[locale].title}</Link></p>
       {failed && <p role="alert">{t.error}</p>}
       <form className="search" action={`/${locale}/books`}>
         <input name="q" type="search" required maxLength={200} defaultValue={q} placeholder={t.search} aria-label={t.search} />
