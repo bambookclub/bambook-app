@@ -18,7 +18,7 @@ nav a { color: var(--muted); text-decoration: none; padding: .2rem 0; border-bot
 nav a[aria-current] { color: var(--ink); border-color: var(--leaf); }
 
 /* The shelf: a photo-like picture of books with bamboo spines. */
-.shelf { display: block; width: 100%; height: auto; margin-top: 1.5rem; border-radius: 0 0 .5rem .5rem; }
+.shelf { display: block; width: calc(100% + 2.5rem); max-width: none; height: auto; margin: 1rem -1.25rem 0; }
 
 .features { list-style: none; padding: 0; margin: 2.5rem 0 1.5rem; border-top: 1px solid var(--line); }
 .features li { padding: .7rem 0; border-bottom: 1px solid var(--line); }
