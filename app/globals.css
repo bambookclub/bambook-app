@@ -20,12 +20,9 @@ nav { display: flex; flex-wrap: wrap; gap: .1rem .9rem; font-size: .875rem; }
 nav a { color: var(--muted); text-decoration: none; padding: .2rem 0; border-bottom: 2px solid transparent; }
 nav a[aria-current] { color: var(--ink); border-color: var(--leaf); }
 
-/* The shelf: book spines standing like bamboo stalks. */
-.shelf { display: flex; align-items: flex-end; gap: 5px; height: 9.5rem; margin-top: 1.75rem; border-bottom: 7px solid var(--ink); }
-.shelf i { flex: 1; max-width: 3.4rem; height: var(--h); border-radius: 5px 5px 0 0; background:
-  linear-gradient(var(--paper), var(--paper)) 0 30%/100% 3px no-repeat,
-  linear-gradient(var(--paper), var(--paper)) 0 68%/100% 3px no-repeat, var(--c); }
-.shelf i:last-child { transform-origin: bottom left; transform: rotate(-9deg); margin-left: 1.1rem; }
+/* The shelf: a photo-like picture of books with bamboo spines. */
+.shelf { display: block; width: 100%; height: auto; margin-top: 1.5rem; border-radius: 1rem; }
+@media (prefers-color-scheme: dark) { .shelf { filter: brightness(.82); } }
 
 .features { list-style: none; padding: 0; margin: 2.5rem 0 1.5rem; border-top: 1px solid var(--line); }
 .features li { padding: .7rem 0; border-bottom: 1px solid var(--line); }
