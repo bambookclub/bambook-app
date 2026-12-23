@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Scanner from "@/components/Scanner";
+import ShareButton from "@/components/ShareButton";
 import { isOwner } from "@/lib/admin";
 import { account } from "@/lib/account";
 import { searchBooks, spine } from "@/lib/books";
@@ -28,6 +29,7 @@ export default async function Books({ params, searchParams }: Props) {
       <p><Link href={`/${locale}`}>← BamBook Club</Link></p>
       <h1>{t.myBooks}</h1>
       <p><Link className="button quiet" href={`/${locale}/books/top`}>{top[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/account`}>{account[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/friends`}>{social[locale].friends}</Link>{" "}<Link className="button quiet" href={`/${locale}/clubs`}>{social[locale].clubs}</Link>{" "}<Link className="button quiet" href={`/${locale}/profile`}>{profileWords[locale].title}</Link>{isOwner(user) && <>{" "}<Link className="button quiet" href={`/${locale}/stats`}>Статистика читателей</Link></>}</p>
+      <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBook Club" label={social[locale].shareApp} copied={social[locale].copied} />
       {failed && <p role="alert">{t.error}</p>}
       <form className="search" action={`/${locale}/books`}>
         <input name="q" type="search" required maxLength={200} defaultValue={q} placeholder={t.search} aria-label={t.search} />

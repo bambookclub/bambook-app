@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale } from "@/lib/i18n";
+import { safeNext } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
@@ -20,5 +21,8 @@ export async function GET(request: NextRequest) {
     .upsert({ id: data.user.id, display_name: name, locale }, { onConflict: "id", ignoreDuplicates: true });
   if (profileError) console.error("profile upsert failed", profileError.code);
 
-  return NextResponse.redirect(new URL(`/${locale}`, request.url));
+  const saved = request.cookies.get("bb_next")?.value ?? "";
+  const response = NextResponse.redirect(new URL(saved && safeNext(saved, locale) === saved ? saved : `/${locale}`, request.url));
+  response.cookies.delete({ name: "bb_next", path: "/auth" });
+  return response;
 }
