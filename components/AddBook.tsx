@@ -12,7 +12,7 @@ import RateSheet from "./RateSheet";
 
 type Props = {
   action: (form: FormData) => void; locale: string; q: string; results: Found[];
-  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[];
+  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean;
 };
 
 /** The three places a book can go; one tap adds it. A finished book asks for stars first. */
@@ -31,7 +31,7 @@ function Where({ book, t, w }: { book: { title: string; author: string; cover: s
 }
 
 /** Tap the right book and say where it goes, right under it. */
-export default function AddBook({ action, locale, q, results, t, w, mine }: Props) {
+export default function AddBook({ action, locale, q, results, t, w, mine, hint }: Props) {
   // -1 is "not in the list".
   const [picked, setPicked] = useState<number | null>(null);
   const [title, setTitle] = useState(q);
@@ -49,7 +49,7 @@ export default function AddBook({ action, locale, q, results, t, w, mine }: Prop
       <input type="hidden" name="url" value={book.url} />
       <input type="hidden" name="cover" value={book.cover} />
 
-      {!results.length && <p className="muted" role="status">{w.noMatch}</p>}
+      {!results.length && hint && <p className="muted" role="status">{w.noMatch}</p>}
 
       <ul className="choices">
         {results.map((r, i) => {
