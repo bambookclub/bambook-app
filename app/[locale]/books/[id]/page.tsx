@@ -74,7 +74,7 @@ export default async function Book({ params, searchParams }: Props) {
       {book.status === "finished" && <Story supabase={supabase} locale={locale} book={book} />}
 
       <BookTabs labels={[sw.about, sw.note]} start={tab === "notes" ? 1 : 0}
-        about={<>
+        panels={[<>
       <Suspense fallback={<p className="muted">…</p>}>
         <About book={book} more={sw.more} less={sw.less} none={sw.noAbout} />
       </Suspense>
@@ -134,8 +134,8 @@ export default async function Book({ params, searchParams }: Props) {
         <details><summary>{t.remove}: {book.title}</summary><button>{t.confirm}</button></details>
       </form>
       </details>
-        </>}
-        notes={<>
+        </>,
+        <>
       <ul className="cards">
         {notes?.map((n) => (
           <li key={n.id}>
@@ -159,7 +159,7 @@ export default async function Book({ params, searchParams }: Props) {
         <textarea name="body" required maxLength={5000} rows={4} placeholder={t.text} aria-label={t.text} />
         <button className="button">{t.add}</button>
       </form>
-        </>}
+        </>]}
       />
     </main>
   );

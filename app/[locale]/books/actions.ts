@@ -51,7 +51,7 @@ export async function addBook(form: FormData) {
   }));
   const { data: added, error } = await supabase.from("books").insert(rows).select("id");
   if (error) redirect(`/${locale}/books?error=1`);
-  redirect(status === "finished" && added.length === 1 ? `/${locale}/books/${added[0].id}/card` : `/${locale}/books`);
+  redirect(status === "finished" && added.length === 1 ? `/${locale}/books/${added[0].id}/card` : `/${locale}/books?tab=${status}`);
 }
 
 /** "Finished it" on the shelf: the rating window sends the book here. */

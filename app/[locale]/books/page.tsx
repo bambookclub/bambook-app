@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AutoCovers from "@/components/AutoCovers";
+import BookTabs from "@/components/BookTabs";
 import Cover from "@/components/Cover";
 import NavBar from "@/components/NavBar";
 import RateSheet from "@/components/RateSheet";
@@ -13,7 +14,7 @@ import { requireUser } from "@/lib/session";
 import { shelf } from "@/lib/shelf";
 import { finishBook } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null };
 
 export default async function Books({ params, searchParams }: Props) {
@@ -26,12 +27,15 @@ export default async function Books({ params, searchParams }: Props) {
     avatars(supabase, [user.id]),
   ]);
   const books: Book[] = await withPhotos(supabase, locale, (data ?? []) as Book[]);
-  const failed = Boolean(error) || Boolean((await searchParams).error);
+  const { error: problem, tab } = await searchParams;
+  const failed = Boolean(error) || Boolean(problem);
   const { level } = readingYear(books.filter((b) => b.status === "finished").map((b) => b.finished_on));
   const current = books.filter((b) => b.status === "reading");
   const rows = (["finished", "planned", "dropped"] as const)
     .map((status) => ({ status, list: books.filter((b) => b.status === status) }))
     .filter((row) => row.list.length);
+  // Right after adding, open the group the book went to.
+  const asked = rows.findIndex((row) => row.status === tab);
 
   return (
     <main className="library">
@@ -64,22 +68,27 @@ export default async function Books({ params, searchParams }: Props) {
         <p><Link className="button" href={`/${locale}/books/add`}>{w.addBook}</Link></p>
       )}
 
-      {rows.map(({ status, list }) => (
-        <section key={status}>
-          <h3>{t.statuses[status]} · {list.length}</h3>
-          <ul className="bookcase">
-            {list.map((b) => (
-              <li key={b.id}>
-                <Link href={`/${locale}/books/${b.id}`} aria-label={b.title}>
-                  <Cover title={b.title} author={b.author} src={b.cover} />
-                </Link>
-              </li>
-            ))}
-            {/* an empty place for the next book */}
-            <li><Link className="next-book" href={`/${locale}/books/add`} aria-label={w.addBook}>+</Link></li>
-          </ul>
-        </section>
-      ))}
+      {/* One group at a time, so a long "finished" shelf never pushes "want to read" off the screen. */}
+      {rows.length > 0 && (
+        <BookTabs
+          remember="bb-shelf"
+          start={asked >= 0 ? asked : undefined}
+          labels={rows.map(({ status, list }) => `${t.statuses[status]} · ${list.length}`)}
+          panels={rows.map(({ status, list }) => (
+            <ul className="bookcase" key={status}>
+              {list.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/${locale}/books/${b.id}`} aria-label={b.title}>
+                    <Cover title={b.title} author={b.author} src={b.cover} />
+                  </Link>
+                </li>
+              ))}
+              {/* an empty place for the next book */}
+              <li><Link className="next-book" href={`/${locale}/books/add`} aria-label={w.addBook}>+</Link></li>
+            </ul>
+          ))}
+        />
+      )}
 
       <AutoCovers locale={locale} ids={books.filter((b) => !b.cover).map((b) => b.id)} />
 
