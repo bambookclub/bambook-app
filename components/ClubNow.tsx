@@ -41,7 +41,7 @@ export default function ClubNow({ t, locale, now, members, me, owner, hidden, se
                 {Array.from({ length: 11 }, (_, i) => <option key={i} value={i * 10}>{i * 10}%</option>)}
               </select>
             </label>
-            <button>{t.save}</button>
+            <button className="button">{t.save}</button>
           </form>
         </>
       )}
