@@ -16,6 +16,7 @@ import { review } from "@/lib/review";
 import { share, sharePath } from "@/lib/share";
 import { shelf } from "@/lib/shelf";
 import { social } from "@/lib/social";
+import { swap } from "@/lib/swap";
 import Cover from "@/components/Cover";
 import { mySharing, together } from "@/lib/together";
 import { saveReview } from "../../together/actions";
@@ -72,6 +73,8 @@ export default async function Book({ params, searchParams }: Props) {
       {failed && <p role="alert">{t.error}</p>}
       {(!row.cover || book.ownPhoto) && <PhotoCover action={savePhoto} locale={locale} id={book.id} label={sw.photo} error={t.error} />}
       {book.status === "finished" && <Story supabase={supabase} locale={locale} book={book} />}
+
+      <p className="center"><Link href={`/${locale}/swap?book=${book.id}`}>{swap[locale].offerThis}</Link></p>
 
       <BookTabs labels={[sw.about, sw.note]} start={tab === "notes" ? 1 : 0}
         panels={[<>

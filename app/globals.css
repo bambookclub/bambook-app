@@ -258,3 +258,13 @@ main > .cover { width: 8rem; }
 .order .arrows { display: grid; gap: .3rem; position: relative; z-index: 1; }
 .order .arrows button { width: 2.75rem; height: 2.5rem; padding: 0; border: 1px solid var(--bamboo); border-radius: .7rem; background: transparent; color: var(--bamboo); font-size: .8rem; }
 .order .arrows button:disabled { opacity: .25; }
+
+/* Swap: cover, what is offered, and who offers it. */
+.cards li.offer { display: flex; gap: .9rem; align-items: flex-start; }
+.offer > .cover { width: 5rem; flex: none; }
+.offer > div { flex: 1; min-width: 0; }
+.offer p { margin: .15rem 0; }
+.offer .kind { display: inline-block; padding: .1rem .7rem; border-radius: 999px; background: var(--bamboo); color: var(--on-bamboo); font-size: .85rem; }
+.offer .owner { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; }
+.offer .owner b { display: block; user-select: all; overflow-wrap: anywhere; }
+.offer .button { padding: .35rem 1rem; font-size: .9rem; }

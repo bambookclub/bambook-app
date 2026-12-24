@@ -18,6 +18,7 @@ await db.exec(readFileSync("supabase/migrations/0003_friend_pages.sql", "utf8"))
 await db.exec(readFileSync("supabase/migrations/0004_club_now.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0005_covers.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0006_book_photos.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0007_offers.sql", "utf8"));
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
 await db.exec(`insert into auth.users values ('${A}'),('${B}'),('${C}')`);
@@ -91,6 +92,16 @@ await as(A, "update profiles set avatar = 'data:image/jpeg;base64,AAAA'");
 await denied(A, "update profiles set avatar = 'https://example.com/x.jpg'");
 assert.equal((await as(C, `select avatar from profiles where id = '${A}'`)).length, 0);
 
+// Offers: friends see them, strangers do not, nobody offers another person's book.
+const offer = `insert into offers (book_id, kind, title) values ('${book.id}', 'give', 'Book')`;
+await denied(B, offer);
+await as(A, offer);
+assert.equal((await as(B, "select * from offers")).length, 1);
+assert.equal((await as(C, "select * from offers")).length, 0);
+await as(B, "delete from offers");
+assert.equal((await as(A, "select export_my_data() as d"))[0].d.offers.length, 1);
+assert.equal((await as(A, "select export_my_data() as d"))[0].d.cover_photos.length, 1);
+
 const [club] = await as(A, "insert into clubs (name) values ('Club') returning id, invite_code");
 await denied(B, `insert into club_posts (club_id, body) values ('${club.id}', 'x')`);
 await denied(B, `insert into club_members values ('${club.id}', '${B}')`);
@@ -125,5 +136,5 @@ assert.equal(await count("friendships"), 0);
 assert.equal(await count("recommendations"), 0);
 await as(A, "select delete_my_account()");
 await as(C, "select delete_my_account()");
-for (const t of ["books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos"]) assert.equal(await count(t), 0, t);
+for (const t of ["books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers"]) assert.equal(await count(t), 0, t);
 console.log("RLS and GDPR cascade checks passed");

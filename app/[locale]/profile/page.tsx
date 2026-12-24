@@ -32,6 +32,7 @@ export default async function Profile({ params, searchParams }: Props) {
       <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
       <h1>{t.title}</h1>
       {error && <p role="alert">{diary[locale].error}</p>}
+      {mine && <p><Link className="button quiet wide" href={`/${locale}/year`}>{reading[locale].year}</Link></p>}
       {photo && !photo.error && (
         <form action={savePhoto} className="photo">
           <input type="hidden" name="locale" value={locale} />
