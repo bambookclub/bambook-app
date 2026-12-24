@@ -114,3 +114,6 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .icon.clubs { --from: #b0764a; --to: #6b3f22; }
 .icon.top { --from: #e2bc3a; --to: #a67c0c; }
 .icon.profile { --from: #6d8b7c; --to: #3a5347; }
+
+.news { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .5rem; }
+.news a { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: .9rem; background: var(--surface); color: var(--ink); text-decoration: none; }

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
 import AppGrid from "@/components/AppGrid";
+import LevelNews from "@/components/LevelNews";
+import { levelNews } from "@/lib/people";
 import LangSelect from "@/components/LangSelect";
 import Shelf from "@/components/Shelf";
 import { dictionaries, isLocale, locales } from "@/lib/i18n";
@@ -18,7 +20,9 @@ export default async function Home({ params, searchParams }: Props) {
   const t = dictionaries[locale];
   const { auth } = await searchParams;
   const canSignIn = await googleEnabled();
-  const user = canSignIn ? (await (await createClient()).auth.getUser()).data.user : null;
+  const supabase = canSignIn ? await createClient() : null;
+  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  const news = supabase && user ? await levelNews(supabase) : [];
   return (
     <main>
       <header>
@@ -37,6 +41,7 @@ export default async function Home({ params, searchParams }: Props) {
         </form>
       )}
       </div>
+      <LevelNews locale={locale} news={news} />
       <AppGrid locale={locale} signedIn={Boolean(user)} canSignIn={canSignIn} />
       <footer><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
     </main>

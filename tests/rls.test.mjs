@@ -75,6 +75,10 @@ assert.equal((await shelf(C, B)).name, "B");
 await denied(B, "update sharing set shelf = 'world'");
 await as(B, "update sharing set shelf = 'private'");
 assert.equal(await shelf(A, B), null);
+// Level news: only friends in the ranking, nothing for strangers.
+const news = async (uid) => (await as(uid, "select * from friend_levels()")).map((r) => [r.name, r.books]);
+assert.deepEqual(await news(A), [["B", 1]]);
+assert.deepEqual(await news(C), []);
 await as(A, "update profiles set avatar = 'data:image/jpeg;base64,AAAA'");
 await denied(A, "update profiles set avatar = 'https://example.com/x.jpg'");
 assert.equal((await as(C, `select avatar from profiles where id = '${A}'`)).length, 0);
