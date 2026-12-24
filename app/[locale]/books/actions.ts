@@ -56,8 +56,10 @@ export async function finishBook(form: FormData) {
 
 /** A cover for a book saved without one, or null when the catalogues have none. */
 async function lookUp(title: string, author: string | null) {
-  const { results } = await searchBooks(`${title} ${author ?? ""}`.trim());
-  return pickCover(title, results);
+  const first = pickCover(title, (await searchBooks(`${title} ${author ?? ""}`.trim())).results);
+  // Catalogues may spell the author in another alphabet. A long title alone is still safe to ask by.
+  if (first || !author || title.trim().split(/\s+/).length < 3) return first;
+  return pickCover(title, (await searchBooks(title)).results);
 }
 
 /** Called by the shelf itself for books that still have no cover. */

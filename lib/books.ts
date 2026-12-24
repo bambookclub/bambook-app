@@ -1,5 +1,5 @@
 import { toIsbn } from "./isbn";
-import { plain } from "./same";
+import { plain, sameBook } from "./same";
 
 // Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
 export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa"; cover: string };
@@ -87,7 +87,11 @@ export function matched(q: string, book: { title: string; author: string }) {
 /** Only the results that contain the most of the typed words; none when nothing contains any: a half-typed word brings junk. */
 export function closest(q: string, results: Found[]) {
   const best = Math.max(0, ...results.map((r) => matched(q, r)));
-  return best ? results.filter((r) => matched(q, r) === best) : [];
+  if (!best) return [];
+  const found = results.filter((r) => matched(q, r) === best);
+  // Editions with a picture first; a bare copy of a book that has one is left out.
+  const pictured = found.filter((r) => r.cover);
+  return [...pictured, ...found.filter((r) => !r.cover && !pictured.some((p) => sameBook(p, r)))];
 }
 
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */

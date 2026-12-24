@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { findCovers } from "@/app/[locale]/books/actions";
 
-const store = "bb-cover-tries";
+const store = "bb-cover-tries-2";
 const week = 7 * 24 * 3600 * 1000;
 
 /** Looks for missing covers by itself. A book the catalogues do not know is asked about again only after a week. */
