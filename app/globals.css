@@ -205,7 +205,6 @@ main > .cover { width: 8rem; }
 .picker ul { list-style: none; margin: .25rem 0 0; padding: 0; max-height: 15rem; overflow-y: auto; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
 .picker li { padding: .7rem .9rem; cursor: pointer; }
 .picker li:first-child, .picker li[aria-selected="true"] { background: var(--line); }
-.rate select { width: auto; min-width: 11rem; margin-top: .6rem; text-align: center; }
 .bookpage header { display: flex; gap: 1rem; align-items: center; }
 .bookpage header .cover { flex: none; width: 6rem; }
 .bookpage header .cover b { font-size: 13cqw; }
@@ -225,3 +224,6 @@ main > .cover { width: 8rem; }
 .done .earned img { width: 4rem; height: 4rem; }
 .done .stack { margin: .7rem 0; }
 .done > p { margin: .4rem 0; }
+.rate .pair { display: flex; gap: .8rem; margin-top: .7rem; }
+.rate .pair button { min-width: 5rem; padding: .5rem 1rem; border: 2px solid #f2c53d; border-radius: 999px; color: #f2c53d; font-size: 1.3rem; }
+.rate .pair button[aria-pressed="true"] { background: #f2c53d; color: #12241a; }
