@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BamBook Club", short_name: "BamBook",
+    name: "BamBookClub", short_name: "BamBookClub",
     description: "Private reading diary and book clubs",
     start_url: "/", display: "standalone", background_color: "#0f1d16", theme_color: "#0f1d16",
     icons: [

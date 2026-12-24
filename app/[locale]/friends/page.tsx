@@ -49,7 +49,7 @@ export default async function Friends({ params, searchParams }: Props) {
       <p><Link href={`/${locale}/books`}>← {d.myBooks}</Link></p>
       <h1>{t.friends}</h1>
       {(links.error || recs.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
-      <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBook Club" label={t.inviteFriend} copied={t.copied} />
+      <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} />
 
       {!!recs.data?.length && <h2>{t.forYou}</h2>}
       <ul className="cards">
@@ -133,7 +133,7 @@ export default async function Friends({ params, searchParams }: Props) {
           </form>
           <p className="muted">{reading[locale].titlesHint}</p>
           {sharing.shelf === "all" && (
-            <ShareButton path={`/${locale}/friends/${user.id}`} title="BamBook Club" label={reading[locale].myLink} copied={t.copied} />
+            <ShareButton path={`/${locale}/friends/${user.id}`} title="BamBookClub" label={reading[locale].myLink} copied={t.copied} />
           )}
         </section>
       )}

@@ -30,7 +30,7 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="next" value={next} />
           <button className="button">{dictionaries[locale].signIn}</button>
-          <p><Link href={`/${locale}`}>BamBook Club</Link></p>
+          <p><Link href={`/${locale}`}>BamBookClub</Link></p>
         </form>
       )}
       {user?.id === id && <p>{t.yourself}</p>}

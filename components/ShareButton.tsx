@@ -5,7 +5,8 @@ import { useState } from "react";
 export default function ShareButton({ path, title, label, copied, text }: { path: string; title: string; label: string; copied: string; text?: string }) {
   const [link, setLink] = useState("");
   async function share() {
-    const url = new URL(path, window.location.origin).toString();
+    // Sent without the language, so the link opens in the receiver's own.
+    const url = new URL(path.replace(/^\/(uk|pl|en|ru|de|fr)(?=\/)/, ""), window.location.origin).toString();
     try {
       if (navigator.share) return await navigator.share({ title, url, text: text || undefined });
       await navigator.clipboard.writeText(text ? `${text}\n${url}` : url);

@@ -10,7 +10,7 @@ export default async function Privacy({ params }: { params: Promise<{ locale: st
   const text = privacy[locale];
   return (
     <main>
-      <p><Link href={`/${locale}`}>← BamBook Club</Link></p>
+      <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
       <h1>{account[locale].privacy}</h1>
       {text.slice(0, -1).map((p) => <p key={p}>{p}</p>)}
       <p>{text.at(-1)} <a href={`mailto:${contact}`}>{contact}</a></p>

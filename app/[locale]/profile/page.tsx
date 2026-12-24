@@ -25,7 +25,7 @@ export default async function Profile({ params, searchParams }: Props) {
 
   return (
     <main>
-      <p><Link href={`/${locale}`}>← BamBook Club</Link></p>
+      <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
       <h1>{t.title}</h1>
       {error && <p role="alert">{diary[locale].error}</p>}
       {photo && !photo.error && (

@@ -1,15 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { defaultLocale, isLocale } from "@/lib/i18n";
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n";
+
+const byCountry: Record<string, Locale> = { UA: "uk", PL: "pl", DE: "de", AT: "de", FR: "fr" };
 
 export async function proxy(request: NextRequest) {
-  // Redirect "/" to the visitor's language.
-  if (request.nextUrl.pathname === "/") {
+  // A link without a language opens in the visitor's own: the phone's language first,
+  // then the country (Vercel tells it), then English.
+  const { pathname, search } = request.nextUrl;
+  if (!isLocale(pathname.split("/")[1])) {
     const preferred = (request.headers.get("accept-language") ?? "")
       .split(",")
       .map((part) => part.split(";")[0].trim().slice(0, 2).toLowerCase())
       .find(isLocale);
-    return NextResponse.redirect(new URL(`/${preferred ?? defaultLocale}`, request.url));
+    const lang = preferred ?? byCountry[request.headers.get("x-vercel-ip-country") ?? ""] ?? defaultLocale;
+    return NextResponse.redirect(new URL(`/${lang}${pathname === "/" ? "" : pathname}${search}`, request.url));
   }
 
   // Keep the sign-in session fresh.
@@ -32,4 +37,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/(uk|pl|en|ru|de|fr)/:path*"] };
+export const config = { matcher: ["/", "/(r|friend|friends|join)/:path*", "/r", "/(uk|pl|en|ru|de|fr)/:path*"] };

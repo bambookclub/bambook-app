@@ -29,7 +29,7 @@ export default async function Join({ params }: { params: Promise<{ locale: strin
           <button className="button">{t.join}</button>
         </form>
       ) : (
-        <p>{t.signInFirst} <Link href={`/${locale}`}>BamBook Club</Link></p>
+        <p>{t.signInFirst} <Link href={`/${locale}`}>BamBookClub</Link></p>
       )}
     </main>
   );

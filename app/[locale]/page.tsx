@@ -22,7 +22,7 @@ export default async function Home({ params, searchParams }: Props) {
   return (
     <main>
       <header>
-        <p className="brand">BamBook Club</p>
+        <p className="brand">BamBookClub</p>
         <LangSelect current={locale} options={locales.map((code) => ({ code, name: dictionaries[code].names }))} />
       </header>
       <Shelf />

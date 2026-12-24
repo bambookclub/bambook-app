@@ -7,7 +7,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 "Golos Text Variable", system-ui, sans-serif; }
 main { max-width: 38rem; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
-h1 { hyphens: auto; overflow-wrap: break-word; font: 650 clamp(1.75rem, 7vw, 2.9rem)/1.12 var(--serif); letter-spacing: -.01em; margin: 1.25rem 0 1rem; text-wrap: balance; }
+h1 { overflow-wrap: break-word; font: 650 clamp(1.75rem, 7vw, 2.9rem)/1.12 var(--serif); letter-spacing: -.01em; margin: 1.25rem 0 1rem; text-wrap: balance; }
 a { color: var(--bamboo); text-underline-offset: .18em; }
 :focus-visible { outline: 3px solid var(--shoot); outline-offset: 2px; }
 .muted { color: var(--muted); }
