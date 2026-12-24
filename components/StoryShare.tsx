@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type Story = { title: string; author: string; rating: number; done: string; cover: string; colour: string; panda: string; count: string };
-type Props = Story & { path: string; label: string; copied: string };
+type Props = Story & { label: string; copied: string };
 
 const load = (src: string) =>
   new Promise<HTMLImageElement | null>((resolve) => {
@@ -131,7 +131,7 @@ async function draw(s: Story): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
 
-export default function StoryShare({ path, label, copied, ...story }: Props) {
+export default function StoryShare({ label, copied, ...story }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState("");
   const { title, author, rating, done, cover, colour, panda, count } = story;
@@ -147,8 +147,8 @@ export default function StoryShare({ path, label, copied, ...story }: Props) {
   }, [title, author, rating, done, cover, colour, panda, count]);
 
   async function share() {
-    // Sent without the language, so the link opens in the receiver's own.
-    const url = new URL(path.replace(/^\/(uk|pl|en|ru|de|fr)(?=\/)/, ""), window.location.origin).toString();
+    // The app's front page; it opens in the receiver's own language.
+    const url = window.location.origin;
     try {
       if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: url });
       if (navigator.share) return await navigator.share({ title, url });
