@@ -28,7 +28,6 @@ export default async function Home({ params, searchParams }: Props) {
       <Shelf />
       <div className="hero">
       <h1>{t.tagline}</h1>
-      <p className="muted">{t.description}</p>
       {auth === "error" && <p role="alert">{t.authError}</p>}
       {canSignIn && (
         <form className="account" method="post" action={user ? "/auth/signout" : "/auth/login"}>
