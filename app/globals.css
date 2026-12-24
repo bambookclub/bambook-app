@@ -202,3 +202,6 @@ button:disabled { opacity: .4; cursor: default; }
 .center { text-align: center; }
 main > .cover { width: 8rem; }
 .linkish { display: block; margin: 1.5rem auto; background: none; border: 0; padding: .5rem; color: var(--bamboo); text-decoration: underline; font-size: .95rem; }
+.picker ul { list-style: none; margin: .25rem 0 0; padding: 0; max-height: 15rem; overflow-y: auto; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
+.picker li { padding: .7rem .9rem; cursor: pointer; }
+.picker li:first-child, .picker li[aria-selected="true"] { background: var(--line); }

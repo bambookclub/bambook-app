@@ -3,6 +3,7 @@ import { account } from "@/lib/account";
 import { diary } from "@/lib/diary";
 import { about, ages, countries, profileWords } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
+import CountryPicker from "@/components/CountryPicker";
 import PhotoPicker from "@/components/PhotoPicker";
 import Reader from "@/components/Reader";
 import { reading } from "@/lib/reading";
@@ -21,7 +22,10 @@ export default async function Profile({ params, searchParams }: Props) {
   // Errors until the database has the column; the photo block stays hidden meanwhile.
   const photo = mine ? await supabase.from("profiles").select("avatar").eq("id", user.id).maybeSingle() : null;
   const names = new Intl.DisplayNames([locale], { type: "region" });
-  const list = countries.map((c) => [c, names.of(c) ?? c]).sort((a, b) => a[1].localeCompare(b[1], locale));
+  const english = new Intl.DisplayNames(["en"], { type: "region" });
+  const list = countries
+    .map((code) => ({ code, label: names.of(code) ?? code, english: english.of(code) ?? code }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
 
   return (
     <main>
@@ -41,12 +45,7 @@ export default async function Profile({ params, searchParams }: Props) {
         <input type="hidden" name="next" value={next ?? ""} />
         <label>{t.nickname}<input name="name" required maxLength={60} defaultValue={name ?? ""} /></label>
         <p className="muted"><small>{t.nicknameHint}</small></p>
-        <label>{t.country}
-          <select name="country" required defaultValue={mine?.country ?? ""}>
-            <option value="" disabled>—</option>
-            {list.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-          </select>
-        </label>
+        <CountryPicker label={t.country} list={list} initial={mine?.country ?? ""} />
         <label>{t.city} ({t.optional})<input name="city" maxLength={60} defaultValue={mine?.city ?? ""} /></label>
         <label>{t.age}
           <select name="age" required defaultValue={mine?.age ?? ""}>
