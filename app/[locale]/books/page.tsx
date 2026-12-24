@@ -9,7 +9,7 @@ import { avatars, names } from "@/lib/people";
 import { reading, readingYear } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
 import { shelf } from "@/lib/shelf";
-import { finishBook } from "./actions";
+import { findCovers, finishBook } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null };
@@ -75,6 +75,13 @@ export default async function Books({ params, searchParams }: Props) {
           </ul>
         </section>
       ))}
+
+      {books.some((b) => !b.cover) && (
+        <form action={findCovers}>
+          <input type="hidden" name="locale" value={locale} />
+          <button className="linkish">{w.covers}</button>
+        </form>
+      )}
 
       <NavBar locale={locale} userId={user.id} owner={isOwner(user)} />
     </main>

@@ -103,3 +103,16 @@ export function coverUrl(value: string): string | null {
   const url = value.replace(/^http:/, "https:").replace(/-S\.jpg$/, "-M.jpg");
   return url.length <= 1000 && /^https:\/\/(covers\.openlibrary\.org|books\.google\.com)\//.test(url) ? url : null;
 }
+
+const plain = (value: string) => value.toLowerCase().replaceAll("ё", "е").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** A cover for a book already on the shelf. Only an exact title (or title plus subtitle) counts, so no stranger's cover appears. */
+export function pickCover(title: string, results: Found[]): string | null {
+  const wanted = plain(title);
+  for (const r of results) {
+    const found = plain(r.title);
+    const url = found === wanted || found.startsWith(`${wanted} `) ? coverUrl(r.cover) : null;
+    if (url) return url;
+  }
+  return null;
+}

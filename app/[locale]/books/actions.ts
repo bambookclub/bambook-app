@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ratings, statuses, type Status } from "@/lib/diary";
-import { coverUrl, legalUrl } from "@/lib/books";
+import { coverUrl, legalUrl, pickCover, searchBooks } from "@/lib/books";
 import { requireUser } from "@/lib/session";
 
 // Row Level Security limits every query below to the signed-in user's own rows.
@@ -47,6 +47,20 @@ export async function finishBook(form: FormData) {
     .eq("id", id);
   if (error) redirect(`/${locale}/books?error=1`);
   redirect(`/${locale}/books/${id}/card`);
+}
+
+/** Looks up covers for books added before covers were saved. A dozen at a time keeps the request short. */
+export async function findCovers(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const { data } = await supabase.from("books").select("id, title, author").is("cover", null).order("created_at", { ascending: false }).limit(12);
+  await Promise.all(
+    (data ?? []).map(async (b) => {
+      const { results } = await searchBooks(`${b.title} ${b.author ?? ""}`.trim());
+      const cover = pickCover(b.title, results);
+      if (cover) await supabase.from("books").update({ cover }).eq("id", b.id);
+    }),
+  );
+  redirect(`/${locale}/books`);
 }
 
 export async function updateBook(form: FormData) {
