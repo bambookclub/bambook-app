@@ -52,7 +52,7 @@ export default async function Swap({ params, searchParams }: Props) {
         panels={[
           <div key="theirs">
             {theirs.length === 0 && <p>{w.none}</p>}
-            {theirs.length === 0 && friends.size === 0 && <p><Link className="button wide" href={`/${locale}/friends`}>{w.invite}</Link></p>}
+            {theirs.length === 0 && friends.length === 0 && <p><Link className="button wide" href={`/${locale}/friends`}>{w.invite}</Link></p>}
             <ul className="cards">
               {theirs.map((o) => row(o, (
                 <div className="owner">
