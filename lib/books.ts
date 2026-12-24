@@ -43,7 +43,9 @@ async function openLibrary(q: string): Promise<Found[]> {
 }
 
 async function googleBooks(q: string): Promise<Found[]> {
-  const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=8&q=${encodeURIComponent(q)}`);
+  // Without a key Google allows no requests at all. The key is free and needs no payment card.
+  const key = process.env.GOOGLE_BOOKS_API_KEY;
+  const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=8&q=${encodeURIComponent(q)}${key ? `&key=${key}` : ""}`);
   type Volume = { volumeInfo: { title: string; authors?: string[]; infoLink?: string; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: { smallThumbnail?: string } } };
   return (data.items ?? []).map(({ volumeInfo: v }: Volume) => ({
     title: v.title,
@@ -81,7 +83,8 @@ export async function searchBooks(q: string) {
   const answers = await Promise.allSettled(
     isbn
       ? [nationalLibrary(isbn), openLibrary(isbn), googleBooks(`isbn:${isbn}`)]
-      : [openLibrary(q), googleBooks(q)],
+      : // the star lets a half-typed last word match
+        [openLibrary(/\p{L}{3}$/u.test(q) ? `${q}*` : q), googleBooks(q)],
   );
   answers.forEach((a) => a.status === "rejected" && console.error("book search", String(a.reason)));
   const lists = answers.map((a) => (a.status === "fulfilled" ? a.value : []));

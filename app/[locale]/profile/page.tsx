@@ -53,7 +53,7 @@ export default async function Profile({ params, searchParams }: Props) {
             {ages.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
-        <p className="muted"><small>{t.why} <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></small></p>
+        <p><small><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></small></p>
         <label className="check"><input type="checkbox" name="adult" value="yes" required defaultChecked={Boolean(mine)} /> {t.adult}</label>
         <button className="button">{t.save}</button>
       </form>
