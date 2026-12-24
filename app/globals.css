@@ -255,6 +255,6 @@ main > .cover { width: 8rem; }
 .cards.order li::after { content: none; }
 .order li > div { flex: 1; min-width: 0; }
 .order .place { min-width: 1.4em; text-align: center; font: 700 1.5rem/1 var(--serif); color: var(--bamboo); }
-.order .arrows { display: grid; gap: .3rem; }
+.order .arrows { display: grid; gap: .3rem; position: relative; z-index: 1; }
 .order .arrows button { width: 2.75rem; height: 2.5rem; padding: 0; border: 1px solid var(--bamboo); border-radius: .7rem; background: transparent; color: var(--bamboo); font-size: .8rem; }
 .order .arrows button:disabled { opacity: .25; }
