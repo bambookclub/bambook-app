@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n";
 
 /** Panda level (0–4) for a year's finished books; -1 before the first book. */
-export const levelFor = (books: number) => (books >= 50 ? 3 : books >= 12 ? 2 : books >= 5 ? 1 : books >= 1 ? 0 : -1);
+export const levelFor = (books: number): number => (books >= 50 ? 3 : books >= 12 ? 2 : books >= 5 ? 1 : books >= 1 ? 0 : -1);
 export const nextAt = [1, 5, 12, 50];
 
 /** Finished books per year and month, and the level to show now (4 = 50+ books three years in a row). */
