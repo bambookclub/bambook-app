@@ -1,4 +1,4 @@
-import Grove, { perPiece } from "@/components/Grove";
+import Grove from "@/components/Grove";
 import Reader from "@/components/Reader";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
@@ -23,7 +23,6 @@ export default function YearView({ locale, name, photo, months, total, level, ra
         </div>
       </div>
       <h1>{t.year}</h1>
-      <p className="muted">{t.chart}. {perPiece(months) === 1 ? t.one : t.two}</p>
       <Grove months={months} locale={locale} label={t.chart} unit={t.unit} />
       {ranking.length > 1 && (
         <section>

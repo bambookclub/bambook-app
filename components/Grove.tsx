@@ -1,5 +1,5 @@
 /** How many books one piece of bamboo stands for. */
-export const perPiece = (months: number[]) => (Math.max(...months) > 12 ? 2 : 1);
+const perPiece = (months: number[]) => (Math.max(...months) > 12 ? 2 : 1);
 
 /** One bamboo stalk per month, one segment per finished book. */
 export default function Grove({ months, locale, label, unit }: { months: number[]; locale: string; label: string; unit: string }) {
