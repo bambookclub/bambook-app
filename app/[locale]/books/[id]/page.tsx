@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import ReviewShare from "@/components/ReviewShare";
 import ShareButton from "@/components/ShareButton";
 import Stars from "@/components/Stars";
+import Story from "@/components/Story";
 import { describe } from "@/lib/books";
 import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
@@ -67,7 +68,9 @@ export default async function Book({ params, searchParams }: Props) {
         </div>
       </header>
       {failed && <p role="alert">{t.error}</p>}
-      <ShareButton path={sharePath(locale, book)} title={book.title} label={sw.share} copied={share[locale].copied} />
+      {book.status === "finished"
+        ? <Story supabase={supabase} locale={locale} book={book} />
+        : <ShareButton path={sharePath(locale, book)} title={book.title} label={sw.share} copied={share[locale].copied} />}
 
       <BookTabs labels={[sw.about, sw.note]} start={tab === "notes" ? 1 : 0}
         about={<>

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Cover from "@/components/Cover";
-import ShareButton from "@/components/ShareButton";
+import Story from "@/components/Story";
 import { levelFor, reading } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
-import { share, sharePath } from "@/lib/share";
 import { shelf } from "@/lib/shelf";
 
 export default async function Card({ params }: { params: Promise<{ locale: string; id: string }> }) {
@@ -47,7 +46,7 @@ export default async function Card({ params }: { params: Promise<{ locale: strin
         )}
         <p className="brand">BamBookClub</p>
       </article>
-      <ShareButton path={sharePath(locale, book)} title={book.title} label={w.share} copied={share[locale].copied} />
+      <Story supabase={supabase} locale={locale} book={book} />
       <p className="center"><Link href={`/${locale}/books/${book.id}?tab=notes`}>{w.note}</Link></p>
     </main>
   );
