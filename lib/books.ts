@@ -79,6 +79,9 @@ export function parseBib(bib: { title?: string; author?: string }) {
 }
 
 /** How many of the typed words a result really contains: catalogues also return loosely related books. */
+/** One catalogue sends "Несб±" for "Несбё": a broken ё after a Cyrillic letter. */
+export const mend = (text: string) => text.replace(/(?<=\p{Script=Cyrillic})±/gu, "ё");
+
 export function matched(q: string, book: { title: string; author: string }) {
   const text = plain(`${book.title} ${book.author}`);
   return plain(q).split(" ").filter((word) => text.includes(word)).length;
@@ -108,7 +111,7 @@ export async function searchBooks(q: string) {
   // Interleave so every source is visible near the top.
   const longest = Math.max(...lists.map((l) => l.length), 0);
   const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
-    .map((r) => (isbn ? { ...r, isbn } : r));
+    .map((r) => ({ ...r, title: mend(r.title), author: mend(r.author), ...(isbn && { isbn }) }));
   return { results: isbn ? results : closest(q, results), failed: answers.every((a) => a.status === "rejected") };
 }
 

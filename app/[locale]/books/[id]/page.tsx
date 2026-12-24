@@ -8,7 +8,7 @@ import { notFound } from "next/navigation";
 import ReviewShare from "@/components/ReviewShare";
 import Stars from "@/components/Stars";
 import Story from "@/components/Story";
-import { describe } from "@/lib/books";
+import { describe, mend } from "@/lib/books";
 import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { friendIds, names } from "@/lib/people";
@@ -61,7 +61,7 @@ export default async function Book({ params, searchParams }: Props) {
         <Cover title={book.title} author={book.author} src={book.cover} />
         <div>
           <h1>{book.title}</h1>
-          {book.author && <p className="muted">{book.author}</p>}
+          {book.author && <p className="muted">{mend(book.author)}</p>}
           {rating > 0 && (
             <p className="given" aria-label={`${sw.star}: ${rating}`}>
               <span style={{ "--given": `${rating * 20}%` } as React.CSSProperties}>★★★★★</span> {rating.toLocaleString(locale)}

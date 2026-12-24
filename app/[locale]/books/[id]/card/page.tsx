@@ -49,6 +49,7 @@ export default async function Card({ params }: { params: Promise<{ locale: strin
         <p className="brand">BamBookClub</p>
       </article>
       <Story supabase={supabase} locale={locale} book={book} />
+      <p><Link className="button quiet wide" href={`/${locale}/books/add`}>{w.addBook}</Link></p>
       <p className="center"><Link href={`/${locale}/books/${book.id}?tab=notes`}>{w.note}</Link></p>
     </main>
   );

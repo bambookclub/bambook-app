@@ -1,11 +1,11 @@
-import { spine } from "@/lib/books";
+import { mend, spine } from "@/lib/books";
 
 /** The real cover when a catalogue has one, lying over a plain cover with the title. */
 export default function Cover({ title, author, src }: { title: string; author?: string | null; src?: string | null }) {
   return (
     <span className="cover" style={{ "--spine": spine(title) } as React.CSSProperties}>
       <b>{title}</b>
-      {author && <i>{author}</i>}
+      {author && <i>{mend(author)}</i>}
       {src && <img src={src.startsWith("/") ? src : `/cover?u=${encodeURIComponent(src)}`} alt="" decoding="async" />}
     </span>
   );
