@@ -6,7 +6,7 @@ export default function Cover({ title, author, src }: { title: string; author?: 
     <span className="cover" style={{ "--spine": spine(title) } as React.CSSProperties}>
       <b>{title}</b>
       {author && <i>{author}</i>}
-      {src && <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+      {src && <img src={`/cover?u=${encodeURIComponent(src)}`} alt="" decoding="async" />}
     </span>
   );
 }
