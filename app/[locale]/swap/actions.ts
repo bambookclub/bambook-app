@@ -5,18 +5,28 @@ import { redirect } from "next/navigation";
 import { coverUrl, mend } from "@/lib/books";
 import { field, isId } from "@/lib/forms";
 import { requireUser } from "@/lib/session";
-import { kinds, type Kind } from "@/lib/swap";
+import { countries } from "@/lib/profile";
+import { kinds, langs, type Kind } from "@/lib/swap";
 
 // Row Level Security keeps every write to the signed-in person's own rows.
 export async function saveOffer(form: FormData) {
-  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const { supabase, user, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "book", 36);
   const kind = field(form, "kind", 4) as Kind;
   const back = `/${locale}/swap`;
-  if (!isId(id) || !kinds.includes(kind)) redirect(`${back}?error=1`);
+  const lang = field(form, "lang", 5);
+  const country = field(form, "country", 2);
+  if (!isId(id) || !kinds.includes(kind) || !(langs as readonly string[]).includes(lang) || !countries.includes(country)) redirect(`${back}?error=1`);
   const { data: book } = await supabase.from("books").select("id, title, author, cover").eq("id", id).maybeSingle();
   if (!book) redirect(`${back}?error=1`);
+  const { data: me } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  if (!me) redirect(`${back}?error=1`);
   const { error } = await supabase.from("offers").upsert({
+    name: me.display_name,
+    lang,
+    country,
+    city: field(form, "city", 60) || null,
+    everyone: form.get("everyone") === "yes",
     book_id: book.id,
     kind,
     price: (kind === "sell" && field(form, "price", 20)) || null,

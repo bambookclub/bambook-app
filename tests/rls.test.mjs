@@ -93,11 +93,16 @@ await denied(A, "update profiles set avatar = 'https://example.com/x.jpg'");
 assert.equal((await as(C, `select avatar from profiles where id = '${A}'`)).length, 0);
 
 // Offers: friends see them, strangers do not, nobody offers another person's book.
-const offer = `insert into offers (book_id, kind, title) values ('${book.id}', 'give', 'Book')`;
+const offer = `insert into offers (book_id, kind, title, name, lang, country) values ('${book.id}', 'give', 'Book', 'A', 'pl', 'PL')`;
 await denied(B, offer);
 await as(A, offer);
 assert.equal((await as(B, "select * from offers")).length, 1);
 assert.equal((await as(C, "select * from offers")).length, 0);
+await as(A, "update offers set everyone = true");
+assert.equal((await as(C, "select * from offers")).length, 1);
+await as(C, "update offers set contact = 'hijack'");
+await as(C, "delete from offers");
+assert.equal((await as(A, "select contact from offers"))[0].contact, null);
 await as(B, "delete from offers");
 assert.equal((await as(A, "select export_my_data() as d"))[0].d.offers.length, 1);
 assert.equal((await as(A, "select export_my_data() as d"))[0].d.cover_photos.length, 1);

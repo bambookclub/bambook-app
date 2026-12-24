@@ -268,3 +268,7 @@ main > .cover { width: 8rem; }
 .offer .owner { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; }
 .offer .owner b { display: block; user-select: all; overflow-wrap: anywhere; }
 .offer .button { padding: .35rem 1rem; font-size: .9rem; }
+.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .8rem 0; }
+.filters input { grid-column: 1 / -1; }
+.filters label { font-size: .8rem; color: var(--muted); }
+.filters select { width: 100%; padding-inline: .4rem; }
