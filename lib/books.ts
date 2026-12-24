@@ -77,6 +77,12 @@ export function parseBib(bib: { title?: string; author?: string }) {
   return { title, author: name ? `${name[2].trim()} ${name[1].trim()}` : "" };
 }
 
+/** How many of the typed words a result really contains: catalogues also return loosely related books. */
+export function matched(q: string, book: { title: string; author: string }) {
+  const text = plain(`${book.title} ${book.author}`);
+  return plain(q).split(" ").filter((word) => text.includes(word)).length;
+}
+
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */
 export async function searchBooks(q: string) {
   const isbn = toIsbn(q);
@@ -92,6 +98,7 @@ export async function searchBooks(q: string) {
   const longest = Math.max(...lists.map((l) => l.length), 0);
   const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
     .map((r) => (isbn ? { ...r, isbn } : r));
+  if (!isbn) results.sort((a, b) => matched(q, b) - matched(q, a));
   return { results, failed: answers.every((a) => a.status === "rejected") };
 }
 
