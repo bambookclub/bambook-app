@@ -84,10 +84,10 @@ export function matched(q: string, book: { title: string; author: string }) {
   return plain(q).split(" ").filter((word) => text.includes(word)).length;
 }
 
-/** Only the results that contain the most of the typed words. All of them when none does (another alphabet, say). */
+/** Only the results that contain the most of the typed words; none when nothing contains any: a half-typed word brings junk. */
 export function closest(q: string, results: Found[]) {
   const best = Math.max(0, ...results.map((r) => matched(q, r)));
-  return best ? results.filter((r) => matched(q, r) === best) : results;
+  return best ? results.filter((r) => matched(q, r) === best) : [];
 }
 
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */

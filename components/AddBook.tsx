@@ -32,8 +32,8 @@ function Where({ book, t, w }: { book: { title: string; author: string; cover: s
 
 /** Tap the right book and say where it goes, right under it. */
 export default function AddBook({ action, locale, q, results, t, w, mine }: Props) {
-  // -1 is "not in the list"; it starts open when the search found nothing.
-  const [picked, setPicked] = useState<number | null>(results.length ? null : -1);
+  // -1 is "not in the list".
+  const [picked, setPicked] = useState<number | null>(null);
   const [title, setTitle] = useState(q);
   const [author, setAuthor] = useState("");
   const book = results[picked ?? -1] ?? { title: title.trim(), author: author.trim(), isbn: "", url: "", cover: "" };
@@ -48,6 +48,8 @@ export default function AddBook({ action, locale, q, results, t, w, mine }: Prop
       <input type="hidden" name="isbn" value={book.isbn} />
       <input type="hidden" name="url" value={book.url} />
       <input type="hidden" name="cover" value={book.cover} />
+
+      {!results.length && <p className="muted" role="status">{w.noMatch}</p>}
 
       <ul className="choices">
         {results.map((r, i) => {
