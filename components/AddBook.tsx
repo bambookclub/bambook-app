@@ -13,22 +13,32 @@ type Props = {
   t: (typeof diary)["en"]; w: (typeof shelf)["en"];
 };
 
-function Send({ label }: { label: string }) {
+/** The three places a book can go; one tap adds it. A finished book asks for stars first. */
+function Where({ book, t, w }: { book: { title: string; author: string; cover: string }; t: Props["t"]; w: Props["w"] }) {
   const { pending } = useFormStatus();
-  return <button className="button" disabled={pending}>{label}</button>;
+  return (
+    <div className="where" role="group" aria-label={t.status}>
+      {(["planned", "reading"] as const).map((s) => (
+        <button key={s} name="status" value={s} disabled={pending || !book.title}>{t.statuses[s]}</button>
+      ))}
+      {book.title
+        ? <RateSheet key={book.title} status="finished" open={t.statuses.finished} title={book.title} author={book.author} cover={book.cover} hint={w.five} done={w.done} close={w.close} star={w.star} />
+        : <button type="button" disabled>{t.statuses.finished}</button>}
+    </div>
+  );
 }
 
-/** Pick a found book (or keep just the typed title), say where it goes, add. */
+/** Tap the right book and say where it goes, right under it. */
 export default function AddBook({ action, locale, q, results, t, w }: Props) {
-  const [picked, setPicked] = useState(results.length ? 0 : -1);
-  const [status, setStatus] = useState("finished");
+  // -1 is "not in the list"; it starts open when the search found nothing.
+  const [picked, setPicked] = useState<number | null>(results.length ? null : -1);
   const [title, setTitle] = useState(q);
   const [author, setAuthor] = useState("");
-  const book = results[picked] ?? { title: title.trim(), author: author.trim(), isbn: "", url: "", cover: "" };
+  const book = results[picked ?? -1] ?? { title: title.trim(), author: author.trim(), isbn: "", url: "", cover: "" };
+  const toggle = (i: number) => setPicked(picked === i ? null : i);
   return (
     <form action={action} className="stack">
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="status" value={status} />
       <input type="hidden" name="title" value={book.title} />
       <input type="hidden" name="author" value={book.author} />
       <input type="hidden" name="isbn" value={book.isbn} />
@@ -37,38 +47,30 @@ export default function AddBook({ action, locale, q, results, t, w }: Props) {
 
       <ul className="choices">
         {results.map((r, i) => (
-          <li key={i}>
-            <button type="button" aria-pressed={picked === i} onClick={() => setPicked(i)}>
+          <li key={i} className={picked === i ? "open" : ""}>
+            <button type="button" className="pick" aria-expanded={picked === i} onClick={() => toggle(i)}>
               <Cover title={r.title} src={r.cover} />
               <span><strong>{r.title}</strong><small>{r.author}</small></span>
+              <b className="mark" aria-hidden="true">{picked === i ? "✓" : "+"}</b>
             </button>
+            {picked === i && <Where book={book} t={t} w={w} />}
           </li>
         ))}
-        {results.length > 0 && (
-          <li>
-            <button type="button" aria-pressed={picked === -1} onClick={() => setPicked(-1)}>
-              <span><strong>{w.missing}</strong><small>{w.byTitle}</small></span>
-            </button>
-          </li>
-        )}
+        <li className={picked === -1 ? "open" : ""}>
+          <button type="button" className="pick" aria-expanded={picked === -1} onClick={() => toggle(-1)}>
+            <span><strong>{w.missing}</strong><small>{w.byTitle}</small></span>
+            <b className="mark" aria-hidden="true">{picked === -1 ? "✓" : "+"}</b>
+          </button>
+          {picked === -1 && (
+            <>
+              {/* Enter in these boxes must not send the form with the first button's place */}
+              <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
+              <input value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} maxLength={200} placeholder={t.author} aria-label={t.author} />
+              <Where book={book} t={t} w={w} />
+            </>
+          )}
+        </li>
       </ul>
-      {picked === -1 && (
-        <>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
-          <input value={author} onChange={(e) => setAuthor(e.target.value)} maxLength={200} placeholder={t.author} aria-label={t.author} />
-        </>
-      )}
-
-      <div className="where" role="group" aria-label={t.status}>
-        {(["planned", "reading", "finished"] as const).map((s) => (
-          <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)}>{t.statuses[s]}</button>
-        ))}
-      </div>
-
-      {!book.title ? <button className="button" disabled>{t.add}</button>
-        : status === "finished"
-          ? <RateSheet key={`${picked}-${book.title}`} open={t.add} title={book.title} author={book.author} cover={book.cover} hint={w.five} done={w.done} close={w.close} star={w.star} />
-          : <Send label={t.add} />}
     </form>
   );
 }

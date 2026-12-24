@@ -159,15 +159,20 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 
 .close { font-size: 1.4rem; text-decoration: none; }
 .choices { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
-.choices button { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .6rem; text-align: left; font-weight: 400; color: inherit; background: var(--surface); border: 2px solid transparent; border-radius: .8rem; }
-.choices button[aria-pressed="true"] { border-color: var(--bamboo); }
-.choices .cover { flex: none; width: 3rem; }
-.choices .cover b { font-size: 13cqw; }
+.choices li { display: grid; gap: .5rem; border: 2px solid transparent; border-radius: .8rem; background: var(--surface); }
+.choices li.open { border-color: var(--bamboo); }
+.choices button.pick { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .6rem; text-align: left; font-weight: 400; color: inherit; background: none; border: 0; border-radius: .8rem; }
+.choices .pick > span { flex: 1; min-width: 0; }
+.choices .mark { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 2px solid var(--bamboo); color: var(--bamboo); font-size: 1.4rem; font-weight: 600; }
+.choices .open .mark { background: var(--bamboo); color: var(--on-bamboo); }
+.choices li > .where, .choices li > input { margin: 0 .6rem; width: auto; }
+.choices li > .where { margin-bottom: .6rem; }
+.choices .pick .cover { flex: none; width: 3rem; }
+.choices .pick .cover b { font-size: 13cqw; }
 .choices strong, .choices small { display: block; }
 .choices small { color: var(--muted); }
 .where { display: flex; gap: .5rem; }
-.where button { flex: 1; font-size: .875rem; padding: .6rem .3rem; font-weight: 400; color: var(--ink); background: none; border: 1px solid var(--line); }
-.where button[aria-pressed="true"] { font-weight: 600; color: var(--on-bamboo); background: var(--bamboo); border-color: var(--bamboo); }
+.where > button { flex: 1; font-size: .875rem; padding: .6rem .3rem; font-weight: 600; color: var(--on-bamboo); background: var(--bamboo); border: 1px solid var(--bamboo); }
 button:disabled { opacity: .4; cursor: default; }
 
 /* The rating window rises from the bottom. */

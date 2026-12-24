@@ -5,10 +5,10 @@ import { useFormStatus } from "react-dom";
 import Cover from "./Cover";
 import Stars from "./Stars";
 
-type Props = { open: string; title: string; author?: string; cover?: string; hint: string; done: string; close: string; star: string };
+type Props = { open: string; title: string; author?: string; cover?: string; hint: string; done: string; close: string; star: string; status?: string };
 
 /** A button inside a form that raises the rating window; "done" sends the form with the rating. */
-export default function RateSheet({ open, title, author, cover, hint, done, close, star }: Props) {
+export default function RateSheet({ open, title, author, cover, hint, done, close, star, status }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [rating, setRating] = useState(0);
   const { pending } = useFormStatus();
@@ -21,7 +21,7 @@ export default function RateSheet({ open, title, author, cover, hint, done, clos
         <strong>{title}</strong>
         <Stars label={star} onPick={setRating} />
         <p className="muted">{hint}</p>
-        <button className="button" disabled={!rating || pending}>{done}</button>
+        <button className="button" name={status && "status"} value={status} disabled={!rating || pending}>{done}</button>
       </dialog>
     </>
   );
