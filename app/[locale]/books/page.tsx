@@ -73,6 +73,8 @@ export default async function Books({ params, searchParams }: Props) {
                 </Link>
               </li>
             ))}
+            {/* an empty place for the next book */}
+            <li><Link className="next-book" href={`/${locale}/books/add`} aria-label={w.addBook}>+</Link></li>
           </ul>
         </section>
       ))}
