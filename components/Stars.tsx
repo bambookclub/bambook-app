@@ -2,14 +2,14 @@
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { ratings } from "@/lib/diary";
 
 const path = "M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.4 7.1L12 17.8l-6.4 3.5 1.4-7.1-5.2-4.9 7.1-.9z";
 
-/** A tap on a star gives whole stars; the "+½" button under them adds or removes a half. */
+/** A tap on a star gives whole stars; the list under them has every value, halves included. */
 export default function Stars({ label, start = 0, onPick }: { label: string; start?: number; onPick?: (value: number) => void }) {
   const { locale } = useParams<{ locale: string }>();
   const [value, setValue] = useState(start);
-  const half = value % 1 !== 0;
   function pick(next: number) {
     setValue(next);
     onPick?.(next);
@@ -29,7 +29,12 @@ export default function Stars({ label, start = 0, onPick }: { label: string; sta
           </button>
         ))}
       </span>
-      <button type="button" className="plus-half" aria-pressed={half} disabled={value === 5} onClick={() => pick(half ? value - 0.5 : value + 0.5)}>+ ½</button>
+      <select aria-label={label} value={value || ""} onChange={(e) => pick(Number(e.target.value))}>
+        <option value="" disabled>{label}</option>
+        {ratings.map((n) => (
+          <option key={n} value={n}>{`${n.toLocaleString(locale)}   ${"★".repeat(Math.floor(n))}${n % 1 ? "½" : ""}`}</option>
+        ))}
+      </select>
     </span>
   );
 }
