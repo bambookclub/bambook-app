@@ -5,7 +5,7 @@ export const contact = "bambookclub.app@gmail.com";
 // Order: what is stored, why, where, book search, shared links, cookies, your rights, contact.
 export const privacy: Record<Locale, string[]> = {
   uk: [
-    "Що ми зберігаємо: ім'я, електронну пошту та посилання на фото з вашого облікового запису Google, обрану мову, нікнейм, країну, вікову групу та (за бажанням) місто, ваші книги, оцінки, нотатки й цитати.",
+    "Що ми зберігаємо: ім'я, електронну пошту та посилання на фото з вашого облікового запису Google, обрану мову, нікнейм, країну, вікову групу та (за бажанням) місто, ваші книги, оцінки, нотатки й цитати, а також фото обкладинок, які ви зробили (їх бачите лише ви).",
     "Навіщо: щоб працював ваш щоденник, а також для загальної статистики за країнами, містами та віковими групами. Без реклами, сторонньої аналітики та продажу даних.",
     "Відповідальний за дані: Oleksandr Kamyshanskyi. Підстави (GDPR, ст. 6): щоденник, друзі та клуби — щоб надати вам послугу; статистика — наш законний інтерес, ви можете заперечити. Зберігаємо, доки ви не видалите акаунт. Сервіс для людей від 16 років.",
     "Де: база даних Supabase в ЄС (Ірландія), сайт на Vercel, вхід через Google. Ці компанії з США можуть обробляти технічні дані, зокрема IP-адресу, поза ЄС.",
@@ -18,7 +18,7 @@ export const privacy: Record<Locale, string[]> = {
     "Зв'язок:",
   ],
   pl: [
-    "Co przechowujemy: imię i nazwisko, e-mail i link do zdjęcia z konta Google, wybrany język, pseudonim, kraj, grupę wiekową i (opcjonalnie) miasto, Twoje książki, oceny, notatki i cytaty.",
+    "Co przechowujemy: imię i nazwisko, e-mail i link do zdjęcia z konta Google, wybrany język, pseudonim, kraj, grupę wiekową i (opcjonalnie) miasto, Twoje książki, oceny, notatki i cytaty oraz zrobione przez Ciebie zdjęcia okładek (widzisz je tylko Ty).",
     "Po co: aby działał Twój dziennik oraz do ogólnych statystyk według krajów, miast i grup wiekowych. Bez reklam, zewnętrznej analityki i sprzedaży danych.",
     "Administrator danych: Oleksandr Kamyshanskyi. Podstawy (art. 6 RODO): dziennik, znajomi i kluby — świadczenie usługi; statystyki — nasz uzasadniony interes, możesz wnieść sprzeciw. Dane przechowujemy do usunięcia konta. Usługa dla osób od 16 lat.",
     "Gdzie: baza danych Supabase w UE (Irlandia), strona na Vercel, logowanie przez Google. Te firmy z USA mogą przetwarzać dane techniczne, w tym adres IP, poza UE.",
@@ -31,7 +31,7 @@ export const privacy: Record<Locale, string[]> = {
     "Kontakt:",
   ],
   en: [
-    "What we store: your name, email and photo link from your Google account, your language, your nickname, country, age group and (optionally) city, your books, ratings, notes and quotes.",
+    "What we store: your name, email and photo link from your Google account, your language, your nickname, country, age group and (optionally) city, your books, ratings, notes and quotes, and the cover photos you take (only you see them).",
     "Why: to run your diary, and for overall statistics by country, city and age group. No ads, no third-party analytics, no selling of data.",
     "Data controller: Oleksandr Kamyshanskyi. Legal bases (GDPR art. 6): diary, friends and clubs — providing the service to you; statistics — our legitimate interest, which you may object to. We keep data until you delete your account. The service is for people aged 16 and over.",
     "Where: a Supabase database in the EU (Ireland), the website on Vercel, sign-in by Google. These US companies may process technical data, including your IP address, outside the EU.",
@@ -44,7 +44,7 @@ export const privacy: Record<Locale, string[]> = {
     "Contact:",
   ],
   ru: [
-    "Что мы храним: имя, электронную почту и ссылку на фото из вашего аккаунта Google, выбранный язык, никнейм, страну, возрастную группу и (по желанию) город, ваши книги, оценки, заметки и цитаты.",
+    "Что мы храним: имя, электронную почту и ссылку на фото из вашего аккаунта Google, выбранный язык, никнейм, страну, возрастную группу и (по желанию) город, ваши книги, оценки, заметки и цитаты. Также фото обложек, которые вы сделали (их видите только вы).",
     "Зачем: чтобы работал ваш дневник, а также для общей статистики по странам, городам и возрастным группам. Без рекламы, сторонней аналитики и продажи данных.",
     "Ответственный за данные: Oleksandr Kamyshanskyi. Основания (GDPR, ст. 6): дневник, друзья и клубы — чтобы оказать вам услугу; статистика — наш законный интерес, вы можете возразить. Храним, пока вы не удалите аккаунт. Сервис для людей от 16 лет.",
     "Где: база данных Supabase в ЕС (Ирландия), сайт на Vercel, вход через Google. Эти компании из США могут обрабатывать технические данные, включая IP-адрес, за пределами ЕС.",
@@ -57,7 +57,7 @@ export const privacy: Record<Locale, string[]> = {
     "Связь:",
   ],
   de: [
-    "Was wir speichern: Name, E-Mail und Fotolink aus deinem Google-Konto, deine Sprache, Spitzname, Land, Altersgruppe und (optional) Stadt, deine Bücher, Bewertungen, Notizen und Zitate.",
+    "Was wir speichern: Name, E-Mail und Fotolink aus deinem Google-Konto, deine Sprache, Spitzname, Land, Altersgruppe und (optional) Stadt, deine Bücher, Bewertungen, Notizen und Zitate. Außerdem die Cover-Fotos, die du machst (nur du siehst sie).",
     "Wozu: damit dein Tagebuch funktioniert und für eine allgemeine Statistik nach Land, Stadt und Altersgruppe. Keine Werbung, keine Analyse durch Dritte, kein Datenverkauf.",
     "Verantwortlich: Oleksandr Kamyshanskyi. Rechtsgrundlagen (Art. 6 DSGVO): Tagebuch, Freunde und Clubs — Erbringung des Dienstes; Statistik — unser berechtigtes Interesse, dem du widersprechen kannst. Wir speichern die Daten, bis du dein Konto löschst. Der Dienst ist ab 16 Jahren.",
     "Wo: Supabase-Datenbank in der EU (Irland), Website bei Vercel, Anmeldung über Google. Diese US-Firmen können technische Daten, auch die IP-Adresse, außerhalb der EU verarbeiten.",
@@ -70,7 +70,7 @@ export const privacy: Record<Locale, string[]> = {
     "Kontakt:",
   ],
   fr: [
-    "Ce que nous conservons : nom, e-mail et lien vers la photo de votre compte Google, langue choisie, pseudo, pays, tranche d'âge et (au choix) ville, livres, notes, remarques et citations.",
+    "Ce que nous conservons : nom, e-mail et lien vers la photo de votre compte Google, langue choisie, pseudo, pays, tranche d'âge et (au choix) ville, livres, notes, remarques et citations. Ainsi que les photos de couverture que vous prenez (vous seul les voyez).",
     "Pourquoi : faire fonctionner votre journal et établir des statistiques générales par pays, ville et tranche d'âge. Ni publicité, ni analyse par des tiers, ni vente de données.",
     "Responsable du traitement : Oleksandr Kamyshanskyi. Bases légales (art. 6 du RGPD) : journal, amis et clubs — fourniture du service ; statistiques — notre intérêt légitime, auquel vous pouvez vous opposer. Données conservées jusqu'à la suppression du compte. Service réservé aux 16 ans et plus.",
     "Où : base Supabase dans l'UE (Irlande), site hébergé par Vercel, connexion par Google. Ces sociétés américaines peuvent traiter des données techniques, dont l'adresse IP, hors de l'UE.",

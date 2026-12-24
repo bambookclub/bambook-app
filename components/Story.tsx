@@ -24,7 +24,7 @@ export default async function Story({ supabase, locale, book }: { supabase: Supa
       author={book.author ?? ""}
       rating={Number(book.rating ?? 0)}
       done={t.read}
-      cover={book.cover ? `/${locale}/books/${book.id}/cover` : ""}
+      cover={!book.cover ? "" : book.cover.startsWith("/") ? book.cover : `/${locale}/books/${book.id}/cover`}
       colour={spine(book.title)}
       panda={level >= 0 ? `/art/p${level}.png` : ""}
       count={level >= 0 ? t.books.replace("{n}", String(count)) : ""}

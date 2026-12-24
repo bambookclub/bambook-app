@@ -17,6 +17,7 @@ await db.exec(readFileSync("supabase/migrations/0002_social.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0003_friend_pages.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0004_club_now.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0005_covers.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0006_book_photos.sql", "utf8"));
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
 await db.exec(`insert into auth.users values ('${A}'),('${B}'),('${C}')`);
@@ -32,6 +33,11 @@ await denied(A, "insert into books (title, rating) values ('Bad', 4.3)");
 await denied(B, `insert into notes (book_id, body) values ('${book.id}', 'x')`);
 assert.equal((await as(B, "select * from books")).length, 0);
 assert.equal((await as(B, "select * from notes")).length, 0);
+const photo = `insert into book_photos (book_id, data) values ('${book.id}', 'data:image/jpeg;base64,AAAA')`;
+await denied(B, photo);
+await as(A, photo);
+assert.equal((await as(B, "select * from book_photos")).length, 0);
+assert.equal((await as(A, "select export_my_data() as d"))[0].d.cover_photos.length, 1);
 
 await denied(A, `insert into recommendations (to_id, title) values ('${B}', 'T')`);
 await denied(A, `insert into friendships (addressee_id, accepted) values ('${B}', true)`);
@@ -119,5 +125,5 @@ assert.equal(await count("friendships"), 0);
 assert.equal(await count("recommendations"), 0);
 await as(A, "select delete_my_account()");
 await as(C, "select delete_my_account()");
-for (const t of ["books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing"]) assert.equal(await count(t), 0, t);
+for (const t of ["books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos"]) assert.equal(await count(t), 0, t);
 console.log("RLS and GDPR cascade checks passed");

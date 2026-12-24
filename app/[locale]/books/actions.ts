@@ -77,6 +77,18 @@ export async function findCovers(locale: string, ids: string[]) {
   if (found) revalidatePath(`/${lang}/books`);
 }
 
+/** A photo of the reader's own copy. False when it could not be saved. */
+export async function savePhoto(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const data = String(form.get("data") ?? "");
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 90000) return false;
+  const { error } = await supabase.from("book_photos").upsert({ book_id: id, data, updated_at: new Date().toISOString() });
+  if (error) return false;
+  revalidatePath(`/${locale}/books`, "layout");
+  return true;
+}
+
 export async function updateBook(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "id", 36);

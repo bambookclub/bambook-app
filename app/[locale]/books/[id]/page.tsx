@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import BookTabs from "@/components/BookTabs";
 import More from "@/components/More";
+import PhotoCover from "@/components/PhotoCover";
+import { withPhotos } from "@/lib/photos";
 import { notFound } from "next/navigation";
 import ReviewShare from "@/components/ReviewShare";
 import Stars from "@/components/Stars";
@@ -18,7 +20,7 @@ import Cover from "@/components/Cover";
 import { mySharing, together } from "@/lib/together";
 import { saveReview } from "../../together/actions";
 import { recommend } from "../../friends/actions";
-import { addNote, deleteBook, deleteNote, updateBook } from "../actions";
+import { addNote, deleteBook, deleteNote, savePhoto, updateBook } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
 
@@ -31,8 +33,9 @@ export default async function Book({ params, searchParams }: Props) {
   const { id, locale: raw } = await params;
   const { supabase, user, locale } = await requireUser(raw);
   const t = diary[locale];
-  const { data: book } = await supabase.from("books").select("*").eq("id", id).maybeSingle();
-  if (!book) notFound();
+  const { data: row } = await supabase.from("books").select("*").eq("id", id).maybeSingle();
+  if (!row) notFound();
+  const [book] = await withPhotos(supabase, locale, [row]);
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
   const { error, sent, rate, tab } = await searchParams;
   const sw = shelf[locale];
@@ -67,6 +70,7 @@ export default async function Book({ params, searchParams }: Props) {
         </div>
       </header>
       {failed && <p role="alert">{t.error}</p>}
+      {(!row.cover || book.ownPhoto) && <PhotoCover action={savePhoto} locale={locale} id={book.id} label={sw.photo} error={t.error} />}
       {book.status === "finished" && <Story supabase={supabase} locale={locale} book={book} />}
 
       <BookTabs labels={[sw.about, sw.note]} start={tab === "notes" ? 1 : 0}

@@ -7,6 +7,7 @@ import Reader from "@/components/Reader";
 import { isOwner } from "@/lib/admin";
 import { diary } from "@/lib/diary";
 import { avatars, names } from "@/lib/people";
+import { withPhotos } from "@/lib/photos";
 import { reading, readingYear } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
 import { shelf } from "@/lib/shelf";
@@ -24,7 +25,7 @@ export default async function Books({ params, searchParams }: Props) {
     names(supabase, [user.id]),
     avatars(supabase, [user.id]),
   ]);
-  const books = (data ?? []) as Book[];
+  const books: Book[] = await withPhotos(supabase, locale, (data ?? []) as Book[]);
   const failed = Boolean(error) || Boolean((await searchParams).error);
   const { level } = readingYear(books.filter((b) => b.status === "finished").map((b) => b.finished_on));
   const current = books.filter((b) => b.status === "reading");
