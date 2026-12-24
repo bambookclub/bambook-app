@@ -1,22 +1,24 @@
 import Link from "next/link";
-import { spine } from "@/lib/books";
-import { diary, top } from "@/lib/diary";
+import TopList from "@/components/TopList";
+import { mend, spine } from "@/lib/books";
+import { arrows, diary, top } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { mySharing, together } from "@/lib/together";
+import { topTen } from "@/lib/top";
 import { setSharing } from "../../together/actions";
 
 export default async function Top({ params }: { params: Promise<{ locale: string }> }) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const t = top[locale];
-  const { data: books, error } = await supabase
+  const { data: rated, error } = await supabase
     .from("books")
     .select("id, title, author, rating")
     .not("rating", "is", null)
     .order("rating", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(10);
+    .order("created_at", { ascending: false });
+  const books = topTen(rated ?? [], user.user_metadata?.bb_top);
 
-  const w = together[locale];
+  const w = { ...together[locale], ...arrows[locale] };
   const sharing = await mySharing(supabase, user.id);
   const common = sharing ? (((await supabase.rpc("top_books")).data ?? []) as { title: string; author: string | null; average: number; votes: number }[]) : [];
 
@@ -25,16 +27,14 @@ export default async function Top({ params }: { params: Promise<{ locale: string
       <p><Link href={`/${locale}/books`}>← {diary[locale].myBooks}</Link></p>
       <h1>{t.title}</h1>
       {error && <p role="alert">{diary[locale].error}</p>}
-      {books?.length === 0 && <p>{t.empty}</p>}
-      <ol className="cards top">
-        {books?.map((b) => (
-          <li key={b.id} className="book" style={{ "--spine": spine(b.title) } as React.CSSProperties}>
-            <Link href={`/${locale}/books/${b.id}`}>{b.title}</Link>
-            {b.author && <p>{b.author}</p>}
-            <p><span className="stars">★ {Number(b.rating)}</span></p>
-          </li>
-        ))}
-      </ol>
+      {!error && books.length === 0 && <p>{t.empty}</p>}
+      <TopList
+        locale={locale}
+        up={w.up}
+        down={w.down}
+        failed={diary[locale].error}
+        books={books.map((b) => ({ id: b.id, title: b.title, author: mend(b.author ?? ""), rating: Number(b.rating), spine: spine(b.title) }))}
+      />
 
       {sharing && (
         <section>

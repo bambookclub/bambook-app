@@ -37,6 +37,15 @@ export const top: Record<Locale, { title: string; empty: string }> = {
   fr: { title: "Mon top 10", empty: "Notez des livres et votre classement apparaîtra ici." },
 };
 
+export const arrows: Record<Locale, { up: string; down: string }> = {
+  uk: { up: "Вище", down: "Нижче" },
+  pl: { up: "Wyżej", down: "Niżej" },
+  en: { up: "Move up", down: "Move down" },
+  ru: { up: "Выше", down: "Ниже" },
+  de: { up: "Nach oben", down: "Nach unten" },
+  fr: { up: "Monter", down: "Descendre" },
+};
+
 export const scan: Record<Locale, { button: string; hint: string; stop: string; noCamera: string }> = {
   uk: { button: "Сканувати штрихкод", hint: "Наведіть камеру на штрихкод на звороті книги.", stop: "Закрити камеру", noCamera: "Камера недоступна. Введіть цифри під штрихкодом у пошук." },
   pl: { button: "Zeskanuj kod kreskowy", hint: "Skieruj aparat na kod z tyłu książki.", stop: "Zamknij aparat", noCamera: "Aparat niedostępny. Wpisz cyfry spod kodu w wyszukiwarkę." },

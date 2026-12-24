@@ -249,3 +249,12 @@ main > .cover { width: 8rem; }
 .chosen { position: sticky; bottom: 0; z-index: 2; margin: 0 -.5rem; padding: .6rem .5rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 2px solid var(--bamboo); border-radius: 1rem 1rem 0 0; }
 .chosen p { margin: 0 0 .5rem; text-align: center; color: var(--muted); }
 .button.wide { display: block; width: 100%; box-sizing: border-box; }
+
+/* The reader's own top: place on the left, arrows on the right. */
+.cards.order li { display: flex; align-items: center; gap: .8rem; padding-right: .6rem; }
+.cards.order li::after { content: none; }
+.order li > div { flex: 1; min-width: 0; }
+.order .place { min-width: 1.4em; text-align: center; font: 700 1.5rem/1 var(--serif); color: var(--bamboo); }
+.order .arrows { display: grid; gap: .3rem; }
+.order .arrows button { width: 2.75rem; height: 2.5rem; padding: 0; border: 1px solid var(--bamboo); border-radius: .7rem; background: transparent; color: var(--bamboo); font-size: .8rem; }
+.order .arrows button:disabled { opacity: .25; }
