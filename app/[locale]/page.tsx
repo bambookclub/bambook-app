@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
-import { diary } from "@/lib/diary";
+import AppGrid from "@/components/AppGrid";
 import LangSelect from "@/components/LangSelect";
 import Shelf from "@/components/Shelf";
 import { dictionaries, isLocale, locales } from "@/lib/i18n";
@@ -33,14 +33,11 @@ export default async function Home({ params, searchParams }: Props) {
         <form className="account" method="post" action={user ? "/auth/signout" : "/auth/login"}>
           <input type="hidden" name="locale" value={locale} />
           {user && <p>{t.hello}, {String(user.user_metadata?.full_name ?? user.email)}</p>}
-          {user && <Link className="button" href={`/${locale}/books`}>{diary[locale].myBooks}</Link>}
           <button className={user ? "button quiet" : "button"}>{user ? t.signOut : t.signIn}</button>
         </form>
       )}
       </div>
-      <ul className="features">
-        {t.features.map(([title, text]) => <li key={title}><h2>{title}</h2><p className="muted">{text}</p></li>)}
-      </ul>
+      <AppGrid locale={locale} signedIn={Boolean(user)} canSignIn={canSignIn} />
       <footer><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
     </main>
   );

@@ -102,3 +102,15 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .pick { position: relative; }
 .unseen { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .pick:focus-within { outline: 3px solid var(--shoot); outline-offset: 2px; }
+
+/* Sections of the app, laid out like phone icons. */
+.apps { list-style: none; padding: 0; margin: 2rem 0 3rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem .5rem; }
+.apps a, .apps button, .apps .off { display: flex; flex-direction: column; align-items: center; gap: .45rem; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: 500 .8125rem/1.25 "Golos Text Variable", system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+.icon { width: 4rem; height: 4rem; border-radius: 1.05rem; display: grid; place-items: center; background: linear-gradient(160deg, var(--from), var(--to)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25); }
+.icon svg { width: 2.1rem; height: 2.1rem; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icon.books { --from: #7faa45; --to: #3f6b2a; }
+.icon.year { --from: #d8ab45; --to: #8f6518; }
+.icon.friends { --from: #3f9a7a; --to: #1d5a47; }
+.icon.clubs { --from: #b0764a; --to: #6b3f22; }
+.icon.top { --from: #e2bc3a; --to: #a67c0c; }
+.icon.profile { --from: #6d8b7c; --to: #3a5347; }
