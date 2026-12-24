@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ratings, statuses, type Status } from "@/lib/diary";
-import { legalUrl } from "@/lib/books";
+import { coverUrl, legalUrl } from "@/lib/books";
 import { requireUser } from "@/lib/session";
 
 // Row Level Security limits every query below to the signed-in user's own rows.
@@ -13,19 +13,40 @@ const toStatus = (value: string): Status => ((statuses as readonly string[]).inc
 export async function addBook(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const title = field(form, "title", 300);
-  if (!title) redirect(`/${locale}/books`);
+  if (!title) redirect(`/${locale}/books/add`);
   const status = toStatus(field(form, "status", 10));
+  const rating = Number(form.get("rating"));
+  // A finished book always comes with a rating.
+  if (status === "finished" && !ratings.includes(rating)) redirect(`/${locale}/books?error=1`);
+  const today = new Date().toISOString().slice(0, 10);
+  const cover = coverUrl(field(form, "cover", 1000));
   const { data: added, error } = await supabase.from("books").insert({
     title,
     author: field(form, "author", 200) || null,
     isbn: field(form, "isbn", 13) || null,
     legal_url: legalUrl(field(form, "url", 1000)),
+    ...(cover && { cover }),
     status,
+    rating: status === "finished" ? rating : null,
+    started_on: status === "reading" ? today : null,
+    finished_on: status === "finished" ? today : null,
   }).select("id").single();
   if (error) redirect(`/${locale}/books?error=1`);
-  if (status === "finished") redirect(`/${locale}/books/${added.id}?rate=1`);
-  // Also clears the search results after adding from them.
-  redirect(`/${locale}/books`);
+  redirect(status === "finished" ? `/${locale}/books/${added.id}/card` : `/${locale}/books`);
+}
+
+/** "Finished it" on the shelf: the rating window sends the book here. */
+export async function finishBook(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const rating = Number(form.get("rating"));
+  if (!ratings.includes(rating)) redirect(`/${locale}/books?error=1`);
+  const { error } = await supabase
+    .from("books")
+    .update({ status: "finished", rating, finished_on: new Date().toISOString().slice(0, 10) })
+    .eq("id", id);
+  if (error) redirect(`/${locale}/books?error=1`);
+  redirect(`/${locale}/books/${id}/card`);
 }
 
 export async function updateBook(form: FormData) {

@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReviewShare from "@/components/ReviewShare";
 import ShareButton from "@/components/ShareButton";
-import { diary, ratings, statuses } from "@/lib/diary";
+import Stars from "@/components/Stars";
+import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { friendIds, names } from "@/lib/people";
 import { review } from "@/lib/review";
 import { share, sharePath } from "@/lib/share";
 import { social } from "@/lib/social";
+import Cover from "@/components/Cover";
 import { mySharing, together } from "@/lib/together";
 import { saveReview } from "../../together/actions";
 import { recommend } from "../../friends/actions";
@@ -19,7 +21,7 @@ export default async function Book({ params, searchParams }: Props) {
   const { id, locale: raw } = await params;
   const { supabase, user, locale } = await requireUser(raw);
   const t = diary[locale];
-  const { data: book } = await supabase.from("books").select("id, title, author, status, rating, legal_url").eq("id", id).maybeSingle();
+  const { data: book } = await supabase.from("books").select("*").eq("id", id).maybeSingle();
   if (!book) notFound();
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
   const { error, sent, rate } = await searchParams;
@@ -40,6 +42,7 @@ export default async function Book({ params, searchParams }: Props) {
   return (
     <main>
       <p><Link href={`/${locale}/books`}>← {t.back}</Link></p>
+      {book.cover && <Cover title={book.title} src={book.cover} />}
       <h1>{book.title}</h1>
       {book.author && <p>{book.author}</p>}
       {book.legal_url && <p><a href={book.legal_url} target="_blank" rel="noopener noreferrer">{t.legal} ↗</a></p>}
@@ -70,12 +73,7 @@ export default async function Book({ params, searchParams }: Props) {
             {statuses.map((s) => <option key={s} value={s}>{t.statuses[s]}</option>)}
           </select>
         </label>
-        <label>{t.rating}
-          <select name="rating" required={Boolean(rate)} defaultValue={book.rating ? String(Number(book.rating)) : ""}>
-            <option value="">{t.noRating}</option>
-            {ratings.map((r) => <option key={r} value={r}>★ {r}</option>)}
-          </select>
-        </label>
+        <Stars label={t.rating} start={Number(book.rating ?? 0)} />
         <ul className="muted">
           {r.hints.map((hint, i) => <li key={hint}>★ {5 - i}: {hint}</li>)}
         </ul>

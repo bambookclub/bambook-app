@@ -1,97 +1,82 @@
 import Link from "next/link";
-import Scanner from "@/components/Scanner";
-import ShareButton from "@/components/ShareButton";
+import Cover from "@/components/Cover";
+import NavBar from "@/components/NavBar";
+import RateSheet from "@/components/RateSheet";
+import Reader from "@/components/Reader";
 import { isOwner } from "@/lib/admin";
-import { account } from "@/lib/account";
-import { searchBooks, spine } from "@/lib/books";
-import { diary, scan, statuses, top } from "@/lib/diary";
-import { profileWords } from "@/lib/profile";
-import { reading } from "@/lib/reading";
-import { social } from "@/lib/social";
+import { diary } from "@/lib/diary";
+import { avatars, names } from "@/lib/people";
+import { reading, readingYear } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
-import { addBook } from "./actions";
+import { shelf } from "@/lib/shelf";
+import { finishBook } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; q?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
+type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null };
 
 export default async function Books({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const t = diary[locale];
-  const { data: books, error } = await supabase
-    .from("books")
-    .select("id, title, author, status, rating")
-    .order("created_at", { ascending: false });
-  const { error: flag, q: rawQuery } = await searchParams;
-  const failed = Boolean(error) || Boolean(flag);
-  const q = String(rawQuery ?? "").trim().slice(0, 200);
-  const search = q ? await searchBooks(q) : null;
+  const w = shelf[locale];
+  const [{ data, error }, who, photos] = await Promise.all([
+    supabase.from("books").select("*").order("created_at", { ascending: false }),
+    names(supabase, [user.id]),
+    avatars(supabase, [user.id]),
+  ]);
+  const books = (data ?? []) as Book[];
+  const failed = Boolean(error) || Boolean((await searchParams).error);
+  const { level } = readingYear(books.filter((b) => b.status === "finished").map((b) => b.finished_on));
+  const current = books.filter((b) => b.status === "reading");
+  const rows = (["finished", "planned", "dropped"] as const)
+    .map((status) => ({ status, list: books.filter((b) => b.status === status) }))
+    .filter((row) => row.list.length);
 
   return (
-    <main>
-      <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
-      <h1>{t.myBooks}</h1>
-      <p><Link className="button" href={`/${locale}/year`}>{reading[locale].year}</Link>{" "}<Link className="button quiet" href={`/${locale}/books/top`}>{top[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/account`}>{account[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/friends`}>{social[locale].friends}</Link>{" "}<Link className="button quiet" href={`/${locale}/clubs`}>{social[locale].clubs}</Link>{" "}<Link className="button quiet" href={`/${locale}/profile`}>{profileWords[locale].title}</Link>{isOwner(user) && <>{" "}<Link className="button quiet" href={`/${locale}/stats`}>Статистика читателей</Link></>}</p>
-      <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={social[locale].shareApp} copied={social[locale].copied} />
+    <main className="library">
+      <header>
+        <h1>{w.shelf}</h1>
+        <Link href={`/${locale}/profile`}>
+          <Reader name={who.get(user.id) ?? reading[locale].you} photo={photos.get(user.id)} level={level} label={reading[locale].levels[level]} />
+        </Link>
+      </header>
       {failed && <p role="alert">{t.error}</p>}
-      <form className="search" action={`/${locale}/books`}>
-        <input name="q" type="search" required maxLength={200} defaultValue={q} placeholder={t.search} aria-label={t.search} />
-        <button className="button">{t.find}</button>
-      </form>
 
-      <Scanner path={`/${locale}/books`} {...scan[locale]} />
+      {current.map((b) => (
+        <section key={b.id} className="current">
+          <Link href={`/${locale}/books/${b.id}`}><Cover title={b.title} author={b.author} src={b.cover} /></Link>
+          <div>
+            <small>{w.now}</small>
+            <h2>{b.title}</h2>
+            {b.author && <p className="muted">{b.author}</p>}
+            <form action={finishBook}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="id" value={b.id} />
+              <RateSheet open={w.finish} title={b.title} author={b.author ?? undefined} cover={b.cover ?? undefined} hint={w.five} done={w.done} close={w.close} star={w.star} />
+            </form>
+          </div>
+        </section>
+      ))}
 
-      {search?.failed && <p role="alert">{t.error}</p>}
-      {search && !search.failed && search.results.length === 0 && <p>{t.nothing}</p>}
-      {search && search.results.length > 0 && (
-        <ul className="cards">
-          {search.results.map((r, i) => (
-            <li key={`${r.source}-${i}`} className="found">
-              {r.cover && <img src={r.cover} alt="" width={40} loading="lazy" referrerPolicy="no-referrer" />}
-              <div>
-                <strong>{r.title}</strong>
-                <br />
-                <small>
-                  {r.author && `${r.author} · `}
-                  {r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer">{r.source}</a> : r.source}
-                </small>
-              </div>
-              <form action={addBook}>
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="title" value={r.title} />
-                <input type="hidden" name="author" value={r.author} />
-                <input type="hidden" name="isbn" value={r.isbn} />
-                <input type="hidden" name="url" value={r.url} />
-                <button className="button">{t.add}</button>
-              </form>
-            </li>
-          ))}
-        </ul>
+      {!error && books.length === 0 && (
+        <p><Link className="button" href={`/${locale}/books/add`}>{w.addBook}</Link></p>
       )}
 
-      <details open={search?.results.length === 0}>
-        <summary>{t.manual}</summary>
-        <form action={addBook} className="stack">
-          <input type="hidden" name="locale" value={locale} />
-          <input name="title" required maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
-          <input name="author" maxLength={200} placeholder={t.author} aria-label={t.author} />
-          <select name="status" aria-label={t.status}>
-            {statuses.map((s) => <option key={s} value={s}>{t.statuses[s]}</option>)}
-          </select>
-          <button className="button">{t.add}</button>
-        </form>
-      </details>
-      {books?.length === 0 && <p>{t.empty}</p>}
-      <ul className="cards">
-        {books?.map((b) => (
-          <li key={b.id} className="book" style={{ "--spine": spine(b.title) } as React.CSSProperties}>
-            <Link href={`/${locale}/books/${b.id}`}>{b.title}</Link>
-            {b.author && <p>{b.author}</p>}
-            <p>
-              {t.statuses[b.status as keyof typeof t.statuses]}
-              {b.rating && <span className="stars">{"  "}★ {Number(b.rating)}</span>}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {rows.map(({ status, list }) => (
+        <section key={status}>
+          <h3>{t.statuses[status]} · {list.length}</h3>
+          <ul className="bookcase">
+            {list.map((b) => (
+              <li key={b.id}>
+                <Link href={`/${locale}/books/${b.id}${status === "finished" ? "/card" : ""}`} aria-label={b.title}>
+                  <Cover title={b.title} author={b.author} src={b.cover} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <NavBar locale={locale} userId={user.id} owner={isOwner(user)} />
     </main>
   );
 }

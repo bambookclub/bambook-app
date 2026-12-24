@@ -97,3 +97,9 @@ export function spine(title: string) {
   const colors = ["#2f6b4f", "#8bb04a", "#e2bc3a", "#3f7d5a", "#a9c46c", "#1f4a37"];
   return colors[[...title].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % colors.length];
 }
+
+/** A cover may only come from the two catalogues we search; anything else is dropped. */
+export function coverUrl(value: string): string | null {
+  const url = value.replace(/^http:/, "https:").replace(/-S\.jpg$/, "-M.jpg");
+  return url.length <= 1000 && /^https:\/\/(covers\.openlibrary\.org|books\.google\.com)\//.test(url) ? url : null;
+}

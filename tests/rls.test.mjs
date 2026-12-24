@@ -16,6 +16,7 @@ await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0002_social.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0003_friend_pages.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0004_club_now.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0005_covers.sql", "utf8"));
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
 await db.exec(`insert into auth.users values ('${A}'),('${B}'),('${C}')`);
