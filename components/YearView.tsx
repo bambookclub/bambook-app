@@ -23,7 +23,8 @@ export default function YearView({ locale, name, photo, months, total, level, ra
         </div>
       </div>
       <h1>{t.year}</h1>
-      <Grove months={months} locale={locale} label={t.year} />
+      <p className="muted">{t.chart}</p>
+      <Grove months={months} locale={locale} label={t.chart} unit={t.unit} />
       {ranking.length > 1 && (
         <section>
           <h2>{t.rating}</h2>

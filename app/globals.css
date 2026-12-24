@@ -92,6 +92,7 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .who span:not(.reader, .reader span) { display: block; color: var(--muted); font-size: .9rem; }
 .grove { display: block; width: 100%; height: auto; }
 .grove text { fill: var(--muted); font-size: 10px; }
+.grove line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
 .ranking { list-style: none; padding: 0; margin: 0; }
 .ranking li { display: flex; align-items: center; gap: .8rem; padding: .7rem .8rem; border-bottom: 1px solid var(--line); }
 .ranking li > a, .ranking li > span:not(.reader) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
