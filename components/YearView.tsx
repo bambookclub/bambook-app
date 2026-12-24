@@ -1,0 +1,47 @@
+import Grove from "@/components/Grove";
+import Reader from "@/components/Reader";
+import Link from "next/link";
+import type { Locale } from "@/lib/i18n";
+import { levelFor, nextAt, reading } from "@/lib/reading";
+
+export type Ranked = { id: string; name: string; photo?: string; books: number; me: boolean; href?: string };
+
+type Props = { locale: Locale; name: string; photo?: string; months: number[]; total: number; level: number; ranking: Ranked[] };
+
+export default function YearView({ locale, name, photo, months, total, level, ranking }: Props) {
+  const t = reading[locale];
+  const next = nextAt.findIndex((n) => total < n);
+  const hint = next >= 0 && level < 4 ? t.toNext.replace("{n}", String(nextAt[next] - total)).replace("{level}", t.levels[next]) : "";
+  return (
+    <>
+      <div className="who">
+        <Reader big name={name} photo={photo} level={level} label={t.levels[level]} />
+        <div>
+          <strong>{level >= 0 ? t.levels[level] : name}</strong>
+          <span>{t.books.replace("{n}", String(total))}</span>
+          <span>{level < 0 ? t.first : hint}</span>
+        </div>
+      </div>
+      <h1>{t.year}</h1>
+      <Grove months={months} locale={locale} label={t.year} />
+      {ranking.length > 1 && (
+        <section>
+          <h2>{t.rating}</h2>
+          <ol className="ranking">
+            {ranking.map((r, i) => {
+              const who = r.me ? t.you : r.name;
+              return (
+                <li key={r.id} className={r.me ? "me" : undefined}>
+                  <b>{i + 1}</b>
+                  <Reader name={r.name} photo={r.photo} level={r.me ? level : levelFor(r.books)} />
+                  {r.href ? <Link href={r.href}>{who}</Link> : <span>{who}</span>}
+                  <em>{r.books}</em>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+    </>
+  );
+}

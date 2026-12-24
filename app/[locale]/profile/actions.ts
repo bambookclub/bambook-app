@@ -19,3 +19,14 @@ export async function saveProfile(form: FormData) {
   if (saved.error || meta.error) redirect(`/${locale}/profile?error=1`);
   redirect(next);
 }
+
+export async function savePhoto(form: FormData) {
+  const { supabase, user, locale } = await requireUser(field(form, "locale", 2));
+  const value = String(form.get("avatar") ?? "");
+  const remove = form.get("remove") === "yes";
+  const valid = value.length <= 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value);
+  if (!remove && !valid) redirect(`/${locale}/profile?error=1`);
+  const { error } = await supabase.from("profiles").update({ avatar: remove ? null : value }).eq("id", user.id);
+  if (error) redirect(`/${locale}/profile?error=1`);
+  redirect(`/${locale}/profile`);
+}

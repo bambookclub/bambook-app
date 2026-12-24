@@ -8,12 +8,14 @@ import { requireUser } from "@/lib/session";
 // Row Level Security keeps every write to the signed-in person's own rows.
 export async function setSharing(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
-  const what = field(form, "what", 7) === "ratings" ? "ratings" : "counts";
+  const asked = field(form, "what", 7);
+  const what = asked === "ratings" || asked === "titles" ? asked : "counts";
   const back = `/${locale}/${what === "ratings" ? "books/top" : "friends"}`;
   const on = form.get("on") === "yes";
-  const { error } = await supabase.from("sharing").upsert(what === "ratings" ? { ratings: on } : { counts: on }, { onConflict: "user_id" });
+  const { error } = await supabase.from("sharing").upsert({ [what as "counts"]: on }, { onConflict: "user_id" });
   if (error) redirect(`${back}?error=1`);
   revalidatePath(back);
+  revalidatePath(`/${locale}/year`);
 }
 
 export async function saveReview(form: FormData) {

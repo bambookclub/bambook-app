@@ -14,6 +14,7 @@ await db.exec(`
 `);
 await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0002_social.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0003_friend_pages.sql", "utf8"));
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
 await db.exec(`insert into auth.users values ('${A}'),('${B}'),('${C}')`);
@@ -62,6 +63,16 @@ await as(C, "insert into books (title, rating) values ('book ', 5)");
 await as(C, "insert into sharing (ratings) values (true)");
 assert.equal((await as(A, "select * from top_books()"))[0].votes, 3);
 await denied(C, "select export_base_data()");
+
+// Titles: only accepted friends, only after the owner agrees. Photos follow the profile rules.
+const shelf = async (who, whose) => (await as(who, `select friend_books('${whose}') as b`))[0].b;
+assert.equal(await shelf(A, B), null);
+await as(B, "update sharing set titles = true");
+assert.equal((await shelf(A, B))[0].title, "Book");
+assert.equal(await shelf(C, B), null);
+await as(A, "update profiles set avatar = 'data:image/jpeg;base64,AAAA'");
+await denied(A, "update profiles set avatar = 'https://example.com/x.jpg'");
+assert.equal((await as(C, `select avatar from profiles where id = '${A}'`)).length, 0);
 
 const [club] = await as(A, "insert into clubs (name) values ('Club') returning id, invite_code");
 await denied(B, `insert into club_posts (club_id, body) values ('${club.id}', 'x')`);

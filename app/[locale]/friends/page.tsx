@@ -1,7 +1,9 @@
 import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
 import { diary } from "@/lib/diary";
-import { names } from "@/lib/people";
+import Reader from "@/components/Reader";
+import { avatars, names } from "@/lib/people";
+import { reading } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
 import { social } from "@/lib/social";
 import { mySharing, together } from "@/lib/together";
@@ -21,6 +23,9 @@ export default async function Friends({ params, searchParams }: Props) {
   const list = (links.data ?? []).map((f) => ({ ...f, other: (f.requester_id === user.id ? f.addressee_id : f.requester_id) as string }));
   const who = await names(supabase, list.map((f) => f.other));
   const w = together[locale];
+  const photos = await avatars(supabase, list.map((f) => f.other));
+  // Friend pages appear once the database has the function behind them.
+  const pages = !(await supabase.rpc("friend_books", { friend: user.id })).error;
   const sharing = await mySharing(supabase, user.id);
   const [counts, reviews, kinds] = sharing
     ? await Promise.all([
@@ -69,7 +74,12 @@ export default async function Friends({ params, searchParams }: Props) {
           const incoming = !f.accepted && f.addressee_id === user.id;
           return (
             <li key={f.other}>
-              <strong>{who.get(f.other) ?? t.reader}</strong>
+              <p className="person">
+                <Reader name={who.get(f.other) ?? t.reader} photo={photos.get(f.other)} level={-1} />
+                {f.accepted && pages
+                  ? <Link href={`/${locale}/friends/${f.other}`}>{who.get(f.other) ?? t.reader}</Link>
+                  : <strong>{who.get(f.other) ?? t.reader}</strong>}
+              </p>
               {kind.get(f.other) && <p className="muted">{w[kind.get(f.other)!]}</p>}
               {!f.accepted && <p className="muted">{incoming ? t.requests : t.waiting}</p>}
               {incoming && (
@@ -109,6 +119,16 @@ export default async function Friends({ params, searchParams }: Props) {
             </button>
           </form>
         </section>
+      )}
+      {sharing && pages && (
+        <form action={setSharing}>
+          <p className="muted">{reading[locale].titlesHint}</p>
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="what" value="titles" />
+          <button className={sharing.titles ? "button quiet" : "button"} name="on" value={sharing.titles ? "no" : "yes"}>
+            {sharing.titles ? reading[locale].hideTitles : reading[locale].showTitles}
+          </button>
+        </form>
       )}
       {!!reviews?.data?.length && (
         <section>

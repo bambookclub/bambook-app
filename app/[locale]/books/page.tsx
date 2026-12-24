@@ -6,6 +6,7 @@ import { account } from "@/lib/account";
 import { searchBooks, spine } from "@/lib/books";
 import { diary, scan, statuses, top } from "@/lib/diary";
 import { profileWords } from "@/lib/profile";
+import { reading } from "@/lib/reading";
 import { social } from "@/lib/social";
 import { requireUser } from "@/lib/session";
 import { addBook } from "./actions";
@@ -28,7 +29,7 @@ export default async function Books({ params, searchParams }: Props) {
     <main>
       <p><Link href={`/${locale}`}>← BamBook Club</Link></p>
       <h1>{t.myBooks}</h1>
-      <p><Link className="button quiet" href={`/${locale}/books/top`}>{top[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/account`}>{account[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/friends`}>{social[locale].friends}</Link>{" "}<Link className="button quiet" href={`/${locale}/clubs`}>{social[locale].clubs}</Link>{" "}<Link className="button quiet" href={`/${locale}/profile`}>{profileWords[locale].title}</Link>{isOwner(user) && <>{" "}<Link className="button quiet" href={`/${locale}/stats`}>Статистика читателей</Link></>}</p>
+      <p><Link className="button" href={`/${locale}/year`}>{reading[locale].year}</Link>{" "}<Link className="button quiet" href={`/${locale}/books/top`}>{top[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/account`}>{account[locale].title}</Link>{" "}<Link className="button quiet" href={`/${locale}/friends`}>{social[locale].friends}</Link>{" "}<Link className="button quiet" href={`/${locale}/clubs`}>{social[locale].clubs}</Link>{" "}<Link className="button quiet" href={`/${locale}/profile`}>{profileWords[locale].title}</Link>{isOwner(user) && <>{" "}<Link className="button quiet" href={`/${locale}/stats`}>Статистика читателей</Link></>}</p>
       <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBook Club" label={social[locale].shareApp} copied={social[locale].copied} />
       {failed && <p role="alert">{t.error}</p>}
       <form className="search" action={`/${locale}/books`}>

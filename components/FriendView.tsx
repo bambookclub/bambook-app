@@ -1,0 +1,44 @@
+import Reader from "@/components/Reader";
+import type { Locale } from "@/lib/i18n";
+import { reading, readingYear } from "@/lib/reading";
+
+export type FriendBook = { title: string; author: string | null; rating: number | null; finished_on: string | null };
+
+/** `books` is null when the friend has not switched titles on; `count` comes from the shared numbers. */
+export default function FriendView({ locale, name, photo, books, count }: { locale: Locale; name: string; photo?: string; books: FriendBook[] | null; count?: number }) {
+  const t = reading[locale];
+  const mine = books ? readingYear(books.map((b) => b.finished_on)) : null;
+  const total = mine?.total ?? count;
+  const level = mine ? mine.level : total === undefined ? -1 : readingYear(Array(total).fill(`${new Date().getFullYear()}-01-01`)).level;
+  const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return (
+    <>
+      <div className="who">
+        <Reader big name={name} photo={photo} level={level} label={t.levels[level]} />
+        <div>
+          <strong>{name}</strong>
+          {level >= 0 && <span>{t.levels[level]}</span>}
+          {total !== undefined && <span>{t.books.replace("{n}", String(total))}</span>}
+        </div>
+      </div>
+      {!books && <p className="muted">{t.hidden}</p>}
+      {books && (
+        <>
+          <h2>{t.read}</h2>
+          {books.length === 0 && <p>{t.none}</p>}
+          <ul className="cards">
+            {books.map((b, i) => (
+              <li key={i}>
+                <strong>{b.title}</strong>{b.author && `, ${b.author}`}
+                <p className="muted">
+                  {b.finished_on && date.format(new Date(b.finished_on))}
+                  {b.rating && <span className="stars">★ {Number(b.rating)}</span>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
