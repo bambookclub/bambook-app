@@ -33,6 +33,7 @@ export default async function Books({ params, searchParams }: Props) {
 
   return (
     <main className="library">
+      <Link className="logo" href={`/${locale}`}>← BamBookClub</Link>
       <header>
         <h1>{w.shelf}</h1>
         <Link href={`/${locale}/profile`}>
