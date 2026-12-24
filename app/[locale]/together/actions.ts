@@ -9,13 +9,23 @@ import { requireUser } from "@/lib/session";
 export async function setSharing(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const asked = field(form, "what", 7);
-  const what = asked === "ratings" || asked === "titles" ? asked : "counts";
+  const what = asked === "ratings" ? asked : "counts";
   const back = `/${locale}/${what === "ratings" ? "books/top" : "friends"}`;
   const on = form.get("on") === "yes";
   const { error } = await supabase.from("sharing").upsert({ [what as "counts"]: on }, { onConflict: "user_id" });
   if (error) redirect(`${back}?error=1`);
   revalidatePath(back);
   revalidatePath(`/${locale}/year`);
+}
+
+export async function setShelf(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const shelf = field(form, "shelf", 7);
+  const back = `/${locale}/friends`;
+  if (shelf !== "all" && shelf !== "friends" && shelf !== "private") redirect(back);
+  const { error } = await supabase.from("sharing").upsert({ shelf }, { onConflict: "user_id" });
+  if (error) redirect(`${back}?error=1`);
+  revalidatePath(back);
 }
 
 export async function saveReview(form: FormData) {

@@ -64,12 +64,17 @@ await as(C, "insert into sharing (ratings) values (true)");
 assert.equal((await as(A, "select * from top_books()"))[0].votes, 3);
 await denied(C, "select export_base_data()");
 
-// Titles: only accepted friends, only after the owner agrees. Photos follow the profile rules.
-const shelf = async (who, whose) => (await as(who, `select friend_books('${whose}') as b`))[0].b;
+// Finished books: the owner chooses all, friends or only me. Photos follow the profile rules.
+const shelf = async (who, whose) => (await as(who, `select shelf_of('${whose}') as s`))[0].s;
 assert.equal(await shelf(A, B), null);
-await as(B, "update sharing set titles = true");
-assert.equal((await shelf(A, B))[0].title, "Book");
+await as(B, "update sharing set shelf = 'friends'");
+assert.equal((await shelf(A, B)).books[0].title, "Book");
 assert.equal(await shelf(C, B), null);
+await as(B, "update sharing set shelf = 'all'");
+assert.equal((await shelf(C, B)).name, "B");
+await denied(B, "update sharing set shelf = 'world'");
+await as(B, "update sharing set shelf = 'private'");
+assert.equal(await shelf(A, B), null);
 await as(A, "update profiles set avatar = 'data:image/jpeg;base64,AAAA'");
 await denied(A, "update profiles set avatar = 'https://example.com/x.jpg'");
 assert.equal((await as(C, `select avatar from profiles where id = '${A}'`)).length, 0);

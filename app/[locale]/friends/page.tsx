@@ -7,7 +7,7 @@ import { reading } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
 import { social } from "@/lib/social";
 import { mySharing, together } from "@/lib/together";
-import { setSharing } from "../together/actions";
+import { setSharing, setShelf } from "../together/actions";
 import { acceptFriend, removeFriend, takeRecommendation } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
@@ -25,7 +25,7 @@ export default async function Friends({ params, searchParams }: Props) {
   const w = together[locale];
   const photos = await avatars(supabase, list.map((f) => f.other));
   // Friend pages appear once the database has the function behind them.
-  const pages = !(await supabase.rpc("friend_books", { friend: user.id })).error;
+  const pages = !(await supabase.rpc("shelf_of", { reader: user.id })).error;
   const sharing = await mySharing(supabase, user.id);
   const [counts, reviews, kinds] = sharing
     ? await Promise.all([
@@ -121,14 +121,21 @@ export default async function Friends({ params, searchParams }: Props) {
         </section>
       )}
       {sharing && pages && (
-        <form action={setSharing}>
+        <section>
+          <h2>{reading[locale].who}</h2>
+          <form action={setShelf} className="row">
+            <input type="hidden" name="locale" value={locale} />
+            {([["all", reading[locale].all], ["friends", reading[locale].friends], ["private", reading[locale].onlyMe]] as const).map(([value, label]) => (
+              <button key={value} className={sharing.shelf === value ? "button" : "button quiet"} name="shelf" value={value} aria-pressed={sharing.shelf === value}>
+                {label}
+              </button>
+            ))}
+          </form>
           <p className="muted">{reading[locale].titlesHint}</p>
-          <input type="hidden" name="locale" value={locale} />
-          <input type="hidden" name="what" value="titles" />
-          <button className={sharing.titles ? "button quiet" : "button"} name="on" value={sharing.titles ? "no" : "yes"}>
-            {sharing.titles ? reading[locale].hideTitles : reading[locale].showTitles}
-          </button>
-        </form>
+          {sharing.shelf === "all" && (
+            <ShareButton path={`/${locale}/friends/${user.id}`} title="BamBook Club" label={reading[locale].myLink} copied={t.copied} />
+          )}
+        </section>
       )}
       {!!reviews?.data?.length && (
         <section>

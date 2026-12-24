@@ -14,6 +14,6 @@ export const together: Record<Locale, Words> = {
 /** The new tables may not exist yet; until the database is updated these features stay hidden. */
 export async function mySharing(supabase: Awaited<ReturnType<typeof createClient>>, me: string) {
   const { data, error } = await supabase.from("sharing").select("*").eq("user_id", me).maybeSingle();
-  // `titles` is undefined until the database has that column.
-  return error ? null : { counts: Boolean(data?.counts), ratings: Boolean(data?.ratings), titles: Boolean(data?.titles) };
+  // Books are private until the person chooses otherwise.
+  return error ? null : { counts: Boolean(data?.counts), ratings: Boolean(data?.ratings), shelf: (data?.shelf ?? "private") as "all" | "friends" | "private" };
 }
