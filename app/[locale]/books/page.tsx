@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AutoCovers from "@/components/AutoCovers";
 import Cover from "@/components/Cover";
 import NavBar from "@/components/NavBar";
 import RateSheet from "@/components/RateSheet";
@@ -9,7 +10,7 @@ import { avatars, names } from "@/lib/people";
 import { reading, readingYear } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
 import { shelf } from "@/lib/shelf";
-import { findCovers, finishBook } from "./actions";
+import { finishBook } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null };
@@ -79,12 +80,7 @@ export default async function Books({ params, searchParams }: Props) {
         </section>
       ))}
 
-      {books.some((b) => !b.cover) && (
-        <form action={findCovers}>
-          <input type="hidden" name="locale" value={locale} />
-          <button className="linkish">{w.covers}</button>
-        </form>
-      )}
+      <AutoCovers locale={locale} ids={books.filter((b) => !b.cover).map((b) => b.id)} />
 
       <NavBar locale={locale} userId={user.id} owner={isOwner(user)} />
     </main>

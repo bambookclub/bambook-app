@@ -19,7 +19,7 @@ export async function addBook(form: FormData) {
   // A finished book always comes with a rating.
   if (status === "finished" && !ratings.includes(rating)) redirect(`/${locale}/books?error=1`);
   const today = new Date().toISOString().slice(0, 10);
-  const cover = coverUrl(field(form, "cover", 1000));
+  const cover = coverUrl(field(form, "cover", 1000)) ?? (await lookUp(title, field(form, "author", 200) || null));
   const { data: added, error } = await supabase.from("books").insert({
     title,
     author: field(form, "author", 200) || null,
@@ -49,18 +49,25 @@ export async function finishBook(form: FormData) {
   redirect(`/${locale}/books/${id}/card`);
 }
 
-/** Looks up covers for books added before covers were saved. A dozen at a time keeps the request short. */
-export async function findCovers(form: FormData) {
-  const { supabase, locale } = await requireUser(field(form, "locale", 2));
-  const { data } = await supabase.from("books").select("id, title, author").is("cover", null).order("created_at", { ascending: false }).limit(12);
+/** A cover for a book saved without one, or null when the catalogues have none. */
+async function lookUp(title: string, author: string | null) {
+  const { results } = await searchBooks(`${title} ${author ?? ""}`.trim());
+  return pickCover(title, results);
+}
+
+/** Called by the shelf itself for books that still have no cover. */
+export async function findCovers(locale: string, ids: string[]) {
+  const { supabase, locale: lang } = await requireUser(String(locale));
+  const wanted = (Array.isArray(ids) ? ids : []).map(String).slice(0, 12);
+  const { data } = await supabase.from("books").select("id, title, author").is("cover", null).in("id", wanted);
+  let found = 0;
   await Promise.all(
     (data ?? []).map(async (b) => {
-      const { results } = await searchBooks(`${b.title} ${b.author ?? ""}`.trim());
-      const cover = pickCover(b.title, results);
-      if (cover) await supabase.from("books").update({ cover }).eq("id", b.id);
+      const cover = await lookUp(b.title, b.author);
+      if (cover && !(await supabase.from("books").update({ cover }).eq("id", b.id)).error) found++;
     }),
   );
-  redirect(`/${locale}/books`);
+  if (found) revalidatePath(`/${lang}/books`);
 }
 
 export async function updateBook(form: FormData) {
