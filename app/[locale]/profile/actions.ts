@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { searchCities } from "@/lib/cities";
 import { field } from "@/lib/forms";
 import { ages, countries, safeNext } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
@@ -29,4 +30,10 @@ export async function savePhoto(form: FormData) {
   const { error } = await supabase.from("profiles").update({ avatar: remove ? null : value }).eq("id", user.id);
   if (error) redirect(`/${locale}/profile?error=1`);
   redirect(`/${locale}/profile`);
+}
+
+export async function findCities(locale: string, country: string, q: string) {
+  await requireUser(locale, true);
+  const typed = String(q).trim().slice(0, 60);
+  return countries.includes(country) && typed.length >= 2 ? searchCities(country, typed, locale) : [];
 }

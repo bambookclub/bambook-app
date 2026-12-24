@@ -45,8 +45,8 @@ export default async function Profile({ params, searchParams }: Props) {
         <input type="hidden" name="next" value={next ?? ""} />
         <label>{t.nickname}<input name="name" required maxLength={60} defaultValue={name ?? ""} /></label>
         <p className="muted"><small>{t.nicknameHint}</small></p>
-        <CountryPicker label={t.country} list={list} initial={mine?.country ?? ""} />
-        <label>{t.city} ({t.optional})<input name="city" maxLength={60} defaultValue={mine?.city ?? ""} /></label>
+        <CountryPicker label={t.country} list={list} initial={mine?.country ?? ""}
+          city={{ label: `${t.city} (${t.optional})`, locale, initial: mine?.city ?? "" }} />
         <label>{t.age}
           <select name="age" required defaultValue={mine?.age ?? ""}>
             <option value="" disabled>—</option>

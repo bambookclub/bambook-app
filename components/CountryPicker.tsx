@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import CityPicker from "./CityPicker";
 
 type Country = { code: string; label: string; english: string };
 
 const plain = (value: string) => value.toLocaleLowerCase().replaceAll("ё", "е").normalize("NFD").replace(/\p{Diacritic}/gu, "").trim();
 
 /** Type the first letters and pick the country; only a picked country is sent with the form. */
-export default function CountryPicker({ label, list, initial }: { label: string; list: Country[]; initial: string }) {
+export default function CountryPicker({ label, list, initial, city }: { label: string; list: Country[]; initial: string; city: { label: string; locale: string; initial: string } }) {
   const [code, setCode] = useState(initial);
   const [text, setText] = useState(list.find((c) => c.code === initial)?.label ?? "");
   const [open, setOpen] = useState(false);
@@ -23,6 +24,7 @@ export default function CountryPicker({ label, list, initial }: { label: string;
   };
 
   return (
+    <>
     <div className="picker">
       <label>{label}
         <input
@@ -56,5 +58,8 @@ export default function CountryPicker({ label, list, initial }: { label: string;
         </ul>
       )}
     </div>
+    {/* a new country starts with an empty city */}
+    <CityPicker key={code} {...city} country={code} initial={code === initial ? city.initial : ""} />
+    </>
   );
 }
