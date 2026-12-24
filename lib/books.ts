@@ -1,4 +1,5 @@
 import { toIsbn } from "./isbn";
+import { plain } from "./same";
 
 // Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
 export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa"; cover: string };
@@ -83,6 +84,12 @@ export function matched(q: string, book: { title: string; author: string }) {
   return plain(q).split(" ").filter((word) => text.includes(word)).length;
 }
 
+/** Only the results that contain the most of the typed words. All of them when none does (another alphabet, say). */
+export function closest(q: string, results: Found[]) {
+  const best = Math.max(0, ...results.map((r) => matched(q, r)));
+  return best ? results.filter((r) => matched(q, r) === best) : results;
+}
+
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */
 export async function searchBooks(q: string) {
   const isbn = toIsbn(q);
@@ -98,8 +105,7 @@ export async function searchBooks(q: string) {
   const longest = Math.max(...lists.map((l) => l.length), 0);
   const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
     .map((r) => (isbn ? { ...r, isbn } : r));
-  if (!isbn) results.sort((a, b) => matched(q, b) - matched(q, a));
-  return { results, failed: answers.every((a) => a.status === "rejected") };
+  return { results: isbn ? results : closest(q, results), failed: answers.every((a) => a.status === "rejected") };
 }
 
 /** A stable spine colour per title, so a book looks the same every visit. */
@@ -113,8 +119,6 @@ export function coverUrl(value: string): string | null {
   const url = value.replace(/^http:/, "https:").replace(/-S\.jpg$/, "-M.jpg");
   return url.length <= 1000 && /^https:\/\/(covers\.openlibrary\.org|books\.google\.com)\//.test(url) ? url : null;
 }
-
-const plain = (value: string) => value.toLowerCase().replaceAll("ё", "е").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** A cover for a book already on the shelf. Only an exact title (or title plus subtitle) counts, so no stranger's cover appears. */
 export function pickCover(title: string, results: Found[]): string | null {

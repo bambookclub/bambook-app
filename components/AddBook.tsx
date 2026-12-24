@@ -5,12 +5,14 @@ import { useFormStatus } from "react-dom";
 import type { Found } from "@/lib/books";
 import type { diary } from "@/lib/diary";
 import type { shelf } from "@/lib/shelf";
+import { sameBook } from "@/lib/same";
+import Link from "next/link";
 import Cover from "./Cover";
 import RateSheet from "./RateSheet";
 
 type Props = {
   action: (form: FormData) => void; locale: string; q: string; results: Found[];
-  t: (typeof diary)["en"]; w: (typeof shelf)["en"];
+  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[];
 };
 
 /** The three places a book can go; one tap adds it. A finished book asks for stars first. */
@@ -29,12 +31,14 @@ function Where({ book, t, w }: { book: { title: string; author: string; cover: s
 }
 
 /** Tap the right book and say where it goes, right under it. */
-export default function AddBook({ action, locale, q, results, t, w }: Props) {
+export default function AddBook({ action, locale, q, results, t, w, mine }: Props) {
   // -1 is "not in the list"; it starts open when the search found nothing.
   const [picked, setPicked] = useState<number | null>(results.length ? null : -1);
   const [title, setTitle] = useState(q);
   const [author, setAuthor] = useState("");
   const book = results[picked ?? -1] ?? { title: title.trim(), author: author.trim(), isbn: "", url: "", cover: "" };
+  // A book already on the shelf is opened instead of being added twice.
+  const owned = (b: { title: string; author: string }) => mine.find((m) => sameBook(m, b));
   const toggle = (i: number) => setPicked(picked === i ? null : i);
   return (
     <form action={action} className="stack">
@@ -46,16 +50,24 @@ export default function AddBook({ action, locale, q, results, t, w }: Props) {
       <input type="hidden" name="cover" value={book.cover} />
 
       <ul className="choices">
-        {results.map((r, i) => (
-          <li key={i} className={picked === i ? "open" : ""}>
-            <button type="button" className="pick" aria-expanded={picked === i} onClick={() => toggle(i)}>
+        {results.map((r, i) => {
+          const have = owned(r);
+          const row = (
+            <>
               <Cover title={r.title} src={r.cover} />
-              <span><strong>{r.title}</strong><small>{r.author}</small></span>
-              <b className="mark" aria-hidden="true">{picked === i ? "✓" : "+"}</b>
-            </button>
-            {picked === i && <Where book={book} t={t} w={w} />}
-          </li>
-        ))}
+              <span><strong>{r.title}</strong><small>{r.author}</small>{have && <small className="have">{w.onShelf}</small>}</span>
+              <b className="mark" aria-hidden="true">{have ? "→" : picked === i ? "✓" : "+"}</b>
+            </>
+          );
+          return (
+            <li key={i} className={picked === i ? "open" : ""}>
+              {have
+                ? <Link className="pick" href={`/${locale}/books/${have.id}`}>{row}</Link>
+                : <button type="button" className="pick" aria-expanded={picked === i} onClick={() => toggle(i)}>{row}</button>}
+              {!have && picked === i && <Where book={book} t={t} w={w} />}
+            </li>
+          );
+        })}
         <li className={picked === -1 ? "open" : ""}>
           <button type="button" className="pick" aria-expanded={picked === -1} onClick={() => toggle(-1)}>
             <span><strong>{w.missing}</strong><small>{w.byTitle}</small></span>
@@ -66,7 +78,9 @@ export default function AddBook({ action, locale, q, results, t, w }: Props) {
               {/* Enter in these boxes must not send the form with the first button's place */}
               <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
               <input value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} maxLength={200} placeholder={t.author} aria-label={t.author} />
-              <Where book={book} t={t} w={w} />
+              {owned(book)
+                ? <Link className="have" href={`/${locale}/books/${owned(book)!.id}`}>{w.onShelf} →</Link>
+                : <Where book={book} t={t} w={w} />}
             </>
           )}
         </li>

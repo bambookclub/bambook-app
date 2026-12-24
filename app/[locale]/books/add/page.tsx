@@ -11,11 +11,12 @@ import { addBook } from "../actions";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string }> };
 
 export default async function Add({ params, searchParams }: Props) {
-  const { locale } = await requireUser((await params).locale);
+  const { supabase, locale } = await requireUser((await params).locale);
   const t = diary[locale];
   const w = shelf[locale];
   const q = String((await searchParams).q ?? "").trim().slice(0, 200);
   const search = q ? await searchBooks(q) : null;
+  const { data: mine } = search ? await supabase.from("books").select("id, title, author") : { data: null };
 
   return (
     <main>
@@ -23,7 +24,7 @@ export default async function Add({ params, searchParams }: Props) {
       <h1>{w.addBook}</h1>
       <LiveSearch path={`/${locale}/books/add`} q={q} label={t.search} button={t.find} />
       {search?.failed && <p role="alert">{t.error}</p>}
-      {search && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 5)} t={t} w={w} />}
+      {search && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 5)} t={t} w={w} mine={mine ?? []} />}
       <Scanner path={`/${locale}/books/add`} {...scan[locale]} button={w.barcode} />
     </main>
   );

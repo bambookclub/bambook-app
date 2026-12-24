@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ratings, statuses, type Status } from "@/lib/diary";
 import { coverUrl, legalUrl, pickCover, searchBooks } from "@/lib/books";
+import { sameBook } from "@/lib/same";
 import { requireUser } from "@/lib/session";
 
 // Row Level Security limits every query below to the signed-in user's own rows.
@@ -18,6 +19,10 @@ export async function addBook(form: FormData) {
   const rating = Number(form.get("rating"));
   // A finished book always comes with a rating.
   if (status === "finished" && !ratings.includes(rating)) redirect(`/${locale}/books?error=1`);
+  // The same book twice only splits its rating and notes: open the one already there.
+  const { data: mine } = await supabase.from("books").select("id, title, author");
+  const have = mine?.find((b) => sameBook(b, { title, author: field(form, "author", 200) }));
+  if (have) redirect(`/${locale}/books/${have.id}`);
   const today = new Date().toISOString().slice(0, 10);
   const cover = coverUrl(field(form, "cover", 1000)) ?? (await lookUp(title, field(form, "author", 200) || null));
   const { data: added, error } = await supabase.from("books").insert({
