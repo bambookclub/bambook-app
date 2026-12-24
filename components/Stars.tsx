@@ -5,12 +5,12 @@ import { useState } from "react";
 
 const path = "M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.4 7.1L12 17.8l-6.4 3.5 1.4-7.1-5.2-4.9 7.1-.9z";
 
-/** Half-star steps without aiming: a tap gives a whole star, a second tap on it takes half away. */
+/** A tap on a star gives whole stars; the "+½" button under them adds or removes a half. */
 export default function Stars({ label, start = 0, onPick }: { label: string; start?: number; onPick?: (value: number) => void }) {
   const { locale } = useParams<{ locale: string }>();
   const [value, setValue] = useState(start);
-  function pick(star: number) {
-    const next = value === star ? star - 0.5 : star;
+  const half = value % 1 !== 0;
+  function pick(next: number) {
     setValue(next);
     onPick?.(next);
   }
@@ -29,6 +29,7 @@ export default function Stars({ label, start = 0, onPick }: { label: string; sta
           </button>
         ))}
       </span>
+      <button type="button" className="plus-half" aria-pressed={half} disabled={value === 5} onClick={() => pick(half ? value - 0.5 : value + 0.5)}>+ ½</button>
     </span>
   );
 }

@@ -1,13 +1,18 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import BookTabs from "@/components/BookTabs";
+import More from "@/components/More";
 import { notFound } from "next/navigation";
 import ReviewShare from "@/components/ReviewShare";
 import ShareButton from "@/components/ShareButton";
 import Stars from "@/components/Stars";
+import { describe } from "@/lib/books";
 import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { friendIds, names } from "@/lib/people";
 import { review } from "@/lib/review";
 import { share, sharePath } from "@/lib/share";
+import { shelf } from "@/lib/shelf";
 import { social } from "@/lib/social";
 import Cover from "@/components/Cover";
 import { mySharing, together } from "@/lib/together";
@@ -15,7 +20,12 @@ import { saveReview } from "../../together/actions";
 import { recommend } from "../../friends/actions";
 import { addNote, deleteBook, deleteNote, updateBook } from "../actions";
 
-type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string }> };
+type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
+
+async function About({ book, more, less, none }: { book: { title: string; author: string | null; legal_url: string | null }; more: string; less: string; none: string }) {
+  const text = await describe(book);
+  return text ? <More text={text} more={more} less={less} /> : <p className="muted">{none}</p>;
+}
 
 export default async function Book({ params, searchParams }: Props) {
   const { id, locale: raw } = await params;
@@ -24,7 +34,9 @@ export default async function Book({ params, searchParams }: Props) {
   const { data: book } = await supabase.from("books").select("*").eq("id", id).maybeSingle();
   if (!book) notFound();
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
-  const { error, sent, rate } = await searchParams;
+  const { error, sent, rate, tab } = await searchParams;
+  const sw = shelf[locale];
+  const rating = Number(book.rating ?? 0);
   const r = review[locale];
   const failed = Boolean(error);
   const friends = await names(supabase, await friendIds(supabase, user.id));
@@ -40,14 +52,31 @@ export default async function Book({ params, searchParams }: Props) {
   );
 
   return (
-    <main>
-      <p><Link href={`/${locale}/books`}>← {t.back}</Link></p>
-      {book.cover && <Cover title={book.title} src={book.cover} />}
-      <h1>{book.title}</h1>
-      {book.author && <p>{book.author}</p>}
-      {book.legal_url && <p><a href={book.legal_url} target="_blank" rel="noopener noreferrer">{t.legal} ↗</a></p>}
+    <main className="bookpage">
+      <p><Link className="close" href={`/${locale}/books`} aria-label={sw.close}>✕</Link></p>
+      <header>
+        <Cover title={book.title} author={book.author} src={book.cover} />
+        <div>
+          <h1>{book.title}</h1>
+          {book.author && <p className="muted">{book.author}</p>}
+          {rating > 0 && (
+            <p className="given" aria-label={`${sw.star}: ${rating}`}>
+              <span style={{ "--given": `${rating * 20}%` } as React.CSSProperties}>★★★★★</span> {rating.toLocaleString(locale)}
+            </p>
+          )}
+        </div>
+      </header>
       {failed && <p role="alert">{t.error}</p>}
-      <ShareButton path={sharePath(locale, book)} title={book.title} label={share[locale].button} copied={share[locale].copied} />
+      <ShareButton path={sharePath(locale, book)} title={book.title} label={sw.share} copied={share[locale].copied} />
+
+      <BookTabs labels={[sw.about, sw.note]} start={tab === "notes" ? 1 : 0}
+        about={<>
+      <Suspense fallback={<p className="muted">…</p>}>
+        <About book={book} more={sw.more} less={sw.less} none={sw.noAbout} />
+      </Suspense>
+      {book.legal_url && <p><a href={book.legal_url} target="_blank" rel="noopener noreferrer">{t.legal} ↗</a></p>}
+      <details className="edit" open={Boolean(rate || sent || book.status !== "finished")}>
+        <summary>{sw.edit}</summary>
 
       {sent && <p role="status">{s.sent}</p>}
       {friends.size > 0 && (
@@ -96,6 +125,13 @@ export default async function Book({ params, searchParams }: Props) {
         </form>
       )}
 
+      <form action={deleteBook}>
+        {hidden}
+        <details><summary>{t.remove}: {book.title}</summary><button>{t.confirm}</button></details>
+      </form>
+      </details>
+        </>}
+        notes={<>
       <ul className="cards">
         {notes?.map((n) => (
           <li key={n.id}>
@@ -119,11 +155,8 @@ export default async function Book({ params, searchParams }: Props) {
         <textarea name="body" required maxLength={5000} rows={4} placeholder={t.text} aria-label={t.text} />
         <button className="button">{t.add}</button>
       </form>
-
-      <form action={deleteBook}>
-        {hidden}
-        <details><summary>{t.remove}: {book.title}</summary><button>{t.confirm}</button></details>
-      </form>
+        </>}
+      />
     </main>
   );
 }

@@ -67,7 +67,7 @@ export default async function Books({ params, searchParams }: Props) {
           <ul className="bookcase">
             {list.map((b) => (
               <li key={b.id}>
-                <Link href={`/${locale}/books/${b.id}${status === "finished" ? "/card" : ""}`} aria-label={b.title}>
+                <Link href={`/${locale}/books/${b.id}`} aria-label={b.title}>
                   <Cover title={b.title} author={b.author} src={b.cover} />
                 </Link>
               </li>

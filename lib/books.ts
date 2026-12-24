@@ -126,3 +126,33 @@ export function pickCover(title: string, results: Found[]): string | null {
   }
   return null;
 }
+
+const clean = (html: string) =>
+  html.replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<[^>]*>/g, "").replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&").replace(/\n{3,}/g, "\n\n").trim();
+
+/** What a book is about, asked from the catalogues when its page is opened. Empty when none of them says. */
+export async function describe(book: { title: string; author?: string | null; legal_url?: string | null }): Promise<string> {
+  const key = process.env.GOOGLE_BOOKS_API_KEY;
+  const google = `https://www.googleapis.com/books/v1/volumes`;
+  try {
+    const link = book.legal_url ? new URL(book.legal_url) : null;
+    if (link?.hostname === "openlibrary.org") {
+      const { description } = await get(`${link.origin}${link.pathname}.json`);
+      const text = clean(String(description?.value ?? description ?? ""));
+      if (text) return text;
+    }
+    const id = link?.hostname.includes("google") ? link.searchParams.get("id") : null;
+    if (id) {
+      const { volumeInfo } = await get(`${google}/${encodeURIComponent(id)}${key ? `?key=${key}` : ""}`);
+      if (volumeInfo?.description) return clean(volumeInfo.description);
+    }
+    const data = await get(`${google}?maxResults=8&q=${encodeURIComponent(`${book.title} ${book.author ?? ""}`)}${key ? `&key=${key}` : ""}`);
+    const wanted = plain(book.title);
+    type Volume = { volumeInfo: { title: string; description?: string } };
+    const found = (data.items ?? []).find(({ volumeInfo: v }: Volume) => v.description && `${plain(v.title)} `.startsWith(`${wanted} `));
+    return found ? clean(found.volumeInfo.description) : "";
+  } catch (error) {
+    console.error("book description", String(error).replace(/key=[^&\s]+/, "key=…"));
+    return "";
+  }
+}

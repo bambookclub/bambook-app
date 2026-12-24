@@ -23,7 +23,7 @@ export default async function Card({ params }: { params: Promise<{ locale: strin
   const rating = Number(book.rating ?? 0);
 
   return (
-    <main>
+    <main className="done">
       <p><Link className="close" href={`/${locale}/books`} aria-label={w.close}>✕</Link></p>
       <article className="card">
         <Cover title={book.title} author={book.author} src={book.cover} />
@@ -48,7 +48,7 @@ export default async function Card({ params }: { params: Promise<{ locale: strin
         <p className="brand">BamBookClub</p>
       </article>
       <ShareButton path={sharePath(locale, book)} title={book.title} label={w.share} copied={share[locale].copied} />
-      <p className="center"><Link href={`/${locale}/books/${book.id}`}>{w.note}</Link></p>
+      <p className="center"><Link href={`/${locale}/books/${book.id}?tab=notes`}>{w.note}</Link></p>
     </main>
   );
 }
