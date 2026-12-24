@@ -11,33 +11,47 @@ import { requireUser } from "@/lib/session";
 const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
 const toStatus = (value: string): Status => ((statuses as readonly string[]).includes(value) ? (value as Status) : "planned");
 
+/** The ticked books, read back from the form. Anything that is not a list of objects counts as nothing. */
+function ticked(value: FormDataEntryValue | null) {
+  let list: unknown = [];
+  try { list = JSON.parse(String(value ?? "[]")); } catch {}
+  const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+  return (Array.isArray(list) ? list : []).slice(0, 13).map((b) => ({
+    title: text(b?.title, 300), author: text(b?.author, 200), isbn: text(b?.isbn, 13), url: text(b?.url, 1000), cover: text(b?.cover, 1000),
+  })).filter((b) => b.title);
+}
+
 export async function addBook(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
-  const title = field(form, "title", 300);
-  if (!title) redirect(`/${locale}/books/add`);
+  const chosen = ticked(form.get("books"));
+  if (!chosen.length) redirect(`/${locale}/books/add`);
   const status = toStatus(field(form, "status", 10));
   const rating = Number(form.get("rating"));
   // A finished book always comes with a rating.
   if (status === "finished" && !ratings.includes(rating)) redirect(`/${locale}/books?error=1`);
-  // The same book twice only splits its rating and notes: open the one already there.
+  // The same book twice only splits its rating and notes: leave out what is already there.
   const { data: mine } = await supabase.from("books").select("id, title, author");
-  const have = mine?.find((b) => sameBook(b, { title, author: field(form, "author", 200) }));
-  if (have) redirect(`/${locale}/books/${have.id}`);
+  const fresh = chosen.filter((b, i) => !mine?.some((m) => sameBook(m, b)) && chosen.findIndex((c) => sameBook(c, b)) === i);
+  if (!fresh.length) redirect(`/${locale}/books/${mine!.find((m) => sameBook(m, chosen[0]))!.id}`);
   const today = new Date().toISOString().slice(0, 10);
-  const cover = coverUrl(field(form, "cover", 1000)) ?? (await lookUp(title, field(form, "author", 200) || null));
-  const { data: added, error } = await supabase.from("books").insert({
-    title,
-    author: field(form, "author", 200) || null,
-    isbn: field(form, "isbn", 13) || null,
-    legal_url: legalUrl(field(form, "url", 1000)),
-    ...(cover && { cover }),
-    status,
-    rating: status === "finished" ? rating : null,
-    started_on: status === "reading" ? today : null,
-    finished_on: status === "finished" ? today : null,
-  }).select("id").single();
+  const rows = await Promise.all(fresh.map(async (b) => {
+    // Several books at once: the shelf looks for the missing covers afterwards, so nobody waits.
+    const cover = coverUrl(b.cover) ?? (fresh.length === 1 ? await lookUp(b.title, b.author || null) : null);
+    return {
+      title: b.title,
+      author: b.author || null,
+      isbn: b.isbn || null,
+      legal_url: legalUrl(b.url),
+      cover,
+      status,
+      rating: status === "finished" ? rating : null,
+      started_on: status === "reading" ? today : null,
+      finished_on: status === "finished" ? today : null,
+    };
+  }));
+  const { data: added, error } = await supabase.from("books").insert(rows).select("id");
   if (error) redirect(`/${locale}/books?error=1`);
-  redirect(status === "finished" ? `/${locale}/books/${added.id}/card` : `/${locale}/books`);
+  redirect(status === "finished" && added.length === 1 ? `/${locale}/books/${added[0].id}/card` : `/${locale}/books`);
 }
 
 /** "Finished it" on the shelf: the rating window sends the book here. */

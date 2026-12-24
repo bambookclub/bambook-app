@@ -32,7 +32,7 @@ export default async function Add({ params, searchParams }: Props) {
           {words.map((word) => <Link key={word} href={`/${locale}/books/add?q=${encodeURIComponent(word)}`} replace>{word}</Link>)}
         </nav>
       )}
-      {search && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 5)} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
+      {search && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
       <Scanner path={`/${locale}/books/add`} {...scan[locale]} button={w.barcode} />
     </main>
   );

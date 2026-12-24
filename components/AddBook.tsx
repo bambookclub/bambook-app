@@ -15,78 +15,87 @@ type Props = {
   t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean;
 };
 
-/** The three places a book can go; one tap adds it. A finished book asks for stars first. */
-function Where({ book, t, w }: { book: { title: string; author: string; cover: string }; t: Props["t"]; w: Props["w"] }) {
+type Pick = { title: string; author: string; isbn: string; url: string; cover: string };
+
+/** The three places books can go. Finished ones ask for stars first. */
+function Where({ books, t, w }: { books: Pick[]; t: Props["t"]; w: Props["w"] }) {
   const { pending } = useFormStatus();
+  const [first] = books;
   return (
     <div className="where" role="group" aria-label={t.status}>
       {(["planned", "reading"] as const).map((s) => (
-        <button key={s} name="status" value={s} disabled={pending || !book.title}>{t.statuses[s]}</button>
+        <button key={s} name="status" value={s} disabled={pending}>{t.statuses[s]}</button>
       ))}
-      {book.title
-        ? <RateSheet key={book.title} status="finished" open={t.statuses.finished} title={book.title} author={book.author} cover={book.cover} hint={w.five} done={w.done} close={w.close} star={w.star} />
-        : <button type="button" disabled>{t.statuses.finished}</button>}
+      <RateSheet key={books.length} status="finished" open={t.statuses.finished} title={first.title} author={first.author} cover={first.cover}
+        heading={books.length > 1 ? w.picked.replace("{n}", String(books.length)) : undefined}
+        hint={books.length > 1 ? w.oneRating : w.five} done={w.done} close={w.close} star={w.star} />
     </div>
   );
 }
 
-/** Tap the right book and say where it goes, right under it. */
+/** Tick one book or several (a whole series), then say once where they go. */
 export default function AddBook({ action, locale, q, results, t, w, mine, hint }: Props) {
   // -1 is "not in the list".
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number[]>([]);
   const [title, setTitle] = useState(q);
   const [author, setAuthor] = useState("");
-  const book = results[picked ?? -1] ?? { title: title.trim(), author: author.trim(), isbn: "", url: "", cover: "" };
   // A book already on the shelf is opened instead of being added twice.
   const owned = (b: { title: string; author: string }) => mine.find((m) => sameBook(m, b));
-  const toggle = (i: number) => setPicked(picked === i ? null : i);
+  const manual = { title: title.trim(), author: author.trim(), isbn: "", url: "", cover: "" };
+  const books = picked
+    .map((i) => (i < 0 ? manual : results[i]))
+    .filter((b) => b.title && !owned(b))
+    .map(({ title, author, isbn, url, cover }) => ({ title, author, isbn, url, cover }));
+  const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
   return (
     <form action={action} className="stack">
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="title" value={book.title} />
-      <input type="hidden" name="author" value={book.author} />
-      <input type="hidden" name="isbn" value={book.isbn} />
-      <input type="hidden" name="url" value={book.url} />
-      <input type="hidden" name="cover" value={book.cover} />
+      <input type="hidden" name="books" value={JSON.stringify(books)} />
 
       {!results.length && hint && <p className="muted" role="status">{w.noMatch}</p>}
 
       <ul className="choices">
         {results.map((r, i) => {
           const have = owned(r);
+          const on = picked.includes(i);
           const row = (
             <>
               <Cover title={r.title} src={r.cover} />
               <span><strong>{r.title}</strong><small>{r.author}</small>{have && <small className="have">{w.onShelf}</small>}</span>
-              <b className="mark" aria-hidden="true">{have ? "→" : picked === i ? "✓" : "+"}</b>
+              <b className="mark" aria-hidden="true">{have ? "→" : on ? "✓" : "+"}</b>
             </>
           );
           return (
-            <li key={i} className={picked === i ? "open" : ""}>
+            <li key={i} className={on && !have ? "open" : ""}>
               {have
                 ? <Link className="pick" href={`/${locale}/books/${have.id}`}>{row}</Link>
-                : <button type="button" className="pick" aria-expanded={picked === i} onClick={() => toggle(i)}>{row}</button>}
-              {!have && picked === i && <Where book={book} t={t} w={w} />}
+                : <button type="button" className="pick" aria-pressed={on} onClick={() => toggle(i)}>{row}</button>}
             </li>
           );
         })}
-        <li className={picked === -1 ? "open" : ""}>
-          <button type="button" className="pick" aria-expanded={picked === -1} onClick={() => toggle(-1)}>
+        <li className={picked.includes(-1) ? "open" : ""}>
+          <button type="button" className="pick" aria-pressed={picked.includes(-1)} onClick={() => toggle(-1)}>
             <span><strong>{w.missing}</strong><small>{w.byTitle}</small></span>
-            <b className="mark" aria-hidden="true">{picked === -1 ? "✓" : "+"}</b>
+            <b className="mark" aria-hidden="true">{picked.includes(-1) ? "✓" : "+"}</b>
           </button>
-          {picked === -1 && (
+          {picked.includes(-1) && (
             <>
               {/* Enter in these boxes must not send the form with the first button's place */}
               <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
               <input value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} maxLength={200} placeholder={t.author} aria-label={t.author} />
-              {owned(book)
-                ? <Link className="have" href={`/${locale}/books/${owned(book)!.id}`}>{w.onShelf} →</Link>
-                : <Where book={book} t={t} w={w} />}
+              {owned(manual) && <Link className="have" href={`/${locale}/books/${owned(manual)!.id}`}>{w.onShelf} →</Link>}
             </>
           )}
         </li>
       </ul>
+
+      {/* Always at the bottom of the screen, so nothing has to be scrolled to. */}
+      {books.length > 0 && (
+        <div className="chosen">
+          <p aria-live="polite">{w.picked.replace("{n}", String(books.length))}</p>
+          <Where books={books} t={t} w={w} />
+        </div>
+      )}
     </form>
   );
 }
