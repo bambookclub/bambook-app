@@ -15,6 +15,7 @@ await db.exec(`
 await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0002_social.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0003_friend_pages.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0004_club_now.sql", "utf8"));
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
 await db.exec(`insert into auth.users values ('${A}'),('${B}'),('${C}')`);
@@ -91,6 +92,17 @@ await as(B, `insert into club_posts (club_id, body, is_spoiler) values ('${club.
 await as(A, `insert into club_posts (club_id, body) values ('${club.id}', 'hi')`);
 assert.equal((await as(B, "select * from club_posts")).length, 2);
 assert.equal((await as(C, "select * from club_posts")).length, 0);
+// Only the owner picks the book; each member moves only their own progress.
+await as(B, "update clubs set book = 'Hijack'");
+await as(A, "update clubs set book = 'Solaris', meet_at = '2027-01-30 11:00'");
+assert.equal((await as(B, "select book from clubs"))[0].book, "Solaris");
+await as(B, "update club_members set progress = 40");
+await as(C, "update club_members set progress = 99");
+const progress = async () => (await as(A, "select progress from club_members order by user_id")).map((r) => r.progress);
+assert.deepEqual(await progress(), [0, 40]);
+await denied(B, "update club_members set progress = 101");
+await as(A, "update clubs set book = 'Dune'");
+assert.deepEqual(await progress(), [0, 0]);
 await db.exec("insert into translation_cache values ('h','en','t')");
 await denied(C, "select * from translation_cache");
 await denied(C, "insert into translation_cache values ('i','en','t')");

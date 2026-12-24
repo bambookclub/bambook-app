@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ClubNow from "@/components/ClubNow";
 import ShareButton from "@/components/ShareButton";
 import Spoiler from "@/components/Spoiler";
 import { diary } from "@/lib/diary";
@@ -7,7 +8,7 @@ import { isId } from "@/lib/forms";
 import { names } from "@/lib/people";
 import { requireUser } from "@/lib/session";
 import { social } from "@/lib/social";
-import { addPost, deleteClub, deletePost, leaveClub } from "../actions";
+import { addPost, deleteClub, deletePost, leaveClub, setNow, setProgress } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string }> };
 
@@ -22,6 +23,11 @@ export default async function Club({ params, searchParams }: Props) {
   const [members, posts] = await Promise.all([
     supabase.from("club_members").select("user_id").eq("club_id", id).order("joined_at"),
     supabase.from("club_posts").select("id, user_id, body, is_spoiler").eq("club_id", id).order("created_at", { ascending: false }).limit(200),
+  ]);
+  // Separate queries: the club still opens while migration 0004 is not applied.
+  const [now, progress] = await Promise.all([
+    supabase.from("clubs").select("book, meet_at").eq("id", id).maybeSingle(),
+    supabase.from("club_members").select("user_id, progress").eq("club_id", id),
   ]);
   const ids = [...new Set([...(members.data ?? []).map((m) => m.user_id), ...(posts.data ?? []).map((p) => p.user_id)])];
   const who = await names(supabase, ids);
@@ -40,6 +46,11 @@ export default async function Club({ params, searchParams }: Props) {
       {(members.error || posts.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
       <p className="muted">{t.members}: {members.data?.map((m) => who.get(m.user_id) ?? t.reader).join(", ")}</p>
       <ShareButton path={`/${locale}/join/${club.invite_code}`} title={club.name} label={t.invite} copied={t.copied} />
+
+      {now.data && !progress.error && (
+        <ClubNow t={t} locale={locale} now={now.data} me={user.id} owner={owner} hidden={hidden} setNow={setNow} setProgress={setProgress}
+          members={(members.data ?? []).map((m) => ({ id: m.user_id, name: who.get(m.user_id) ?? t.reader, progress: progress.data?.find((p) => p.user_id === m.user_id)?.progress ?? 0 }))} />
+      )}
 
       <form action={addPost} className="stack">
         {hidden}

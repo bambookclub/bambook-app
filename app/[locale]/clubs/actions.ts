@@ -45,6 +45,25 @@ export async function deletePost(form: FormData) {
   revalidatePath(back);
 }
 
+export async function setNow(form: FormData) {
+  const { supabase, club, back } = await context(form);
+  const meet = field(form, "meet", 16);
+  const { error } = await supabase.from("clubs").update({
+    book: field(form, "book", 300) || null,
+    meet_at: /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(meet) ? meet : null,
+  }).eq("id", club);
+  if (error) redirect(`${back}?error=1`);
+  revalidatePath(back);
+}
+
+export async function setProgress(form: FormData) {
+  const { supabase, user, club, back } = await context(form);
+  const { error } = await supabase.from("club_members").update({ progress: Number(field(form, "progress", 3)) || 0 })
+    .eq("club_id", club).eq("user_id", user.id);
+  if (error) redirect(`${back}?error=1`);
+  revalidatePath(back);
+}
+
 export async function leaveClub(form: FormData) {
   const { supabase, user, locale, club, back } = await context(form);
   const { error } = await supabase.from("club_members").delete().eq("club_id", club).eq("user_id", user.id);
