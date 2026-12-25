@@ -22,6 +22,7 @@ import Cover from "@/components/Cover";
 import { mySharing, together } from "@/lib/together";
 import { saveReview } from "../../together/actions";
 import { recommend } from "../../friends/actions";
+import { genreName, genres, sortWords } from "@/lib/genres";
 import { addNote, deleteBook, deleteNote, savePhoto, updateBook } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
@@ -102,7 +103,7 @@ export default async function Book({ params, searchParams }: Props) {
         </details>
       )}
 
-      <form action={updateBook} className="stack" key={`${book.status}-${book.rating}-${rate}`}>
+      <form action={updateBook} className="stack" key={`${book.status}-${book.rating}-${rate}-${row.finished_on}-${row.genre}`}>
         {hidden}
         {rate && <p role="alert">{r.needRating}</p>}
         <label>{t.status}
@@ -111,6 +112,21 @@ export default async function Book({ params, searchParams }: Props) {
           </select>
         </label>
         <Stars label={t.rating} start={Number(book.rating ?? 0)} />
+        {book.status === "finished" && (
+          <label>{sortWords[locale].yearRead}
+            <select name="year" defaultValue={row.finished_on?.slice(0, 4)}>
+              {Array.from({ length: new Date().getFullYear() - 1949 }, (_, i) => String(new Date().getFullYear() - i)).map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </label>
+        )}
+        {"genre" in row && (
+          <label>{sortWords[locale].genreOne}
+            <select name="genre" defaultValue={row.genre ?? ""}>
+              <option value="">—</option>
+              {genres.map((g) => <option key={g} value={g}>{genreName(locale, g)}</option>)}
+            </select>
+          </label>
+        )}
         <ul className="muted">
           {r.hints.map((hint, i) => <li key={hint}>★ {5 - i}: {hint}</li>)}
         </ul>

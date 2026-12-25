@@ -1,5 +1,6 @@
 "use server";
 
+import { isGenre } from "@/lib/genres";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ratings, statuses, type Status } from "@/lib/diary";
@@ -20,6 +21,14 @@ function ticked(value: FormDataEntryValue | null) {
   return (Array.isArray(list) ? list : []).slice(0, 13).map((b) => ({
     title: text(b?.title, 300), author: text(b?.author, 200), isbn: text(b?.isbn, 13), url: text(b?.url, 1000), cover: text(b?.cover, 1000),
   })).filter((b) => b.title);
+}
+
+/** The chosen year of reading: an earlier year is kept as its last day, so this year's counts stay true. */
+function readOn(year: string, was: string | null, today: string) {
+  const y = Number(year);
+  if (!Number.isInteger(y) || y < 1950 || y > Number(today.slice(0, 4))) return was ?? today;
+  if (was?.startsWith(year)) return was;
+  return year === today.slice(0, 4) ? today : `${year}-12-31`;
 }
 
 export async function addBook(form: FormData) {
@@ -112,7 +121,7 @@ export async function updateBook(form: FormData) {
   const status = toStatus(field(form, "status", 10));
   const rating = Number(form.get("rating"));
   const today = new Date().toISOString().slice(0, 10);
-  const { data: book } = await supabase.from("books").select("started_on, finished_on").eq("id", id).single();
+  const { data: book } = await supabase.from("books").select("*").eq("id", id).single();
   if (!book) redirect(`/${locale}/books`);
   if (status === "finished" && !ratings.includes(rating)) redirect(`/${locale}/books/${id}?rate=1`);
   const { error } = await supabase
@@ -121,7 +130,9 @@ export async function updateBook(form: FormData) {
       status,
       rating: ratings.includes(rating) ? rating : null,
       started_on: status === "reading" ? (book.started_on ?? today) : book.started_on,
-      finished_on: status === "finished" ? (book.finished_on ?? today) : null,
+      finished_on: status === "finished" ? readOn(field(form, "year", 4), book.finished_on, today) : null,
+      // Only when the database has the column and the list was on the page.
+      ...("genre" in book && form.has("genre") && { genre: isGenre(field(form, "genre", 12)) ? field(form, "genre", 12) : null }),
     })
     .eq("id", id);
   if (error) redirect(`/${locale}/books/${id}?error=1`);

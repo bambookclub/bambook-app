@@ -1,12 +1,17 @@
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
-import CopyText from "@/components/CopyText";
+import Cover from "@/components/Cover";
+import Send from "@/components/Send";
+import { aiReady } from "@/lib/ai";
+import { nextPickAt, pickWords, picks } from "@/lib/picks";
+import { sameBook } from "@/lib/same";
+import { makePicks, wantPick } from "./picks";
 import { account, deleteWord } from "@/lib/account";
 import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { deleteAccount } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; ai?: string }> };
 
 export default async function Account({ params, searchParams }: Props) {
   const { user, supabase, locale } = await requireUser((await params).locale, true);
@@ -19,9 +24,10 @@ export default async function Account({ params, searchParams }: Props) {
   const list = books.data ?? [];
   const rated = list.filter((b) => b.rating).map((b) => Number(b.rating));
   const average = rated.length ? (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) : "—";
-  const profile = [t.prompt, "", ...list.map((b) =>
-    [b.title, b.author, d.statuses[b.status as keyof typeof d.statuses], b.rating && `${Number(b.rating)}/5`].filter(Boolean).join(" | "))].join("\n");
-  const failed = books.error || notes.error || (await searchParams).error;
+  const chosen = picks(user.user_metadata);
+  const p = pickWords[locale];
+  const { error, ai } = await searchParams;
+  const failed = books.error || notes.error || error;
 
   return (
     <main>
@@ -37,12 +43,43 @@ export default async function Account({ params, searchParams }: Props) {
         <div><dt>{t.entries}</dt><dd>{notes.count ? <Link href={`/${locale}/books/notes`}>{notes.count} →</Link> : 0}</dd></div>
       </dl>
 
-      {list.length > 0 && (
-        <>
-          <h2>{t.profile}</h2>
-          <p className="muted">{t.profileHint}</p>
-          <CopyText text={profile} label={t.profile} button={t.copy} copied={t.copied} />
-        </>
+      {(chosen || aiReady()) && (
+        <section id="ai">
+          <h2>{p.title}</h2>
+          {ai === "failed" && <p role="alert">{p.failed}</p>}
+          {chosen && (
+            <>
+              <p>{chosen.taste}</p>
+              <ul className="picks">
+                {chosen.books.map((b, i) => (
+                  <li key={b.title}>
+                    <Cover title={b.title} author={b.author} src={b.cover} />
+                    <div>
+                      <strong>{b.title}</strong><small className="muted">{b.author}</small><small>{b.why}</small>
+                      {list.some((m) => sameBook(m, b)) ? <small className="muted">{p.added} ✓</small> : (
+                        <form action={wantPick}>
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="i" value={i} />
+                          <button className="button quiet">{p.want}</button>
+                        </form>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted"><small>{p.made} {p.next.replace("{d}", new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(nextPickAt(chosen.at)))}</small></p>
+            </>
+          )}
+          {aiReady() && (!chosen || nextPickAt(chosen.at) <= new Date()) && (
+            list.filter((b) => b.status === "finished").length < 3 ? <p className="muted">{p.few}</p> : (
+              <form action={makePicks}>
+                <input type="hidden" name="locale" value={locale} />
+                <p className="muted">{p.hint} <Link href={`/${locale}/privacy`}>{t.privacy}</Link></p>
+                <Send label={p.make} />
+              </form>
+            )
+          )}
+        </section>
       )}
 
       <h2>{t.download}</h2>

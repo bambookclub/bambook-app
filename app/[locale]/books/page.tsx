@@ -2,6 +2,10 @@ import Link from "next/link";
 import AutoCovers from "@/components/AutoCovers";
 import BookTabs from "@/components/BookTabs";
 import Cover from "@/components/Cover";
+import FinishedShelf from "@/components/FinishedShelf";
+import { aiReady } from "@/lib/ai";
+import { genreName, isGenre, sortWords } from "@/lib/genres";
+import { detectGenres } from "./genres";
 import NavBar from "@/components/NavBar";
 import RateSheet from "@/components/RateSheet";
 import Reader from "@/components/Reader";
@@ -20,7 +24,7 @@ import { shelf } from "@/lib/shelf";
 import { finishBook } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string; added?: string }> };
-type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null };
+type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null; rating: number | null; genre?: string | null };
 
 export default async function Books({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
@@ -84,7 +88,12 @@ export default async function Books({ params, searchParams }: Props) {
           remember="bb-shelf"
           start={asked >= 0 ? asked : undefined}
           labels={rows.map(({ status, list }) => `${t.statuses[status]} · ${list.length}`)}
-          panels={rows.map(({ status, list }) => (
+          panels={rows.map(({ status, list }) => status === "finished" ? (
+            <FinishedShelf key={status} locale={locale} words={sortWords[locale]} add={{ href: `/${locale}/books/add`, label: w.addBook }}
+              // Genres need the database column and the AI, which only the Cloudflare site has.
+              detect={aiReady() && "genre" in list[0] ? detectGenres : undefined}
+              books={list.map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, notes: notes.get(b.id), year: b.finished_on?.slice(0, 4) ?? "", genre: isGenre(b.genre) ? genreName(locale, b.genre) : "", rating: Number(b.rating ?? 0) }))} />
+          ) : (
             <ul className="bookcase" key={status}>
               {list.map((b) => (
                 <li key={b.id}>
