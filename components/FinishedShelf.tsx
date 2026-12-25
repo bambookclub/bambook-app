@@ -93,14 +93,15 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
           <p className="muted"><small>{words.detectHint}</small></p>
         </form>
       )}
+      {view !== "covers" && !picked && <p><Link className="button quiet" href={add.href}>+ {add.label}</Link></p>}
       {view === "covers" && groups.map(([name, list], i) => (
         <section key={`${order}-${i}`}>
           {name && <h3 className="group">{name} · {list.length}</h3>}
           <ul className="bookcase">
+            {i === 0 && <li><Link className="next-book" href={add.href} aria-label={add.label}>+</Link></li>}
             {list.map((b) => (
               <li key={b.id}><Link href={href(b)} aria-label={b.title}><Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} /></Link></li>
             ))}
-            {i === groups.length - 1 && <li><Link className="next-book" href={add.href} aria-label={add.label}>+</Link></li>}
           </ul>
         </section>
       ))}
@@ -180,7 +181,6 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
           <Send label={bulk.words.apply} />
         </form>
       )}
-      {view !== "covers" && !picked && <p><Link className="button quiet" href={add.href}>+ {add.label}</Link></p>}
     </>
   );
 }

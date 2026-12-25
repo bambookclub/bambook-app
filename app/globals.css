@@ -394,3 +394,5 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
 
 /* The year in one picture */
 .recap img { width: 100%; max-width: 20rem; margin: 0 auto; border-radius: 1rem; border: 1px solid var(--line); box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
+
+.wish { margin: 0 0 .3rem; white-space: pre-wrap; overflow-wrap: anywhere; }

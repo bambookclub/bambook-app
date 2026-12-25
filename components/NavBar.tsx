@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import ShareButton from "./ShareButton";
 import { account } from "@/lib/account";
+import { feedbackWords } from "@/lib/feedback";
 import { top } from "@/lib/diary";
 import { isOwner } from "@/lib/admin";
 import type { Locale } from "@/lib/i18n";
@@ -33,6 +34,7 @@ export default async function NavBar({ locale, supabase, user, here, news: known
           <Link href={`/${locale}/books/top`}>{top[locale].title}</Link>
           <Link href={`/${locale}/profile`}>{profileWords[locale].title}</Link>
           <Link href={`/${locale}/account`}>{account[locale].title}</Link>
+          <Link href={`/${locale}/feedback`}>{feedbackWords[locale].title}</Link>
           {isOwner(user) && <Link href={`/${locale}/stats`}>Статистика читателей</Link>}
           <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={s.shareApp} copied={s.copied} />
         </div>

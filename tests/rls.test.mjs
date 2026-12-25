@@ -21,6 +21,8 @@ await db.exec(readFileSync("supabase/migrations/0006_book_photos.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0007_offers.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0008_push.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0009_owned.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0010_genre.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0011_feedback.sql", "utf8"));
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
 await db.exec(`insert into auth.users (id) values ('${A}'),('${B}'),('${C}')`);
@@ -172,7 +174,15 @@ await db.exec("insert into translation_cache values ('h','en','t')");
 await denied(C, "select * from translation_cache");
 await denied(C, "insert into translation_cache values ('i','en','t')");
 
+await as(B, "insert into feedback (body, locale) values ('more colours', 'en')");
+assert.equal((await as(A, "select * from feedback")).length, 0);
+await denied(B, `insert into feedback (user_id, body, locale) values ('${A}', 'x', 'en')`);
+await denied(B, "insert into feedback (body, locale, created_at) values ('x', 'en', '2000-01-01')");
+for (let i = 0; i < 9; i++) await as(B, "insert into feedback (body, locale) values ('again', 'en')");
+await denied(B, "insert into feedback (body, locale) values ('eleventh', 'en')");
+
 const [{ export_my_data: data }] = await as(B, "select export_my_data()");
+assert.equal(data.feedback.length, 10);
 assert.equal(data.posts.length, 1);
 assert.equal(data.sharing.counts, true);
 
@@ -183,5 +193,5 @@ assert.equal(await count("friendships"), 0);
 assert.equal(await count("recommendations"), 0);
 await as(A, "select delete_my_account()");
 await as(C, "select delete_my_account()");
-for (const t of ["profiles", "friendships", "recommendations", "books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "push_subscriptions"]) assert.equal(await count(t), 0, t);
+for (const t of ["profiles", "friendships", "recommendations", "books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "push_subscriptions", "feedback"]) assert.equal(await count(t), 0, t);
 console.log("RLS and GDPR cascade checks passed");

@@ -23,6 +23,7 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
     users.push(...data.users);
     if (data.users.length < 1000) break;
   }
+  const { data: wishes, error: wishesFailed } = await admin.from("feedback").select("id, body, locale, created_at").order("created_at", { ascending: false }).limit(100);
   const people = users.map((u) => about(u.user_metadata));
   const names = new Intl.DisplayNames(["ru"], { type: "region" });
   const count = (values: string[]) =>
@@ -46,6 +47,12 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
           <ul className="cards">{rows.map(([label, n]) => <li key={label}>{label}: <strong>{n}</strong></li>)}</ul>
         </section>
       ))}
+      <section>
+        <h2>Отзывы и пожелания</h2>
+        {wishesFailed ? <p role="alert">Не получилось загрузить отзывы.</p> : wishes.length === 0 ? <p className="muted">Пока нет.</p> : (
+          <ul className="cards">{wishes.map((w) => <li key={w.id}><p className="wish">{w.body}</p><small className="muted">{new Date(w.created_at).toLocaleDateString("ru")} · {w.locale}</small></li>)}</ul>
+        )}
+      </section>
       {!process.env.VAPID_PRIVATE_KEY && <PushKeys />}
       <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
