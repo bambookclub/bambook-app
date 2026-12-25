@@ -7,5 +7,11 @@
   "keep_vars": true,
   // Cloudflare AI for reading suggestions and genres.
   "ai": { "binding": "AI" },
+  // Database. The app switches to it only when DB_BACKEND is "d1".
+  "d1_databases": [
+    { "binding": "DB", "database_name": "bambookclub", "database_id": "2b978dde-953f-43a1-ad25-adc88ec09025", "migrations_dir": "d1/migrations" }
+  ],
+  // Public identifier of the Google sign-in client; the secret is set in the dashboard.
+  "vars": { "GOOGLE_CLIENT_ID": "592439768368-m3hrumkvr8om3hpser4ggqb8sbqrvpob.apps.googleusercontent.com" },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" }
 }
