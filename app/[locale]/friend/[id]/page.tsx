@@ -40,7 +40,7 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="other" value={id} />
           {ready && (["friend", "acquaintance"] as const).map((kind) => (
-            <label key={kind} className="row">
+            <label key={kind} className="check">
               <input type="radio" name="kind" value={kind} defaultChecked={kind === "friend"} /> {w[kind]}
             </label>
           ))}
