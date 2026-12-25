@@ -29,7 +29,7 @@ export default function FinishedShelf({ books, locale, words, add, detect }: Pro
   const key = (b: Shelved) =>
     order === "year" ? b.year : order === "author" ? (b.author ?? "") : order === "genre" ? b.genre : order === "rating" ? (b.rating ? `★ ${b.rating.toLocaleString(locale)}` : "") : "";
   const sorted = [...books].sort((a, b) =>
-    order === "year" ? by(b.year, a.year) : order === "author" ? by(surname(a.author ?? "") || "яяя", surname(b.author ?? "") || "яяя") || by(a.title, b.title)
+    order === "year" ? by(b.year, a.year) : order === "author" ? by(surname(a.author ?? "") || "яяя", surname(b.author ?? "") || "яяя") || by(a.author ?? "", b.author ?? "") || by(a.title, b.title)
     : order === "genre" ? by(a.genre || "яяя", b.genre || "яяя") : order === "rating" ? b.rating - a.rating : order === "title" ? by(a.title, b.title) : 0);
   const groups: [string, Shelved[]][] = [];
   for (const book of sorted) {
@@ -53,7 +53,7 @@ export default function FinishedShelf({ books, locale, words, add, detect }: Pro
         </form>
       )}
       {groups.map(([name, list], i) => (
-        <section key={name || i}>
+        <section key={`${order}-${i}`}>
           {name && <h3 className="group">{name} · {list.length}</h3>}
           <ul className="bookcase">
             {list.map((b) => (
