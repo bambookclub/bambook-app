@@ -118,6 +118,12 @@ await denied(C, `insert into offer_contacts (book_id, contact) values ('${book.i
 assert.equal((await as(C, "select export_my_data() as d"))[0].d.offer_requests.length, 1);
 // Messages: the two people only, nobody writes in another's name. Photos follow the offer.
 const [{ id: asker }] = [{ id: C }];
+// Reserved: no new requests; only the owner sets it.
+await as(B, `update offers set reserved = true where book_id = '${book.id}'`);
+assert.equal((await as(A, `select reserved from offers where book_id = '${book.id}'`))[0].reserved, false);
+await as(A, `update offers set reserved = true where book_id = '${book.id}'`);
+await denied(B, `insert into offer_requests (book_id, name) values ('${book.id}', 'B')`);
+await as(A, `update offers set reserved = false where book_id = '${book.id}'`);
 const say = (uid) => as(uid, `insert into offer_messages (book_id, from_id, body) values ('${book.id}', '${asker}', 'hi')`);
 await say(C);
 await say(A);

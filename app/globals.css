@@ -293,3 +293,4 @@ main > .cover { width: 8rem; }
 .chat header { justify-content: flex-start; }
 .ask .row { flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .5rem; }
 .ask .row .button { margin: 0; }
+.kind.held { margin-left: .4rem; background: var(--surface); color: inherit; border: 1px solid currentColor; }

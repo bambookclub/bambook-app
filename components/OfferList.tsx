@@ -6,9 +6,9 @@ import Cover from "./Cover";
 import Reader from "./Reader";
 import { contact as reportTo } from "@/lib/privacy";
 
-export type Listed = { id: string; title: string; author: string; cover: string | null; kind: string; type: string; typeName: string; lang: string; language: string; country: string; countryName: string; city: string; name: string; photo?: string; contact: string | null; asked: boolean; mineId: string; condition: string; note: string; photoUrl: string | null };
+export type Listed = { id: string; title: string; author: string; cover: string | null; kind: string; type: string; typeName: string; lang: string; language: string; country: string; countryName: string; city: string; name: string; photo?: string; contact: string | null; asked: boolean; reserved: boolean; mineId: string; condition: string; note: string; photoUrl: string | null };
 
-type Words = { search: string; lang: string; country: string; city: string; any: string; report: string; noMatch: string; want: string; chat: string; author: string; type: string; count: string; allCountries: string };
+type Words = { search: string; lang: string; country: string; city: string; any: string; report: string; noMatch: string; want: string; reserved: string; chat: string; author: string; type: string; count: string; allCountries: string };
 
 const plain = (value: string) => value.toLocaleLowerCase().replaceAll("ё", "е").trim();
 
@@ -54,7 +54,7 @@ export default function OfferList({ offers, w, locale, home, ask }: { offers: Li
             <div>
               <strong>{o.title}</strong>
               {o.author && <p className="muted">{o.author}</p>}
-              <p><span className="kind">{o.kind}</span></p>
+              <p><span className="kind">{o.kind}</span>{o.reserved && <span className="kind held">{w.reserved}</span>}</p>
               <p className="muted"><small>{[o.language, o.city, o.countryName].filter(Boolean).join(", ")}</small></p>
               <p><small>{o.condition}{o.note && `: ${o.note}`}</small></p>
               {o.photoUrl && <a href={o.photoUrl} target="_blank" rel="noopener"><img className="preview" src={o.photoUrl} alt="" loading="lazy" /></a>}
@@ -62,7 +62,7 @@ export default function OfferList({ offers, w, locale, home, ask }: { offers: Li
                 <Reader name={o.name} photo={o.photo} level={-1} />
                 <p>{o.name}{o.contact && <b>{o.contact}</b>}</p>
               </div>
-              {o.asked ? <p><Link className="button" href={`/${locale}/swap/chat/${o.id}/${o.mineId}`}>{w.chat}</Link></p> : (
+              {o.asked ? <p><Link className="button" href={`/${locale}/swap/chat/${o.id}/${o.mineId}`}>{w.chat}</Link></p> : !o.reserved && (
                 <form action={ask}>
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="book" value={o.id} />

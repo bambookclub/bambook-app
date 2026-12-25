@@ -16,6 +16,7 @@ create table public.offers (
   everyone boolean not null default false,
   condition text not null default 'good' check (condition in ('new','like_new','good','worn')),
   note text check (char_length(note) between 1 and 200),
+  reserved boolean not null default false,
   created_at timestamptz not null default now(),
   foreign key (book_id, user_id) references public.books (id, user_id) on delete cascade
 );
@@ -42,7 +43,7 @@ alter table public.offer_requests enable row level security;
 -- The offers subquery runs under the asker's own rules, so only a visible offer can be asked for.
 create policy ask_offer on public.offer_requests for insert to authenticated with check (
   from_id = auth.uid() and not accepted
-  and exists (select 1 from public.offers o where o.book_id = offer_requests.book_id and o.user_id <> auth.uid()));
+  and exists (select 1 from public.offers o where o.book_id = offer_requests.book_id and o.user_id <> auth.uid() and not o.reserved));
 create policy see_requests on public.offer_requests for select to authenticated using (
   from_id = auth.uid() or exists (select 1 from public.offers o where o.book_id = offer_requests.book_id and o.user_id = auth.uid()));
 create policy answer_requests on public.offer_requests for update to authenticated using (

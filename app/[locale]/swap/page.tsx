@@ -12,10 +12,10 @@ import { about, countries } from "@/lib/profile";
 import { sameBook } from "@/lib/same";
 import { requireUser } from "@/lib/session";
 import { langs, swap, type Condition, type Kind } from "@/lib/swap";
-import { answerRequest, askFor, removeOffer, saveOffer } from "./actions";
+import { answerRequest, askFor, removeOffer, reserveOffer, saveOffer } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ book?: string; tab?: string; error?: string }> };
-type Offer = { book_id: string; user_id: string; kind: Kind; price: string | null; title: string; author: string | null; cover: string | null; name: string; lang: string; country: string; city: string | null; everyone: boolean; condition: Condition; note: string | null };
+type Offer = { book_id: string; user_id: string; kind: Kind; price: string | null; title: string; author: string | null; cover: string | null; name: string; lang: string; country: string; city: string | null; everyone: boolean; condition: Condition; note: string | null; reserved: boolean };
 
 export default async function Swap({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
@@ -51,13 +51,13 @@ export default async function Swap({ params, searchParams }: Props) {
   const reads = (user.user_metadata?.bb_langs as string[] | undefined) ?? [locale];
   const near = (o: Offer) => (o.country !== me?.country ? 0 : o.city && o.city === me.city ? 4 : 2) + (reads.includes(o.lang) ? 1 : 0);
   const found: Listed[] = [...theirs].sort((x, y) => near(y) - near(x)).map((o) => ({
-    id: o.book_id, title: o.title, author: o.author ?? "", cover: o.cover, kind: w.kinds[o.kind] + (o.price ? ` · ${o.price}` : ""),
+    id: o.book_id, title: o.title, author: o.author ?? "", cover: o.cover, kind: w.kinds[o.kind] + (o.price ? ` · ${o.price}` : ""), reserved: o.reserved,
     lang: o.lang, language: language(o.lang), country: o.country, countryName: regions.of(o.country) ?? o.country, city: o.city ?? "",
     name: o.name, photo: photos.get(o.user_id), contact: contact.get(o.book_id) ?? null, asked: asks.some((r) => r.book_id === o.book_id && r.from_id === user.id), mineId: user.id,
     type: o.kind, typeName: w.kinds[o.kind], condition: w.conditions[o.condition], note: o.note ?? "",
     photoUrl: pictured.has(o.book_id) ? `/${locale}/swap/photo/${o.book_id}` : null,
   }));
-  const wanted = found.filter((o) => o.country === me?.country && !o.asked && (planned.data ?? []).some((b) => sameBook(o, b)));
+  const wanted = found.filter((o) => o.country === me?.country && !o.asked && !o.reserved && (planned.data ?? []).some((b) => sameBook(o, b)));
   const news = waiting(asks, messages.data ?? [], user.id) + wanted.length;
 
   return (
@@ -81,7 +81,7 @@ export default async function Swap({ params, searchParams }: Props) {
                   <div>
                     <strong>{o.title}</strong>
                     {o.author && <p className="muted">{o.author}</p>}
-                    <p><span className="kind">{w.kinds[o.kind]}{o.price ? ` · ${o.price}` : ""}</span></p>
+                    <p><span className="kind">{w.kinds[o.kind]}{o.price ? ` · ${o.price}` : ""}</span>{o.reserved && <span className="kind held">{w.reserved}</span>}</p>
                     <p className="muted"><small>{[language(o.lang), o.city, regions.of(o.country), o.everyone ? w.everyone : w.friends].filter(Boolean).join(", ")}</small></p>
                     {asks.filter((r) => r.book_id === o.book_id).map((r) => (
                       <div key={r.from_id} className="ask">
@@ -98,11 +98,18 @@ export default async function Swap({ params, searchParams }: Props) {
                         </div>
                       </div>
                     ))}
-                    <form action={removeOffer}>
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="book" value={o.book_id} />
-                      <button className="button quiet">{w.remove}</button>
-                    </form>
+                    <div className="row ask">
+                      <form action={reserveOffer}>
+                        <input type="hidden" name="locale" value={locale} />
+                        <input type="hidden" name="book" value={o.book_id} />
+                        <button className="button quiet" name="yes" value={o.reserved ? "no" : "yes"}>{o.reserved ? w.unreserve : w.reserve}</button>
+                      </form>
+                      <form action={removeOffer}>
+                        <input type="hidden" name="locale" value={locale} />
+                        <input type="hidden" name="book" value={o.book_id} />
+                        <button className="button quiet">{w.gone}</button>
+                      </form>
+                    </div>
                   </div>
                 </li>
               ))}

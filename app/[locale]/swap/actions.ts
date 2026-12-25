@@ -49,6 +49,16 @@ export async function saveOffer(form: FormData) {
   redirect(`${back}?tab=mine`);
 }
 
+export async function reserveOffer(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "book", 36);
+  const { error } = isId(id) ? await supabase.from("offers").update({ reserved: form.get("yes") === "yes" }).eq("book_id", id) : { error: true };
+  if (error) redirect(`/${locale}/swap?tab=mine&error=1`);
+  revalidatePath(`/${locale}/swap`);
+  redirect(`/${locale}/swap?tab=mine`);
+}
+
+/** The book has been handed over, or is no longer offered: the offer goes, with its photo and talks. The diary keeps the book. */
 export async function removeOffer(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "book", 36);
