@@ -1,0 +1,9 @@
+// Test copy on Cloudflare Workers. Keys are set in the Cloudflare dashboard, never here.
+{
+  "name": "bambookclub",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" }
+}
