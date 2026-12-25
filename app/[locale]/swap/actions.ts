@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { coverUrl, mend } from "@/lib/books";
 import { field, isId } from "@/lib/forms";
+import { notify } from "@/lib/push";
 import { requireUser } from "@/lib/session";
 import { countries } from "@/lib/profile";
 import { conditions, kinds, langs, type Kind } from "@/lib/swap";
@@ -21,6 +22,7 @@ export async function saveOffer(form: FormData) {
   if (!book) redirect(`${back}?error=1`);
   const { data: me } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
   if (!me) redirect(`${back}?error=1`);
+  const { data: before } = await supabase.from("offers").select("book_id").eq("book_id", book.id).maybeSingle();
   const { error } = await supabase.from("offers").upsert({
     name: me.display_name,
     lang,
@@ -45,6 +47,7 @@ export async function saveOffer(form: FormData) {
       ? supabase.from("offer_photos").upsert({ book_id: book.id, data: photo }, { onConflict: "book_id" }) : null,
   ]);
   if (kept.some((r) => r?.error)) redirect(`${back}?error=1`);
+  if (!before) await notify(supabase, "push_targets_wanted", { p_book: book.id }, "wanted", "/swap", book.title);
   revalidatePath(back);
   redirect(`${back}?tab=mine`);
 }
@@ -76,6 +79,7 @@ export async function askFor(form: FormData) {
   if (!isId(id) || !me) redirect(`/${locale}/swap?error=1`);
   const { error } = await supabase.from("offer_requests").insert({ book_id: id, name: me.display_name });
   if (error && error.code !== "23505") redirect(`/${locale}/swap?error=1`); // 23505: already asked
+  if (!error) await notify(supabase, "push_targets_chat", { p_book: id, p_from: user.id }, "request", "/swap?tab=mine");
   redirect(`/${locale}/swap/chat/${id}/${user.id}`);
 }
 
@@ -89,6 +93,7 @@ export async function sendMessage(form: FormData) {
   if (body) {
     const { error } = await supabase.from("offer_messages").insert({ book_id: id, from_id: from, body });
     if (error) redirect(`${back}?error=1`);
+    await notify(supabase, "push_targets_chat", { p_book: id, p_from: from }, "message", `/swap/chat/${id}/${from}`);
   }
   revalidatePath(back);
 }

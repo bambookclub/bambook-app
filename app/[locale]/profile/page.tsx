@@ -1,3 +1,6 @@
+import NotifyButton from "@/components/NotifyButton";
+import { extra } from "@/lib/extra";
+import { savePush } from "../push";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { account } from "@/lib/account";
@@ -75,6 +78,7 @@ export default async function Profile({ params, searchParams }: Props) {
           <button className="button quiet">{swap[locale].saveReads}</button>
         </form>
       )}
+      <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
       <p><Link href={`/${locale}/account`}>{account[locale].title}</Link></p>
       <NavBar locale={locale} supabase={supabase} user={user} />
     </main>

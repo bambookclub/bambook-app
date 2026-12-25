@@ -7,7 +7,7 @@ const db = new PGlite();
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated;
@@ -19,9 +19,10 @@ await db.exec(readFileSync("supabase/migrations/0004_club_now.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0005_covers.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0006_book_photos.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/0007_offers.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/0008_push.sql", "utf8"));
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
-await db.exec(`insert into auth.users values ('${A}'),('${B}'),('${C}')`);
+await db.exec(`insert into auth.users (id) values ('${A}'),('${B}'),('${C}')`);
 const as = async (uid, sql) => {
   await db.exec(`set role authenticated; set test.uid = '${uid}'`);
   try { return (await db.query(sql)).rows; } finally { await db.exec("reset role; reset test.uid"); }
@@ -135,6 +136,14 @@ await denied(C, `insert into offer_photos (book_id, data) values ('${book.id}', 
 await as(A, `insert into offer_photos (book_id, data) values ('${book.id}', 'data:image/jpeg;base64,AAAA')`);
 assert.equal((await as(B, "select * from offer_photos")).length, 1);
 assert.equal((await as(A, "select export_my_data() as d"))[0].d.offer_messages.length, 1);
+// Notifications: own subscriptions only; the other side's address only inside a talk.
+await as(A, "select save_push('https://fcm.googleapis.com/a', 'k', 's', 'ru')");
+await assert.rejects(() => as(A, "select save_push('https://evil.example/a', 'k', 's', 'ru')"));
+assert.equal((await as(B, "select * from push_subscriptions")).length, 0);
+assert.equal((await as(C, `select * from push_targets_chat('${book.id}', '${C}')`)).length, 1);
+assert.equal((await as(B, `select * from push_targets_chat('${book.id}', '${C}')`)).length, 0);
+assert.equal((await as(B, `select * from push_targets_wanted('${book.id}')`)).length, 0);
+assert.equal((await as(A, "select export_my_data() as d"))[0].d.push_subscriptions.length, 1);
 await as(B, "delete from offers");
 assert.equal((await as(A, "select export_my_data() as d"))[0].d.offers.length, 1);
 assert.equal((await as(A, "select export_my_data() as d"))[0].d.cover_photos.length, 1);
@@ -173,5 +182,5 @@ assert.equal(await count("friendships"), 0);
 assert.equal(await count("recommendations"), 0);
 await as(A, "select delete_my_account()");
 await as(C, "select delete_my_account()");
-for (const t of ["books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages"]) assert.equal(await count(t), 0, t);
+for (const t of ["books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "push_subscriptions"]) assert.equal(await count(t), 0, t);
 console.log("RLS and GDPR cascade checks passed");

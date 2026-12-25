@@ -1,3 +1,6 @@
+import NotifyButton from "@/components/NotifyButton";
+import { extra } from "@/lib/extra";
+import { savePush } from "../push";
 import Link from "next/link";
 import BookTabs from "@/components/BookTabs";
 import Cover from "@/components/Cover";
@@ -62,6 +65,7 @@ export default async function Swap({ params, searchParams }: Props) {
   return (
     <main className="library">
       <h1>{w.title}</h1>
+      <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
       {(error || problem) && <p role="alert">{diary[locale].error}</p>}
       <BookTabs
         start={tab === "mine" || chosen ? 1 : 0}

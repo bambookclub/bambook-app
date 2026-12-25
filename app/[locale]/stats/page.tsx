@@ -1,3 +1,4 @@
+import PushKeys from "@/components/PushKeys";
 import NavBar from "@/components/NavBar";
 import { createClient as createAdmin, type User } from "@supabase/supabase-js";
 import Link from "next/link";
@@ -45,6 +46,7 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
           <ul className="cards">{rows.map(([label, n]) => <li key={label}>{label}: <strong>{n}</strong></li>)}</ul>
         </section>
       ))}
+      {!process.env.VAPID_PRIVATE_KEY && <PushKeys />}
       <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
