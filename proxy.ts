@@ -6,19 +6,20 @@ const byCountry: Record<string, Locale> = { UA: "uk", PL: "pl", DE: "de", AT: "d
 
 export async function proxy(request: NextRequest) {
   // A link without a language opens in the visitor's own: the phone's language first,
-  // then the country (Vercel tells it), then English.
+  // then the country (the host tells it), then English.
   const { pathname, search } = request.nextUrl;
   if (!isLocale(pathname.split("/")[1])) {
     const preferred = (request.headers.get("accept-language") ?? "")
       .split(",")
       .map((part) => part.split(";")[0].trim().slice(0, 2).toLowerCase())
       .find(isLocale);
-    const lang = preferred ?? byCountry[request.headers.get("x-vercel-ip-country") ?? ""] ?? defaultLocale;
+    const lang = preferred ?? byCountry[request.headers.get("cf-ipcountry") ?? ""] ?? defaultLocale;
     return NextResponse.redirect(new URL(`/${lang}${pathname === "/" ? "" : pathname}${search}`, request.url));
   }
 
-  // Keep the sign-in session fresh.
+  // Keep the sign-in session fresh. Sessions in D1 need no refreshing.
   let response = NextResponse.next({ request });
+  if (process.env.DB_BACKEND === "d1") return response;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
