@@ -311,6 +311,11 @@ main:has(> nav.tabs) .chosen { bottom: 4.6rem; }
 body:has(> .home-app) main > header:first-child { padding-right: 6.25rem; }
 body:has(> .home-app) main > h1:first-child { padding-right: 6.25rem; }
 .library > header { margin-top: .9rem; }
-footer.legal { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.25rem; padding: 0 1.25rem 1.5rem; font-size: .8125rem; }
+footer.legal { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.25rem; font-size: .8125rem; }
 footer.legal a { color: var(--muted); }
-body:has(nav.tabs) > footer.legal { padding-bottom: 7rem; margin-top: -5rem; }
+.qr { width: min(20rem, calc(100vw - 2rem)); padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); color: var(--ink); text-align: center; }
+.qr::backdrop { background: rgb(0 0 0 / .65); }
+.qr > div { background: #fff; border-radius: .6rem; line-height: 0; }
+.qr > div svg { width: 100%; height: auto; }
+.qr p { margin: .6rem 0; font-size: .875rem; overflow-wrap: anywhere; }
+.qr button.button { width: 100%; margin-top: .4rem; }

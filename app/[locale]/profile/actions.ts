@@ -4,7 +4,7 @@ import { langs } from "@/lib/swap";
 import { redirect } from "next/navigation";
 import { searchCities } from "@/lib/cities";
 import { field } from "@/lib/forms";
-import { ages, countries, safeNext } from "@/lib/profile";
+import { about, ages, countries, safeNext } from "@/lib/profile";
 import { rulesVersion } from "@/lib/terms";
 import { requireUser } from "@/lib/session";
 
@@ -17,8 +17,9 @@ export async function saveProfile(form: FormData) {
   if (!name || !countries.includes(country) || !(ages as readonly string[]).includes(age) || form.get("adult") !== "yes" || form.get("rules") !== "yes") {
     redirect(`/${locale}/profile?error=1`);
   }
+  const old = about(user.user_metadata);
   const saved = await supabase.from("profiles").upsert({ id: user.id, display_name: name, locale }, { onConflict: "id" });
-  const meta = await supabase.auth.updateUser({ data: { bb_profile: { country, city: field(form, "city", 60), age, rules: rulesVersion } } });
+  const meta = await supabase.auth.updateUser({ data: { bb_profile: { country, city: field(form, "city", 60), age, rules: rulesVersion, rulesAt: old?.rules === rulesVersion && old.rulesAt ? old.rulesAt : new Date().toISOString() } } });
   if (saved.error || meta.error) redirect(`/${locale}/profile?error=1`);
   redirect(next);
 }

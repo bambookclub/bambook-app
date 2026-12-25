@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { account } from "@/lib/account";
+import { terms } from "@/lib/terms";
 import AppGrid from "@/components/AppGrid";
 import InstallApp from "@/components/InstallApp";
 import { extra } from "@/lib/extra";
@@ -44,6 +47,7 @@ export default async function Home({ params, searchParams }: Props) {
       <LevelNews locale={locale} news={news} />
       <AppGrid locale={locale} signedIn={Boolean(user)} canSignIn={canSignIn} />
       <InstallApp label={extra[locale].install} iphone={extra[locale].iphone} />
+      <footer className="legal"><Link href={`/${locale}/rules`}>{terms[locale].title}</Link><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
     </main>
   );
 }

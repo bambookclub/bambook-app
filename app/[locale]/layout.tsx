@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import Offline from "@/components/Offline";
-import Link from "next/link";
-import { account } from "@/lib/account";
-import { terms } from "@/lib/terms";
 import HomeLink from "@/components/HomeLink";
 import ShareApp from "@/components/ShareApp";
 import { social } from "@/lib/social";
@@ -35,9 +32,7 @@ export default async function Layout({ children, params }: Params & { children: 
   if (!isLocale(locale)) notFound();
   return (
     <html lang={locale}>
-      <body><HomeLink locale={locale} /><ShareApp label={social[locale].shareApp} copied={social[locale].copied} />{children}
-        <footer className="legal"><Link href={`/${locale}/rules`}>{terms[locale].title}</Link><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
-        <Offline /></body>
+      <body><HomeLink locale={locale} /><ShareApp label={social[locale].shareApp} copied={social[locale].copied} />{children}<Offline /></body>
     </html>
   );
 }
