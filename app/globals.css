@@ -391,3 +391,6 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
 .goal-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
 .goal-form input[type="number"] { width: 6rem; }
 .goal-form small { flex-basis: 100%; }
+
+/* The year in one picture */
+.recap img { width: 100%; max-width: 20rem; margin: 0 auto; border-radius: 1rem; border: 1px solid var(--line); box-shadow: 0 10px 30px rgb(0 0 0 / .5); }

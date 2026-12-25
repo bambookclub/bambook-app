@@ -5,6 +5,7 @@ import Cover from "@/components/Cover";
 import FinishedShelf from "@/components/FinishedShelf";
 import Goal from "@/components/Goal";
 import { bulkWords } from "@/lib/bulk";
+import { recapWords, recapYear } from "@/lib/recap";
 import { aiReady } from "@/lib/ai";
 import { genreName, genres, isGenre, sortWords } from "@/lib/genres";
 import { detectGenres } from "./genres";
@@ -86,6 +87,11 @@ export default async function Books({ params, searchParams }: Props) {
       )}
 
       {books.length > 0 && <Goal locale={locale} goal={Number(user.user_metadata?.bb_goal) || 0} done={thisYear} action={saveGoal} />}
+
+      {/* Offered around New Year, when people look back. */}
+      {[11, 0].includes(new Date().getMonth()) && books.some((b) => b.finished_on?.startsWith(String(recapYear()))) && (
+        <p><Link className="button wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>
+      )}
 
       <ShelfSearch books={books.map(({ id, title, author, cover }) => ({ id, title, author, cover, notes: notes.get(id) }))} locale={locale} label={extra[locale].find} nothing={extra[locale].nothing}>
       {/* One group at a time, so a long "finished" shelf never pushes "want to read" off the screen. */}

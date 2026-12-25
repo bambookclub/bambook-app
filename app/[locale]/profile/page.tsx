@@ -19,6 +19,7 @@ import { setSharing } from "../together/actions";
 import { rulesVersion, terms } from "@/lib/terms";
 import { reading, readingYear } from "@/lib/reading";
 import { notesTitle } from "@/lib/notes";
+import { recapWords, recapYear } from "@/lib/recap";
 import { langs, swap } from "@/lib/swap";
 import { savePhoto, saveProfile } from "./actions";
 
@@ -89,6 +90,7 @@ export default async function Profile({ params, searchParams }: Props) {
           <button className="button quiet" name="on" value="yes">{together[locale].joinCounts}</button>
         </form>
       )}
+      {year && <p><Link className="button wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>}
       {year && year.noted > 0 && <p><Link className="button quiet wide" href={`/${locale}/books/notes`}>{notesTitle[locale]} · {year.noted}</Link></p>}
       <details className="edit" open={!done || Boolean(error)}>
         <summary className="button quiet wide">{t.edit}</summary>

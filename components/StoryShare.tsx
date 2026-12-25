@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type Story = { title: string; author: string; rating: number; done: string; cover: string; colour: string; panda: string; count: string };
 type Props = Story & { label: string; copied: string };
 
-const load = (src: string) =>
+export const load = (src: string) =>
   new Promise<HTMLImageElement | null>((resolve) => {
     if (!src) return resolve(null);
     const image = new Image();
@@ -15,7 +15,7 @@ const load = (src: string) =>
   });
 
 /** Words onto as few lines as fit the width; what does not fit ends in "…". */
-function wrap(c: CanvasRenderingContext2D, text: string, width: number, max: number) {
+export function wrap(c: CanvasRenderingContext2D, text: string, width: number, max: number) {
   const lines: string[] = [];
   for (const word of text.split(/\s+/)) {
     const last = lines[lines.length - 1];
@@ -131,6 +131,28 @@ async function draw(s: Story): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
 
+/** The picture goes to the phone's share menu; returns the link when it had to be copied instead. */
+export async function sendPicture(file: File | null, title: string) {
+  // The app's front page; it opens in the receiver's own language.
+  const url = window.location.origin;
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) return void (await navigator.share({ files: [file], text: url }));
+    if (navigator.share) return void (await navigator.share({ title, url }));
+    // A computer without a share menu: keep the picture and copy the link.
+    if (file) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    await navigator.clipboard.writeText(url);
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") return;
+  }
+  return url;
+}
+
 export default function StoryShare({ label, copied, ...story }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState("");
@@ -147,24 +169,8 @@ export default function StoryShare({ label, copied, ...story }: Props) {
   }, [title, author, rating, done, cover, colour, panda, count]);
 
   async function share() {
-    // The app's front page; it opens in the receiver's own language.
-    const url = window.location.origin;
-    try {
-      if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: url });
-      if (navigator.share) return await navigator.share({ title, url });
-      // A computer without a share menu: keep the picture and copy the link.
-      if (file) {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(file);
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      }
-      await navigator.clipboard.writeText(url);
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
-    }
-    setLink(url);
+    const url = await sendPicture(file, title);
+    if (url) setLink(url);
   }
 
   return (
