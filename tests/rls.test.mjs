@@ -183,5 +183,5 @@ assert.equal(await count("friendships"), 0);
 assert.equal(await count("recommendations"), 0);
 await as(A, "select delete_my_account()");
 await as(C, "select delete_my_account()");
-for (const t of ["books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "push_subscriptions"]) assert.equal(await count(t), 0, t);
+for (const t of ["profiles", "friendships", "recommendations", "books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "push_subscriptions"]) assert.equal(await count(t), 0, t);
 console.log("RLS and GDPR cascade checks passed");
