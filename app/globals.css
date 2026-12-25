@@ -294,3 +294,8 @@ main > .cover { width: 8rem; }
 .ask .row { flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .5rem; }
 .ask .row .button { margin: 0; }
 .kind.held { margin-left: .4rem; background: var(--surface); color: inherit; border: 1px solid currentColor; }
+body { position: relative; }
+.share-app { position: absolute; z-index: 5; top: .9rem; right: max(.9rem, calc(50% - 19rem + 1.25rem)); display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--bamboo); cursor: pointer; }
+.share-app svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.share-app span { position: absolute; right: 0; top: 2.9rem; white-space: nowrap; padding: .3rem .6rem; border-radius: .5rem; background: var(--surface); color: var(--ink); font-size: .8125rem; }
+main > header:first-child { padding-right: 3.25rem; }
