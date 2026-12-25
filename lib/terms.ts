@@ -1,11 +1,11 @@
 import type { Locale } from "@/lib/i18n";
 
 /** The date of the current rules. A new date asks every reader to accept them again. */
-export const rulesVersion = "2026-12-25";
+export const rulesVersion = "2026-12-25.2";
 
 type Terms = { title: string; accept: string; items: string[] };
 
-// Order: what it is, age, swap, what may be offered, selling, safety, not allowed, complaints, moderation, leaving, law, changes, contact.
+// Order: what it is, age, swap, what may be offered, selling, safety, not allowed, complaints, moderation, leaving, technical needs, law, changes, contact.
 export const terms: Record<Locale, Terms> = {
   uk: { title: "Правила", accept: "Приймаю правила та політику приватності", items: [
     "BamBookClub — безкоштовний читацький щоденник, клуби та дошка обміну книгами. Веде Oleksandr Kamyshanskyi.",
@@ -18,6 +18,7 @@ export const terms: Record<Locale, Terms> = {
     "Скарги: кнопка «Поскаржитися» або лист. Відповідаємо протягом 14 днів.",
     "Оголошення чи акаунт, що порушують правила, можемо прибрати. Пояснимо причину; рішення можна оскаржити листом.",
     "Акаунт можна видалити будь-коли.",
+    "Для користування потрібні сучасний браузер, інтернет і акаунт Google. Договір починається, коли ви приймаєте правила, і закінчується, коли ви видаляєте акаунт.",
     "Дотримуйтесь законів своєї країни. До цих правил застосовується право Польщі; це не позбавляє вас захисту, який дає закон країни вашого проживання.",
     "Про зміни правил попередимо й попросимо прийняти їх знову.",
     "Зв'язок:",
@@ -33,6 +34,7 @@ export const terms: Record<Locale, Terms> = {
     "Zgłoszenia i reklamacje: przycisk „Zgłoś” albo e-mail. Odpowiadamy w ciągu 14 dni.",
     "Ogłoszenie lub konto łamiące regulamin możemy usunąć. Podamy powód; od decyzji można odwołać się e-mailem.",
     "Konto można usunąć w każdej chwili.",
+    "Do korzystania potrzebne są aktualna przeglądarka, internet i konto Google. Umowa zaczyna się po zaakceptowaniu regulaminu i kończy z usunięciem konta.",
     "Przestrzegaj prawa swojego kraju. Do regulaminu stosuje się prawo polskie; nie odbiera to ochrony, którą daje prawo kraju twojego zamieszkania.",
     "O zmianach regulaminu uprzedzimy i poprosimy o ponowną akceptację.",
     "Kontakt:",
@@ -48,6 +50,7 @@ export const terms: Record<Locale, Terms> = {
     "Complaints: the “Report” button or email. We answer within 14 days.",
     "We may remove an offer or account that breaks the rules. We will say why, and you can appeal by email.",
     "You can delete your account at any time.",
+    "You need an up-to-date browser, an internet connection and a Google account. The agreement starts when you accept these rules and ends when you delete your account.",
     "Follow the laws of your country. Polish law applies to these rules; this does not take away protection given by the law of the country where you live.",
     "We will tell you about changes to the rules and ask you to accept them again.",
     "Contact:",
@@ -63,6 +66,7 @@ export const terms: Record<Locale, Terms> = {
     "Жалобы: кнопка «Пожаловаться» или письмо. Отвечаем в течение 14 дней.",
     "Объявление или аккаунт, нарушающие правила, можем убрать. Объясним причину; решение можно оспорить письмом.",
     "Аккаунт можно удалить в любой момент.",
+    "Для пользования нужны современный браузер, интернет и аккаунт Google. Договор начинается, когда вы принимаете правила, и заканчивается, когда вы удаляете аккаунт.",
     "Соблюдайте законы своей страны. К этим правилам применяется право Польши; это не лишает вас защиты, которую даёт закон страны вашего проживания.",
     "Об изменениях правил предупредим и попросим принять их снова.",
     "Связь:",
@@ -78,6 +82,7 @@ export const terms: Record<Locale, Terms> = {
     "Beschwerden: Schaltfläche „Melden“ oder E-Mail. Wir antworten innerhalb von 14 Tagen.",
     "Angebote oder Konten, die gegen die Regeln verstoßen, können wir entfernen. Wir nennen den Grund; du kannst per E-Mail widersprechen.",
     "Du kannst dein Konto jederzeit löschen.",
+    "Nötig sind ein aktueller Browser, Internet und ein Google-Konto. Der Vertrag beginnt, wenn du die Regeln akzeptierst, und endet, wenn du dein Konto löschst.",
     "Halte die Gesetze deines Landes ein. Für diese Regeln gilt polnisches Recht; der Schutz durch das Recht deines Wohnsitzlandes bleibt erhalten.",
     "Über Änderungen der Regeln informieren wir und bitten erneut um Zustimmung.",
     "Kontakt:",
@@ -93,6 +98,7 @@ export const terms: Record<Locale, Terms> = {
     "Réclamations : bouton « Signaler » ou e-mail. Nous répondons sous 14 jours.",
     "Nous pouvons retirer une annonce ou un compte qui enfreint les règles. Nous expliquons pourquoi ; vous pouvez contester par e-mail.",
     "Vous pouvez supprimer votre compte à tout moment.",
+    "Il faut un navigateur à jour, une connexion internet et un compte Google. Le contrat commence quand vous acceptez les règles et prend fin à la suppression du compte.",
     "Respectez les lois de votre pays. Le droit polonais s'applique à ces règles ; cela ne vous prive pas de la protection de la loi de votre pays de résidence.",
     "Nous vous préviendrons des changements et demanderons à nouveau votre accord.",
     "Contact :",
