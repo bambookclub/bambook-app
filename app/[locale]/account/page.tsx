@@ -13,7 +13,7 @@ export default async function Account({ params, searchParams }: Props) {
   const t = account[locale];
   const d = diary[locale];
   const [books, notes] = await Promise.all([
-    supabase.from("books").select("title, author, status, rating").order("rating", { ascending: false, nullsFirst: false }).limit(1000),
+    supabase.from("books").select("title, author, status, rating").neq("status", "owned").order("rating", { ascending: false, nullsFirst: false }).limit(1000),
     supabase.from("notes").select("id", { count: "exact", head: true }),
   ]);
   const list = books.data ?? [];

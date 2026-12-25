@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { coverUrl, mend } from "@/lib/books";
 import { field, isId } from "@/lib/forms";
+import { lookUp } from "@/lib/lookup";
+import { sameBook } from "@/lib/same";
 import { notify } from "@/lib/push";
 import { requireUser } from "@/lib/session";
 import { countries } from "@/lib/profile";
@@ -12,16 +14,24 @@ import { conditions, kinds, langs, type Kind } from "@/lib/swap";
 // Row Level Security keeps every write to the signed-in person's own rows.
 export async function saveOffer(form: FormData) {
   const { supabase, user, locale } = await requireUser(field(form, "locale", 2));
-  const id = field(form, "book", 36);
+  let id = field(form, "book", 36);
   const kind = field(form, "kind", 4) as Kind;
   const back = `/${locale}/swap`;
   const lang = field(form, "lang", 5);
   const country = field(form, "country", 2);
-  if (!isId(id) || !kinds.includes(kind) || !(langs as readonly string[]).includes(lang) || !countries.includes(country)) redirect(`${back}?error=1`);
-  const { data: book } = await supabase.from("books").select("id, title, author, cover").eq("id", id).maybeSingle();
-  if (!book) redirect(`${back}?error=1`);
+  const title = field(form, "title", 300);
+  if (!(isId(id) || (id === "new" && title)) || !kinds.includes(kind) || !(langs as readonly string[]).includes(lang) || !countries.includes(country)) redirect(`${back}?error=1`);
   const { data: me } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
   if (!me) redirect(`${back}?error=1`);
+  if (id === "new") {
+    const author = field(form, "author", 300) || null;
+    const { data: mine } = await supabase.from("books").select("id, title, author");
+    const known = mine?.find((m) => sameBook(m, { title, author }));
+    const added = known ? null : await supabase.from("books").insert({ title, author, status: "owned", cover: await lookUp(title, author) }).select("id").single();
+    id = known?.id ?? added?.data?.id ?? "";
+  }
+  const { data: book } = await supabase.from("books").select("id, title, author, cover").eq("id", id).maybeSingle();
+  if (!book) redirect(`${back}?error=1`);
   const { data: before } = await supabase.from("offers").select("book_id").eq("book_id", book.id).maybeSingle();
   const { error } = await supabase.from("offers").upsert({
     name: me.display_name,
@@ -67,6 +77,8 @@ export async function removeOffer(form: FormData) {
   const id = field(form, "book", 36);
   const { error } = isId(id) ? await supabase.from("offers").delete().eq("book_id", id) : { error: true };
   if (error) redirect(`/${locale}/swap?error=1`);
+  // A book that was here only to be offered leaves with its offer.
+  await supabase.from("books").delete().eq("id", id).eq("status", "owned");
   revalidatePath(`/${locale}/swap`);
   redirect(`/${locale}/swap?tab=mine`);
 }

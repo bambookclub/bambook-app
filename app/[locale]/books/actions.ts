@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ratings, statuses, type Status } from "@/lib/diary";
-import { coverUrl, legalUrl, pickCover, searchBooks } from "@/lib/books";
+import { coverUrl, legalUrl } from "@/lib/books";
+import { lookUp } from "@/lib/lookup";
 import { sameBook } from "@/lib/same";
 import { requireUser } from "@/lib/session";
 
@@ -30,7 +31,15 @@ export async function addBook(form: FormData) {
   // A finished book always comes with a rating.
   if (status === "finished" && !ratings.includes(rating)) redirect(`/${locale}/books?error=1`);
   // The same book twice only splits its rating and notes: leave out what is already there.
-  const { data: mine } = await supabase.from("books").select("id, title, author");
+  const { data: mine } = await supabase.from("books").select("id, title, author, status");
+  // A book that was only offered in "Swap" moves into the diary instead of being listed twice.
+  for (const m of mine?.filter((m) => m.status === "owned" && chosen.some((b) => sameBook(m, b))) ?? []) {
+    const day = new Date().toISOString().slice(0, 10);
+    const { error } = await supabase.from("books").update({ status, rating: status === "finished" ? rating : null, started_on: status === "reading" ? day : null, finished_on: status === "finished" ? day : null }).eq("id", m.id);
+    if (error) redirect(`/${locale}/books?error=1`);
+    m.status = status;
+    if (chosen.length === 1) redirect(status === "finished" ? `/${locale}/books/${m.id}/card` : `/${locale}/books?tab=${status}`);
+  }
   const fresh = chosen.filter((b, i) => !mine?.some((m) => sameBook(m, b)) && chosen.findIndex((c) => sameBook(c, b)) === i);
   if (!fresh.length) redirect(`/${locale}/books/${mine!.find((m) => sameBook(m, chosen[0]))!.id}`);
   const today = new Date().toISOString().slice(0, 10);
@@ -69,12 +78,6 @@ export async function finishBook(form: FormData) {
 }
 
 /** A cover for a book saved without one, or null when the catalogues have none. */
-async function lookUp(title: string, author: string | null) {
-  const first = pickCover(title, (await searchBooks(`${title} ${author ?? ""}`.trim())).results);
-  // Catalogues may spell the author in another alphabet. A long title alone is still safe to ask by.
-  if (first || !author || title.trim().split(/\s+/).length < 3) return first;
-  return pickCover(title, (await searchBooks(title)).results);
-}
 
 /** Called by the shelf itself for books that still have no cover. */
 export async function findCovers(locale: string, ids: string[]) {

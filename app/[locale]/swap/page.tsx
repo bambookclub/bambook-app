@@ -119,7 +119,7 @@ export default async function Swap({ params, searchParams }: Props) {
             </ul>
             <details className="edit" open={Boolean(chosen) || mine.length === 0}>
               <summary>{w.offer}</summary>
-              <OfferForm key={chosen ?? ""} action={saveOffer} locale={locale} books={books ?? []} chosen={chosen} contact={mine.map((o) => contact.get(o.book_id)).find(Boolean) ?? ""} place={{ list, country: me?.country ?? "", city: me?.city ?? "" }} languages={languages} w={w} />
+              <OfferForm key={chosen ?? ""} action={saveOffer} locale={locale} books={books ?? []} chosen={chosen} contact={mine.map((o) => contact.get(o.book_id)).find(Boolean) ?? ""} place={{ list, country: me?.country ?? "", city: me?.city ?? "" }} languages={languages} other={{ pick: extra[locale].otherBook, title: diary[locale].bookTitle, author: diary[locale].author }} w={w} />
             </details>
           </div>,
         ]}

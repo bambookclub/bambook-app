@@ -9,19 +9,28 @@ type Words = { book: string; price: string; contact: string; contactHint: string
 type Place = { list: { code: string; label: string; english: string }[]; country: string; city: string };
 
 /** Book, what to do with it, and how friends can reach the owner. The price shows only when selling. */
-export default function OfferForm({ action, locale, books, chosen, contact, place, languages, w }: { action: (form: FormData) => void; locale: string; books: { id: string; title: string }[]; chosen?: string; contact: string; place: Place; languages: { code: string; label: string }[]; w: Words }) {
+export default function OfferForm({ action, locale, books, chosen, contact, place, languages, other, w }: { action: (form: FormData) => void; locale: string; books: { id: string; title: string }[]; chosen?: string; contact: string; place: Place; languages: { code: string; label: string }[]; other: { pick: string; title: string; author: string }; w: Words }) {
   const [kind, setKind] = useState<Kind>("give");
   const [everyone, setEveryone] = useState(true);
   const [photo, setPhoto] = useState("");
+  // "new": a book that is not in the diary, typed by hand. Without any books there is nothing else to choose.
+  const [book, setBook] = useState(chosen ?? (books.length ? "" : "new"));
   return (
     <form action={action} className="stack">
       <input type="hidden" name="locale" value={locale} />
       <label>{w.book}
-        <select name="book" required defaultValue={chosen ?? ""}>
+        <select name="book" required value={book} onChange={(e) => setBook(e.target.value)}>
           <option value="" disabled>—</option>
+          <option value="new">{other.pick}</option>
           {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
         </select>
       </label>
+      {book === "new" && (
+        <>
+          <label>{other.title}<input name="title" maxLength={300} required /></label>
+          <label>{other.author}<input name="author" maxLength={300} /></label>
+        </>
+      )}
       <label>{w.lang}
         <select name="lang" required defaultValue="">
           <option value="" disabled>—</option>

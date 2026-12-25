@@ -26,7 +26,7 @@ export default async function Books({ params, searchParams }: Props) {
   const t = diary[locale];
   const w = shelf[locale];
   const [{ data, error }, who, photos] = await Promise.all([
-    supabase.from("books").select("*").order("created_at", { ascending: false }),
+    supabase.from("books").select("*").neq("status", "owned").order("created_at", { ascending: false }),
     names(supabase, [user.id]),
     avatars(supabase, [user.id]),
   ]);
