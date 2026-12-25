@@ -403,15 +403,19 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
 .back { display: inline-block; padding: .25rem 0; }
 .pull { position: fixed; z-index: 20; top: -2.5rem; left: 50%; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--bamboo); font-size: 1.4rem; pointer-events: none; }
 
-/* On a computer the home page fits one screen: the shelf and greeting on the left, the sections on the right. */
+/* On a computer the home page fills one screen: the shelf and greeting on the left, the sections on the right.
+   Sizes follow the window height, so a tall window is not left half empty and a low one needs no scrolling. */
 @media (min-width: 60rem) {
-  main.home { max-width: 66rem; padding-bottom: 1rem; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 3.5rem; align-items: start; }
+  main.home { max-width: min(96rem, 94vw); min-height: 100dvh; padding-bottom: 1rem; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 4vw; }
   main.home > header, main.home > footer { grid-column: 1 / -1; }
-  .home .shelf { width: 100%; margin: 1rem 0 0; border-radius: 1rem; }
-  .home h1 { font-size: 2rem; margin: .75rem 0 .5rem; }
-  .home .account { margin: .5rem 0; gap: .4rem; }
-  .home .button { padding-block: .55rem; }
-  .home-menu { align-self: center; }
-  body:has(main.home) .share-app { right: max(.9rem, calc(50% - 33rem + 1.25rem)); }
-  .home-menu .apps { margin: 1rem 0 1.5rem; gap: 1.75rem .5rem; }
+  .home-intro, .home-menu { align-self: center; }
+  .home .shelf { width: min(100%, 90vh); margin: 0 auto; border-radius: 1rem; }
+  .home h1 { font-size: clamp(1.9rem, 5.2vh, 3.4rem); margin: 2.5vh 0 1vh; }
+  .home .account { margin: 0; gap: 1vh; font-size: clamp(1rem, 2.4vh, 1.4rem); }
+  .home .button { padding-block: clamp(.5rem, 1.4vh, .9rem); }
+  .home-menu .apps { margin: 0 0 2vh; gap: 6vh 1rem; }
+  .home-menu .apps a, .home-menu .apps button, .home-menu .apps .off { font-size: clamp(.875rem, 2.3vh, 1.35rem); gap: 1.4vh; }
+  .home-menu .icon { width: clamp(4.5rem, min(16vh, 9.5vw), 10rem); height: clamp(4.5rem, min(16vh, 9.5vw), 10rem); border-radius: 24%; }
+  .home-menu .icon svg { width: 50%; height: 50%; }
+  body:has(main.home) .share-app { right: max(.9rem, calc(50% - min(48rem, 47vw) + 1.25rem)); }
 }
