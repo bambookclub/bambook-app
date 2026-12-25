@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!isLocale(locale)) return {};
   const t = dictionaries[locale];
   return {
-    metadataBase: new URL("https://bambookclub.bambookclub-app.workers.dev"),
+    metadataBase: new URL("https://bambookclub.com"),
     title: t.title,
     description: t.description,
     alternates: { canonical: `/${locale}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) },

@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 
+const home = "https://bambookclub.com";
+// Addresses the app used before its own domain. Old links and QR codes lead home.
+const oldHosts = ["www.bambookclub.com", "bambookclub.bambookclub-app.workers.dev"];
+
 const config: NextConfig = {
-  // The app lives on Cloudflare. Old links and QR codes on Vercel lead there.
   async redirects() {
-    return process.env.VERCEL ? [{ source: "/:path*", destination: "https://bambookclub.bambookclub-app.workers.dev/:path*", permanent: false }] : [];
+    const to = `${home}/:path*`;
+    // The copy still deployed on Vercel sends everyone home.
+    if (process.env.VERCEL) return [{ source: "/:path*", destination: to, permanent: false }];
+    return oldHosts.map((host) => ({ source: "/:path*", has: [{ type: "host" as const, value: host }], destination: to, permanent: false }));
   },
   async headers() {
     return [{ source: "/(.*)", headers: [
