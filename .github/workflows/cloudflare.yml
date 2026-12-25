@@ -2,7 +2,7 @@
 name: Cloudflare
 on:
   push:
-    branches: [cloudflare]
+    branches: [main]
 permissions:
   contents: read
 jobs:
