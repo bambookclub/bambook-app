@@ -8,6 +8,7 @@ import Reader from "@/components/Reader";
 import ShelfSearch from "@/components/ShelfSearch";
 import { extra } from "@/lib/extra";
 import { diary } from "@/lib/diary";
+import { noteCounts } from "@/lib/notes";
 import { avatars, names } from "@/lib/people";
 import { withPhotos } from "@/lib/photos";
 import { reading, readingYear } from "@/lib/reading";
@@ -31,6 +32,7 @@ export default async function Books({ params, searchParams }: Props) {
     avatars(supabase, [user.id]),
   ]);
   const news = await swapNews(supabase, user.id, about(user.user_metadata)?.country);
+  const notes = await noteCounts(supabase);
   const books: Book[] = await withPhotos(supabase, locale, (data ?? []) as Book[]);
   const { error: problem, tab, added } = await searchParams;
   const failed = Boolean(error) || Boolean(problem);
@@ -57,7 +59,7 @@ export default async function Books({ params, searchParams }: Props) {
 
       {current.map((b) => (
         <section key={b.id} className="current">
-          <Link href={`/${locale}/books/${b.id}`}><Cover title={b.title} author={b.author} src={b.cover} /></Link>
+          <Link href={`/${locale}/books/${b.id}`}><Cover title={b.title} author={b.author} src={b.cover} notes={notes.get(b.id)} /></Link>
           <div>
             <small>{w.now}</small>
             <h2>{b.title}</h2>
@@ -75,7 +77,7 @@ export default async function Books({ params, searchParams }: Props) {
         <p><Link className="button" href={`/${locale}/books/add`}>{w.addBook}</Link></p>
       )}
 
-      <ShelfSearch books={books.map(({ id, title, author, cover }) => ({ id, title, author, cover }))} locale={locale} label={extra[locale].find} nothing={extra[locale].nothing}>
+      <ShelfSearch books={books.map(({ id, title, author, cover }) => ({ id, title, author, cover, notes: notes.get(id) }))} locale={locale} label={extra[locale].find} nothing={extra[locale].nothing}>
       {/* One group at a time, so a long "finished" shelf never pushes "want to read" off the screen. */}
       {rows.length > 0 && (
         <BookTabs
@@ -87,7 +89,7 @@ export default async function Books({ params, searchParams }: Props) {
               {list.map((b) => (
                 <li key={b.id}>
                   <Link href={`/${locale}/books/${b.id}`} aria-label={b.title}>
-                    <Cover title={b.title} author={b.author} src={b.cover} />
+                    <Cover title={b.title} author={b.author} src={b.cover} notes={notes.get(b.id)} />
                   </Link>
                 </li>
               ))}

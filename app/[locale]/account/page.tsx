@@ -34,7 +34,7 @@ export default async function Account({ params, searchParams }: Props) {
         <div><dt>{t.total}</dt><dd>{list.length}</dd></div>
         {statuses.map((s) => <div key={s}><dt>{d.statuses[s]}</dt><dd>{list.filter((b) => b.status === s).length}</dd></div>)}
         <div><dt>{t.average}</dt><dd>{average}</dd></div>
-        <div><dt>{t.entries}</dt><dd>{notes.count ?? 0}</dd></div>
+        <div><dt>{t.entries}</dt><dd>{notes.count ? <Link href={`/${locale}/books/notes`}>{notes.count} →</Link> : 0}</dd></div>
       </dl>
 
       {list.length > 0 && (

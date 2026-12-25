@@ -18,6 +18,7 @@ import { mySharing, together } from "@/lib/together";
 import { setSharing } from "../together/actions";
 import { rulesVersion, terms } from "@/lib/terms";
 import { reading, readingYear } from "@/lib/reading";
+import { notesTitle } from "@/lib/notes";
 import { langs, swap } from "@/lib/swap";
 import { savePhoto, saveProfile } from "./actions";
 
@@ -57,7 +58,8 @@ export default async function Profile({ params, searchParams }: Props) {
     const ranking = ((counts ?? []) as { user_id: string; this_year: number }[])
       .map((r) => ({ id: r.user_id, name: who.get(r.user_id) ?? social[locale].reader, photo: photos.get(r.user_id), books: r.this_year, me: r.user_id === user.id, href: r.user_id === user.id ? undefined : `/${locale}/friends/${r.user_id}` }))
       .sort((a, b) => b.books - a.books);
-    year = { ...readingYear((books.data ?? []).map((b) => b.finished_on)), ranking, failed: Boolean(books.error), join: Boolean(sharing && !sharing.counts) };
+    const noted = (await supabase.from("notes").select("id", { count: "exact", head: true })).count ?? 0;
+    year = { noted, ...readingYear((books.data ?? []).map((b) => b.finished_on)), ranking, failed: Boolean(books.error), join: Boolean(sharing && !sharing.counts) };
   }
 
   // The camera badge sits on the avatar; hidden until the database has the photo column.
@@ -87,6 +89,7 @@ export default async function Profile({ params, searchParams }: Props) {
           <button className="button quiet" name="on" value="yes">{together[locale].joinCounts}</button>
         </form>
       )}
+      {year && year.noted > 0 && <p><Link className="button quiet wide" href={`/${locale}/books/notes`}>{notesTitle[locale]} · {year.noted}</Link></p>}
       <details className="edit" open={!done || Boolean(error)}>
         <summary className="button quiet wide">{t.edit}</summary>
       <form action={saveProfile} className="stack">
