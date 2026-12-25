@@ -38,4 +38,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/(r|friend|friends|join)/:path*", "/r", "/(uk|pl|en|ru|de|fr)/:path*"] };
+export const config = { matcher: ["/", "/(r|friend|friends|join|books)/:path*", "/books", "/r", "/(uk|pl|en|ru|de|fr)/:path*"] };

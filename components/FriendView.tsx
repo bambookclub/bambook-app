@@ -16,7 +16,7 @@ export default function FriendView({ locale, name, photo, books, count }: { loca
       <div className="who">
         <Reader big name={name} photo={photo} level={level} label={t.levels[level]} />
         <div>
-          <strong>{name}</strong>
+          <h1>{name}</h1>
           {level >= 0 && <span>{t.levels[level]}</span>}
           {total !== undefined && <span>{t.books.replace("{n}", String(total))}</span>}
         </div>

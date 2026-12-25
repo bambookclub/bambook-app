@@ -3,7 +3,7 @@ export default function Reader({ name, photo, level, label, big }: { name: strin
   return (
     <span className={big ? "reader big" : "reader"}>
       <span className="face">{photo ? <img src={photo} alt="" /> : name.slice(0, 1).toUpperCase()}</span>
-      {level >= 0 && <img className="panda" src={`/art/p${level}.png`} alt={label ?? ""} />}
+      {level >= 0 && <img className="panda" width={185} height={220} src={`/art/p${level}.png`} alt={label ?? ""} />}
     </span>
   );
 }

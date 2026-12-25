@@ -117,7 +117,7 @@ export async function searchBooks(q: string) {
 
 /** A stable spine colour per title, so a book looks the same every visit. */
 export function spine(title: string) {
-  const colors = ["#2f6b4f", "#8bb04a", "#e2bc3a", "#3f7d5a", "#a9c46c", "#1f4a37"];
+  const colors = ["#2f6b4f", "#55742a", "#8a6a12", "#3f7d5a", "#657a2c", "#1f4a37"];
   return colors[[...title].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % colors.length];
 }
 

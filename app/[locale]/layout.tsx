@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: t.title,
     description: t.description,
     alternates: { canonical: `/${locale}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) },
-    icons: { apple: "/icon-192.png" },
+    icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
   };
 }
 
@@ -34,7 +34,7 @@ export default async function Layout({ children, params }: Params & { children: 
   if (!isLocale(locale)) notFound();
   return (
     <html lang={locale}>
-      <body><HomeLink locale={locale} /><ShareApp label={social[locale].shareApp} copied={social[locale].copied} />{children}<Offline /><Trail /><Pull /></body>
+      <body><div role="region" aria-label="BamBookClub"><HomeLink locale={locale} /><ShareApp label={social[locale].shareApp} copied={social[locale].copied} /></div>{children}<Offline /><Trail /><Pull /></body>
     </html>
   );
 }
