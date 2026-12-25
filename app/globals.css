@@ -277,3 +277,19 @@ main > .cover { width: 8rem; }
 .tabs .badge { position: absolute; top: -.2rem; right: .9rem; min-width: 1.15rem; padding: 0 .25rem; border-radius: 999px; background: #e2bc3a; color: #12241a; font-size: .7rem; line-height: 1.15rem; text-align: center; }
 .offer .ask { margin-top: .5rem; border-top: 1px solid var(--line); padding-top: .4rem; }
 .langs { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.preview { display: block; width: 6rem; border-radius: .5rem; margin: .3rem 0; }
+.filters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.filters label { grid-column: span 2; }
+.filters label:nth-of-type(n+4) { grid-column: span 3; }
+.chat header { display: flex; gap: .9rem; align-items: center; }
+.chat header .cover { width: 4rem; flex: none; }
+.chat header h1 { margin: 0; font-size: 1.3rem; }
+.chat header p { margin: .1rem 0; }
+.talk { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.talk li { align-self: flex-start; max-width: 85%; padding: .55rem .85rem; border-radius: 1rem 1rem 1rem .25rem; background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; }
+.talk li.mine { align-self: flex-end; border-radius: 1rem 1rem .25rem 1rem; background: var(--bamboo); color: var(--on-bamboo); }
+.say { display: flex; gap: .5rem; }
+.say input[name="body"] { flex: 1; min-width: 0; }
+.chat header { justify-content: flex-start; }
+.ask .row { flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .5rem; }
+.ask .row .button { margin: 0; }

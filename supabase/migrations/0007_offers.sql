@@ -14,6 +14,8 @@ create table public.offers (
   country text not null check (country ~ '^[A-Z]{2}$'),
   city text check (char_length(city) between 1 and 60),
   everyone boolean not null default false,
+  condition text not null default 'good' check (condition in ('new','like_new','good','worn')),
+  note text check (char_length(note) between 1 and 200),
   created_at timestamptz not null default now(),
   foreign key (book_id, user_id) references public.books (id, user_id) on delete cascade
 );
@@ -67,6 +69,42 @@ create policy read_contact_when_accepted on public.offer_contacts for select to 
 revoke all on public.offer_contacts from anon, authenticated;
 grant select, insert, update, delete on public.offer_contacts to authenticated;
 
+-- The owner's photo of the very copy, seen by whoever sees the offer.
+create table public.offer_photos (
+  book_id uuid primary key references public.offers (book_id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  data text not null check (data ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$' and char_length(data) <= 90000)
+);
+alter table public.offer_photos enable row level security;
+create policy see_offer_photo on public.offer_photos for select to authenticated
+  using (exists (select 1 from public.offers o where o.book_id = offer_photos.book_id));
+create policy own_offer_photo on public.offer_photos for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid()
+    and exists (select 1 from public.offers o where o.book_id = offer_photos.book_id and o.user_id = auth.uid()));
+revoke all on public.offer_photos from anon, authenticated;
+grant select, insert, update, delete on public.offer_photos to authenticated;
+
+-- Talk about one request: only the asker and the owner. It goes away with the request.
+create table public.offer_messages (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null,
+  from_id uuid not null,
+  author_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 1000),
+  created_at timestamptz not null default now(),
+  foreign key (book_id, from_id) references public.offer_requests (book_id, from_id) on delete cascade
+);
+alter table public.offer_messages enable row level security;
+-- The requests subquery runs under the reader's own rules, which admit only the two people.
+create policy read_messages on public.offer_messages for select to authenticated using (
+  exists (select 1 from public.offer_requests r where r.book_id = offer_messages.book_id and r.from_id = offer_messages.from_id));
+create policy send_message on public.offer_messages for insert to authenticated with check (
+  author_id = auth.uid()
+  and exists (select 1 from public.offer_requests r where r.book_id = offer_messages.book_id and r.from_id = offer_messages.from_id));
+revoke all on public.offer_messages from anon, authenticated;
+grant select, insert on public.offer_messages to authenticated;
+
 -- The data export includes the offers.
 alter function public.export_my_data() rename to export_data_without_offers;
 revoke execute on function public.export_data_without_offers() from public, anon, authenticated;
@@ -75,7 +113,9 @@ language sql stable security definer set search_path = '' as $$
   select public.export_data_without_offers() || jsonb_build_object(
     'offers', (select coalesce(jsonb_agg(t), '[]') from public.offers t where user_id = auth.uid()),
     'offer_contacts', (select coalesce(jsonb_agg(t), '[]') from public.offer_contacts t where user_id = auth.uid()),
-    'offer_requests', (select coalesce(jsonb_agg(t), '[]') from public.offer_requests t where from_id = auth.uid()));
+    'offer_requests', (select coalesce(jsonb_agg(t), '[]') from public.offer_requests t where from_id = auth.uid()),
+    'offer_photos', (select coalesce(jsonb_agg(t), '[]') from public.offer_photos t where user_id = auth.uid()),
+    'offer_messages', (select coalesce(jsonb_agg(t), '[]') from public.offer_messages t where author_id = auth.uid()));
 $$;
 revoke execute on function public.export_my_data() from public, anon;
 grant execute on function public.export_my_data() to authenticated;

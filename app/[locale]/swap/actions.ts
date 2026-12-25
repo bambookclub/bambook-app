@@ -6,7 +6,7 @@ import { coverUrl, mend } from "@/lib/books";
 import { field, isId } from "@/lib/forms";
 import { requireUser } from "@/lib/session";
 import { countries } from "@/lib/profile";
-import { kinds, langs, type Kind } from "@/lib/swap";
+import { conditions, kinds, langs, type Kind } from "@/lib/swap";
 
 // Row Level Security keeps every write to the signed-in person's own rows.
 export async function saveOffer(form: FormData) {
@@ -27,6 +27,8 @@ export async function saveOffer(form: FormData) {
     country,
     city: field(form, "city", 60) || null,
     everyone: form.get("everyone") === "yes",
+    condition: (conditions as readonly string[]).includes(field(form, "condition", 8)) ? field(form, "condition", 8) : "good",
+    note: field(form, "note", 200) || null,
     book_id: book.id,
     kind,
     price: (kind === "sell" && field(form, "price", 20)) || null,
@@ -34,9 +36,15 @@ export async function saveOffer(form: FormData) {
     author: book.author ? mend(book.author) : null,
     cover: book.cover ? coverUrl(book.cover) : null,
   }, { onConflict: "book_id" });
+  if (error) redirect(`${back}?error=1`);
   const contact = field(form, "contact", 100);
-  const kept = error || !contact ? { error: error ?? true } : await supabase.from("offer_contacts").upsert({ book_id: book.id, contact }, { onConflict: "book_id" });
-  if (kept.error) redirect(`${back}?error=1`);
+  const photo = String(form.get("photo") ?? "");
+  const kept = await Promise.all([
+    contact ? supabase.from("offer_contacts").upsert({ book_id: book.id, contact }, { onConflict: "book_id" }) : null,
+    photo.length <= 90000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)
+      ? supabase.from("offer_photos").upsert({ book_id: book.id, data: photo }, { onConflict: "book_id" }) : null,
+  ]);
+  if (kept.some((r) => r?.error)) redirect(`${back}?error=1`);
   revalidatePath(back);
   redirect(`${back}?tab=mine`);
 }
@@ -50,14 +58,29 @@ export async function removeOffer(form: FormData) {
   redirect(`/${locale}/swap?tab=mine`);
 }
 
+/** Opens the talk about a book: the request is made once, then both people write there. */
 export async function askFor(form: FormData) {
   const { supabase, user, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "book", 36);
   const { data: me } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
   if (!isId(id) || !me) redirect(`/${locale}/swap?error=1`);
   const { error } = await supabase.from("offer_requests").insert({ book_id: id, name: me.display_name });
-  if (error) redirect(`/${locale}/swap?error=1`);
-  revalidatePath(`/${locale}/swap`);
+  if (error && error.code !== "23505") redirect(`/${locale}/swap?error=1`); // 23505: already asked
+  redirect(`/${locale}/swap/chat/${id}/${user.id}`);
+}
+
+export async function sendMessage(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "book", 36);
+  const from = field(form, "from", 36);
+  const body = field(form, "body", 1000);
+  if (!isId(id) || !isId(from)) redirect(`/${locale}/swap?error=1`);
+  const back = `/${locale}/swap/chat/${id}/${from}`;
+  if (body) {
+    const { error } = await supabase.from("offer_messages").insert({ book_id: id, from_id: from, body });
+    if (error) redirect(`${back}?error=1`);
+  }
+  revalidatePath(back);
 }
 
 /** The owner's answer: share the contact, or remove the request. */
