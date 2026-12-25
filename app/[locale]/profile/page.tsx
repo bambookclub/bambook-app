@@ -9,7 +9,9 @@ import { about, ages, countries, profileWords } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import CountryPicker from "@/components/CountryPicker";
 import PhotoPicker from "@/components/PhotoPicker";
+import Reader from "@/components/Reader";
 import YearView from "@/components/YearView";
+import type { ReactNode } from "react";
 import { avatars, friendIds, names as people } from "@/lib/people";
 import { social } from "@/lib/social";
 import { mySharing, together } from "@/lib/together";
@@ -17,7 +19,7 @@ import { setSharing } from "../together/actions";
 import { rulesVersion, terms } from "@/lib/terms";
 import { reading, readingYear } from "@/lib/reading";
 import { langs, swap } from "@/lib/swap";
-import { saveLanguages, savePhoto, saveProfile } from "./actions";
+import { savePhoto, saveProfile } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; next?: string }> };
 
@@ -58,6 +60,16 @@ export default async function Profile({ params, searchParams }: Props) {
     year = { ...readingYear((books.data ?? []).map((b) => b.finished_on)), ranking, failed: Boolean(books.error), join: Boolean(sharing && !sharing.counts) };
   }
 
+  // The camera badge sits on the avatar; hidden until the database has the photo column.
+  const avatar = photo?.data?.avatar ?? undefined;
+  const editable = (reader: ReactNode) => !photo || photo.error ? reader : (
+    <form action={savePhoto} className="avatar-edit">
+      <input type="hidden" name="locale" value={locale} />
+      {reader}
+      <PhotoPicker label={reading[locale].choose} removeLabel={reading[locale].remove} error={diary[locale].error} hasPhoto={Boolean(avatar)} />
+    </form>
+  );
+
   return (
     <main>
       <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
@@ -65,7 +77,8 @@ export default async function Profile({ params, searchParams }: Props) {
       <p className="muted">{user.email}</p>
       {error && <p role="alert">{diary[locale].error}</p>}
       {year?.failed && <p role="alert">{diary[locale].error}</p>}
-      {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={year.ranking} />}
+      {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={year.ranking} edit={editable} />}
+      {!year && mine && <div className="who">{editable(<Reader big name={name || "?"} photo={avatar} level={-1} />)}</div>}
       {year?.join && (
         <form action={setSharing}>
           <p className="muted">{together[locale].countsHint}</p>
@@ -76,13 +89,6 @@ export default async function Profile({ params, searchParams }: Props) {
       )}
       <details className="edit" open={!done || Boolean(error)}>
         <summary className="button quiet wide">{t.edit}</summary>
-      {photo && !photo.error && (
-        <form action={savePhoto} className="photo">
-          <input type="hidden" name="locale" value={locale} />
-          <PhotoPicker label={reading[locale].choose} error={diary[locale].error} />
-          {photo.data?.avatar && <button className="button quiet" name="remove" value="yes">{reading[locale].remove}</button>}
-        </form>
-      )}
       <form action={saveProfile} className="stack">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="next" value={next ?? ""} />
@@ -105,20 +111,17 @@ export default async function Profile({ params, searchParams }: Props) {
             <label className="check"><input type="checkbox" name="rules" value="yes" required /> {terms[locale].accept}</label>
           </>
         )}
-        <button className="button">{t.save}</button>
-      </form>
-      {mine && (
-        <form action={saveLanguages} className="stack">
-          <input type="hidden" name="locale" value={locale} />
+        {mine && (
           <fieldset className="langs">
             <legend>{swap[locale].reads}</legend>
+            <input type="hidden" name="langsShown" value="yes" />
             {langs.filter((l) => l !== "other").map((l) => (
               <label key={l} className="check"><input type="checkbox" name="lang" value={l} defaultChecked={reads.includes(l)} /> {tongues.of(l)}</label>
             ))}
           </fieldset>
-          <button className="button quiet">{swap[locale].saveReads}</button>
-        </form>
-      )}
+        )}
+        <button className="button">{t.save}</button>
+      </form>
       </details>
       <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
       <p><Link href={`/${locale}/account`}>{account[locale].title}</Link></p>

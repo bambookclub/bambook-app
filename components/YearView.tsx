@@ -1,21 +1,22 @@
 import Grove from "@/components/Grove";
 import Reader from "@/components/Reader";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
 import { levelFor, nextAt, reading } from "@/lib/reading";
 
 export type Ranked = { id: string; name: string; photo?: string; books: number; me: boolean; href?: string };
 
-type Props = { locale: Locale; name: string; photo?: string; months: number[]; total: number; level: number; ranking: Ranked[] };
+type Props = { locale: Locale; name: string; photo?: string; months: number[]; total: number; level: number; ranking: Ranked[]; edit?: (reader: ReactNode) => ReactNode };
 
-export default function YearView({ locale, name, photo, months, total, level, ranking }: Props) {
+export default function YearView({ locale, name, photo, months, total, level, ranking, edit = (reader) => reader }: Props) {
   const t = reading[locale];
   const next = nextAt.findIndex((n) => total < n);
   const hint = next >= 0 && level < 4 ? t.toNext.replace("{n}", String(nextAt[next] - total)).replace("{level}", t.levels[next]) : "";
   return (
     <>
       <div className="who">
-        <Reader big name={name} photo={photo} level={level} label={t.levels[level]} />
+        {edit(<Reader big name={name} photo={photo} level={level} label={t.levels[level]} />)}
         <div>
           <strong>{level >= 0 ? t.levels[level] : name}</strong>
           <span>{t.books.replace("{n}", String(total))}</span>

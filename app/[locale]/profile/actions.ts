@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/session";
 
 export async function saveProfile(form: FormData) {
   const { supabase, user, locale } = await requireUser(field(form, "locale", 2), true);
-  const next = safeNext(field(form, "next", 100), locale);
+  const asked = field(form, "next", 100);
   const name = field(form, "name", 60);
   const country = field(form, "country", 2);
   const age = field(form, "age", 5);
@@ -18,10 +18,14 @@ export async function saveProfile(form: FormData) {
     redirect(`/${locale}/profile?error=1`);
   }
   const old = about(user.user_metadata);
+  const picked = form.getAll("lang").map(String).filter((l) => (langs as readonly string[]).includes(l));
+  // Only when the list was on the page: at first registration it is not.
+  const reads = form.get("langsShown") === "yes" ? { bb_langs: picked.length ? picked : [locale] } : {};
   const saved = await supabase.from("profiles").upsert({ id: user.id, display_name: name, locale }, { onConflict: "id" });
-  const meta = await supabase.auth.updateUser({ data: { bb_profile: { country, city: field(form, "city", 60), age, rules: rulesVersion, rulesAt: old?.rules === rulesVersion && old.rulesAt ? old.rulesAt : new Date().toISOString() } } });
+  const meta = await supabase.auth.updateUser({ data: { ...reads, bb_profile: { country, city: field(form, "city", 60), age, rules: rulesVersion, rulesAt: old?.rules === rulesVersion && old.rulesAt ? old.rulesAt : new Date().toISOString() } } });
   if (saved.error || meta.error) redirect(`/${locale}/profile?error=1`);
-  redirect(next);
+  // An edit stays on the profile; the first registration goes on to where the person was heading.
+  redirect(!asked && old?.rules === rulesVersion ? `/${locale}/profile` : safeNext(asked, locale));
 }
 
 export async function savePhoto(form: FormData) {
@@ -39,12 +43,4 @@ export async function findCities(locale: string, country: string, q: string) {
   await requireUser(locale, true);
   const typed = String(q).trim().slice(0, 60);
   return countries.includes(country) && typed.length >= 2 ? searchCities(country, typed, locale) : [];
-}
-
-export async function saveLanguages(form: FormData) {
-  const { supabase, locale } = await requireUser(field(form, "locale", 2));
-  const picked = form.getAll("lang").map(String).filter((l) => (langs as readonly string[]).includes(l));
-  const { error } = await supabase.auth.updateUser({ data: { bb_langs: picked.length ? picked : [locale] } });
-  if (error) redirect(`/${locale}/profile?error=1`);
-  redirect(`/${locale}/profile`);
 }
