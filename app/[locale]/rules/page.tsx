@@ -14,7 +14,7 @@ export default async function Rules({ params }: { params: Promise<{ locale: stri
       <h1>{title}</h1>
       <ol>{items.slice(0, -1).map((p) => <li key={p}>{p}</li>)}</ol>
       <p>{items.at(-1)} <a href={`mailto:${contact}`}>{contact}</a></p>
-      <p className="muted"><small>{rulesVersion}</small></p>
+      <p className="muted"><small>{rulesVersion.slice(0, 10)}</small></p>
     </main>
   );
 }
