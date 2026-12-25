@@ -88,23 +88,11 @@ export default async function Books({ params, searchParams }: Props) {
           remember="bb-shelf"
           start={asked >= 0 ? asked : undefined}
           labels={rows.map(({ status, list }) => `${t.statuses[status]} · ${list.length}`)}
-          panels={rows.map(({ status, list }) => status === "finished" ? (
-            <FinishedShelf key={status} locale={locale} words={sortWords[locale]} add={{ href: `/${locale}/books/add`, label: w.addBook }}
+          panels={rows.map(({ status, list }) => (
+            <FinishedShelf key={status} unread={status !== "finished"} locale={locale} words={sortWords[locale]} add={{ href: `/${locale}/books/add`, label: w.addBook }}
               // Genres need the database column and the AI, which only the Cloudflare site has.
               detect={aiReady() && "genre" in list[0] ? detectGenres : undefined}
-              books={list.map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, notes: notes.get(b.id), year: b.finished_on?.slice(0, 4) ?? "", genre: isGenre(b.genre) ? genreName(locale, b.genre) : "", rating: Number(b.rating ?? 0) }))} />
-          ) : (
-            <ul className="bookcase" key={status}>
-              {list.map((b) => (
-                <li key={b.id}>
-                  <Link href={`/${locale}/books/${b.id}`} aria-label={b.title}>
-                    <Cover title={b.title} author={b.author} src={b.cover} notes={notes.get(b.id)} />
-                  </Link>
-                </li>
-              ))}
-              {/* an empty place for the next book */}
-              <li><Link className="next-book" href={`/${locale}/books/add`} aria-label={w.addBook}>+</Link></li>
-            </ul>
+              books={list.map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, notes: notes.get(b.id), year: b.finished_on?.slice(0, 4) ?? "", genre: isGenre(b.genre) ? genreName(locale, b.genre) : "", rating: status === "finished" ? Number(b.rating ?? 0) : 0 }))} />
           ))}
         />
       )}

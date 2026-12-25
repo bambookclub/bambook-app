@@ -14,16 +14,16 @@ const list: Record<Locale, string> = {
 };
 export const genreName = (locale: Locale, genre: Genre) => list[locale].split("|")[genres.indexOf(genre)];
 
-type Words = { sort: string; added: string; year: string; author: string; genre: string; rating: string; title: string; none: string; detect: string; detectHint: string; yearRead: string; genreOne: string };
+type Words = { sort: string; added: string; year: string; author: string; genre: string; rating: string; title: string; none: string; detect: string; detectHint: string; yearRead: string; genreOne: string; covers: string; list: string; table: string; yearCol: string; book: string };
 const w = (v: string): Words => {
-  const [sort, added, year, author, genre, rating, title, none, detect, detectHint, yearRead, genreOne] = v.split("|");
-  return { sort, added, year, author, genre, rating, title, none, detect, detectHint, yearRead, genreOne };
+  const [sort, added, year, author, genre, rating, title, none, detect, detectHint, yearRead, genreOne, covers, list, table, yearCol, book] = v.split("|");
+  return { sort, added, year, author, genre, rating, title, none, detect, detectHint, yearRead, genreOne, covers, list, table, yearCol, book };
 };
 export const sortWords: Record<Locale, Words> = {
-  uk: w("Порядок|Усі книги (нові зверху)|За роками|За авторами|За жанрами|За оцінкою|За назвою|Не вказано|Визначити жанри|ШІ визначить жанр за назвою й автором. Помилку можна виправити на сторінці книги.|Коли прочитано (рік)|Жанр"),
-  pl: w("Kolejność|Wszystkie (najnowsze na górze)|Według lat|Według autorów|Według gatunków|Według oceny|Według tytułu|Nie podano|Ustal gatunki|AI ustali gatunek po tytule i autorze. Błąd poprawisz na stronie książki.|Rok przeczytania|Gatunek"),
-  en: w("Order|All books (newest first)|By year|By author|By genre|By rating|By title|Not set|Find genres|AI guesses the genre from title and author. You can correct it on the book's page.|Year read|Genre"),
-  ru: w("Порядок|Все книги (новые сверху)|По годам|По авторам|По жанрам|По оценке|По названию|Не указано|Определить жанры|ИИ определит жанр по названию и автору. Ошибку можно исправить на странице книги.|Когда прочитано (год)|Жанр"),
-  de: w("Reihenfolge|Alle Bücher (neueste zuerst)|Nach Jahr|Nach Autor|Nach Genre|Nach Bewertung|Nach Titel|Nicht angegeben|Genres bestimmen|Die KI schätzt das Genre nach Titel und Autor. Fehler kannst du auf der Buchseite korrigieren.|Gelesen im Jahr|Genre"),
-  fr: w("Ordre|Tous les livres (récents d'abord)|Par année|Par auteur|Par genre|Par note|Par titre|Non précisé|Trouver les genres|L'IA devine le genre d'après le titre et l'auteur. Corrigez sur la page du livre.|Année de lecture|Genre"),
+  uk: w("Порядок|Усі книги|За роками|За авторами|За жанрами|За оцінкою|За назвою|Не вказано|Визначити жанри|ШІ визначить жанр за назвою й автором. Помилку можна виправити на сторінці книги.|Коли прочитано (рік)|Жанр|Обкладинки|Список|Таблиця|Рік|Книга"),
+  pl: w("Kolejność|Wszystkie|Według lat|Według autorów|Według gatunków|Według oceny|Według tytułu|Nie podano|Ustal gatunki|AI ustali gatunek po tytule i autorze. Błąd poprawisz na stronie książki.|Rok przeczytania|Gatunek|Okładki|Lista|Tabela|Rok|Książka"),
+  en: w("Order|All books|By year|By author|By genre|By rating|By title|Not set|Find genres|AI guesses the genre from title and author. You can correct it on the book's page.|Year read|Genre|Covers|List|Table|Year|Book"),
+  ru: w("Порядок|Все книги|По годам|По авторам|По жанрам|По оценке|По названию|Не указано|Определить жанры|ИИ определит жанр по названию и автору. Ошибку можно исправить на странице книги.|Когда прочитано (год)|Жанр|Обложки|Список|Таблица|Год|Книга"),
+  de: w("Reihenfolge|Alle Bücher|Nach Jahr|Nach Autor|Nach Genre|Nach Bewertung|Nach Titel|Nicht angegeben|Genres bestimmen|Die KI schätzt das Genre nach Titel und Autor. Fehler kannst du auf der Buchseite korrigieren.|Gelesen im Jahr|Genre|Cover|Liste|Tabelle|Jahr|Buch"),
+  fr: w("Ordre|Tous les livres|Par année|Par auteur|Par genre|Par note|Par titre|Non précisé|Trouver les genres|L'IA devine le genre d'après le titre et l'auteur. Corrigez sur la page du livre.|Année de lecture|Genre|Couvertures|Liste|Tableau|Année|Livre"),
 };

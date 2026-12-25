@@ -6,7 +6,14 @@ import { useFormStatus } from "react-dom";
 import Cover from "./Cover";
 
 export type Shelved = { id: string; title: string; author: string | null; cover?: string | null; notes?: number; year: string; genre: string; rating: number };
-type Words = { sort: string; added: string; year: string; author: string; genre: string; rating: string; title: string; none: string; detect: string; detectHint: string };
+type Words = { sort: string; added: string; year: string; author: string; genre: string; rating: string; title: string; none: string; detect: string; detectHint: string; covers: string; list: string; table: string; genreOne: string; yearCol: string; book: string };
+const views = ["covers", "list", "table"] as const;
+type View = (typeof views)[number];
+const icons: Record<View, string> = {
+  covers: "M4 4h6v7H4zM14 4h6v7h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  list: "M4 5h3v4H4zM4 15h3v4H4zM10 6h10M10 16h10",
+  table: "M3 5h18v14H3zM3 10h18M3 14.5h18M13 5v14",
+};
 const orders = ["added", "year", "author", "genre", "rating", "title"] as const;
 
 function Detect({ label }: { label: string }) {
@@ -14,15 +21,26 @@ function Detect({ label }: { label: string }) {
   return <button className="button quiet" disabled={pending}>{pending ? "…" : label}</button>;
 }
 
-type Props = { books: Shelved[]; locale: string; words: Words; add: { href: string; label: string }; detect?: (form: FormData) => Promise<void> };
+type Props = { books: Shelved[]; locale: string; words: Words; add: { href: string; label: string }; detect?: (form: FormData) => Promise<void>; unread?: boolean };
 
-/** The finished shelf in the order the reader chooses; the choice is remembered on this device. */
-export default function FinishedShelf({ books, locale, words, add, detect }: Props) {
+/** A shelf as covers, a list or a table, in the order the reader chooses; both choices are remembered on this device. */
+export default function FinishedShelf({ books, locale, words, add, detect, unread }: Props) {
+  const [view, setView] = useState<View>("covers");
+  useEffect(() => {
+    const read = () => setView(views.find((v) => v === localStorage.getItem("bb-view")) ?? "covers");
+    read();
+    // The other tabs of the shelf follow at once.
+    window.addEventListener("bb-view", read);
+    return () => window.removeEventListener("bb-view", read);
+  }, []);
+  const choose = (v: View) => { localStorage.setItem("bb-view", v); window.dispatchEvent(new Event("bb-view")); };
+  // Books not read yet have neither a year nor a rating.
+  const offered = orders.filter((o) => !unread || (o !== "year" && o !== "rating"));
   const [order, setOrder] = useState<(typeof orders)[number]>("added");
   useEffect(() => {
     const saved = orders.find((o) => o === localStorage.getItem("bb-order"));
-    if (saved) setOrder(saved);
-  }, []);
+    if (saved && !(unread && (saved === "year" || saved === "rating"))) setOrder(saved);
+  }, [unread]);
   const by = (a: string, b: string) => a.localeCompare(b, locale);
   // Surname last in most names: group and sort authors by it.
   const surname = (name: string) => name.split(",")[0].trim().split(/\s+/).pop() ?? "";
@@ -31,6 +49,12 @@ export default function FinishedShelf({ books, locale, words, add, detect }: Pro
   const sorted = [...books].sort((a, b) =>
     order === "year" ? by(b.year, a.year) : order === "author" ? by(surname(a.author ?? "") || "яяя", surname(b.author ?? "") || "яяя") || by(a.author ?? "", b.author ?? "") || by(a.title, b.title)
     : order === "genre" ? by(a.genre || "яяя", b.genre || "яяя") : order === "rating" ? b.rating - a.rating : order === "title" ? by(a.title, b.title) : 0);
+  const change = (next: (typeof orders)[number]) => { setOrder(next); localStorage.setItem("bb-order", next); };
+  const stars = (b: Shelved) => (b.rating ? `★ ${b.rating.toLocaleString(locale)}` : "");
+  const href = (b: Shelved) => `/${locale}/books/${b.id}`;
+  const head = (o: (typeof orders)[number], label: string, className?: string) => (
+    <th className={className} aria-sort={order === o ? "other" : undefined}><button type="button" onClick={() => change(o)}>{label}</button></th>
+  );
   const groups: [string, Shelved[]][] = [];
   for (const book of sorted) {
     const name = order === "added" || order === "title" ? "" : key(book) || words.none;
@@ -40,11 +64,20 @@ export default function FinishedShelf({ books, locale, words, add, detect }: Pro
   }
   return (
     <>
-      <label className="order">{words.sort}
-        <select value={order} onChange={(e) => { const next = e.target.value as typeof order; setOrder(next); localStorage.setItem("bb-order", next); }}>
-          {orders.map((o) => <option key={o} value={o}>{words[o]}</option>)}
-        </select>
-      </label>
+      <div className="shelf-bar">
+        <label className="order">
+          <select aria-label={words.sort} value={order} onChange={(e) => change(e.target.value as typeof order)}>
+            {offered.map((o) => <option key={o} value={o}>{words[o]}</option>)}
+          </select>
+        </label>
+        <div className="views" role="group">
+          {views.map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} aria-label={words[v]} title={words[v]} onClick={() => choose(v)}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={icons[v]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+            </button>
+          ))}
+        </div>
+      </div>
       {order === "genre" && detect && books.some((b) => !b.genre) && (
         <form action={detect} className="detect">
           <input type="hidden" name="locale" value={locale} />
@@ -52,17 +85,62 @@ export default function FinishedShelf({ books, locale, words, add, detect }: Pro
           <p className="muted"><small>{words.detectHint}</small></p>
         </form>
       )}
-      {groups.map(([name, list], i) => (
+      {view === "covers" && groups.map(([name, list], i) => (
         <section key={`${order}-${i}`}>
           {name && <h3 className="group">{name} · {list.length}</h3>}
           <ul className="bookcase">
             {list.map((b) => (
-              <li key={b.id}><Link href={`/${locale}/books/${b.id}`} aria-label={b.title}><Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} /></Link></li>
+              <li key={b.id}><Link href={href(b)} aria-label={b.title}><Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} /></Link></li>
             ))}
             {i === groups.length - 1 && <li><Link className="next-book" href={add.href} aria-label={add.label}>+</Link></li>}
           </ul>
         </section>
       ))}
+      {view === "list" && groups.map(([name, list], i) => (
+        <section key={`${order}-${i}`}>
+          {name && <h3 className="group">{name} · {list.length}</h3>}
+          <ul className="rows">
+            {list.map((b) => (
+              <li key={b.id}>
+                <Link href={href(b)}>
+                  <Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} />
+                  <span>
+                    <b>{b.title}</b>
+                    {b.author && <span className="muted">{b.author}</span>}
+                    <small className="muted">{[stars(b), unread ? "" : b.year, b.genre].filter(Boolean).join(" · ")}</small>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {view === "table" && (
+        <table className="book-table">
+          <thead>
+            <tr>
+              {head("title", words.book)}
+              {head("genre", words.genreOne, "wide")}
+              {!unread && head("year", words.yearCol)}
+              {!unread && head("rating", "★")}
+            </tr>
+          </thead>
+          {groups.map(([name, list], i) => (
+            <tbody key={`${order}-${i}`}>
+              {name && <tr className="group"><th colSpan={4}>{name} · {list.length}</th></tr>}
+              {list.map((b) => (
+                <tr key={b.id}>
+                  <td><Link href={href(b)}>{b.title}</Link>{b.author && <span className="muted">{b.author}</span>}</td>
+                  <td className="wide">{b.genre}</td>
+                  {!unread && <td>{b.year}</td>}
+                  {!unread && <td>{b.rating ? b.rating.toLocaleString(locale) : ""}</td>}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      )}
+      {view !== "covers" && <p><Link className="button quiet" href={add.href}>+ {add.label}</Link></p>}
     </>
   );
 }
