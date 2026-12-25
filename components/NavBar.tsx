@@ -7,14 +7,16 @@ import { top } from "@/lib/diary";
 import { isOwner } from "@/lib/admin";
 import type { Locale } from "@/lib/i18n";
 import { swapNews } from "@/lib/offers";
-import { about, profileWords } from "@/lib/profile";
+import { about } from "@/lib/profile";
 import { shelf } from "@/lib/shelf";
 import { social } from "@/lib/social";
 import { swap } from "@/lib/swap";
 
+const profileTab: Record<Locale, string> = { uk: "Профіль", pl: "Profil", en: "Profile", ru: "Профиль", de: "Profil", fr: "Profil" };
+
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-type Props = { locale: Locale; supabase: SupabaseClient; user: User; here?: "books" | "swap" | "friends"; news?: number };
+type Props = { locale: Locale; supabase: SupabaseClient; user: User; here?: "books" | "swap" | "friends" | "profile"; news?: number };
 
 /** The bottom menu of every signed-in page. Pages that already know what is new in "Swap" pass it in. */
 export default async function NavBar({ locale, supabase, user, here, news: known }: Props) {
@@ -27,12 +29,12 @@ export default async function NavBar({ locale, supabase, user, here, news: known
       <Link href={`/${locale}/swap`} aria-current={here === "swap" ? "page" : undefined}><Icon d="M4 8h14l-4-4M20 16H6l4 4" />{swap[locale].title}{news > 0 && <b className="badge">{news}</b>}</Link>
       <Link href={`/${locale}/books/add`} className="plus" aria-label={w.addBook}><Icon d="M12 5v14M5 12h14" /></Link>
       <Link href={`/${locale}/friends`} aria-current={here === "friends" ? "page" : undefined}><Icon d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 7M18 15c2.5.7 4 2.7 4 6" />{w.nav[2]}</Link>
-      <details>
-        <summary><Icon d="M5 12h.01M12 12h.01M19 12h.01" />{w.nav[3]}</summary>
+      <Link href={`/${locale}/profile`} aria-current={here === "profile" ? "page" : undefined}><Icon d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" />{profileTab[locale]}</Link>
+      <details className="dots">
+        <summary aria-label={w.nav[3]} title={w.nav[3]}><Icon d="M12 5h.01M12 12h.01M12 19h.01" /></summary>
         <div>
           <Link href={`/${locale}/clubs`}>{s.clubs}</Link>
           <Link href={`/${locale}/books/top`}>{top[locale].title}</Link>
-          <Link href={`/${locale}/profile`}>{profileWords[locale].title}</Link>
           <Link href={`/${locale}/account`}>{account[locale].title}</Link>
           <Link href={`/${locale}/feedback`}>{feedbackWords[locale].title}</Link>
           {isOwner(user) && <Link href={`/${locale}/stats`}>Статистика читателей</Link>}

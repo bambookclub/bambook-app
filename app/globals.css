@@ -157,6 +157,9 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .tabs svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabs > .plus { width: 3.5rem; height: 3.5rem; justify-content: center; border-radius: 50%; background: var(--bamboo); color: var(--on-bamboo); }
 .tabs details > div { position: absolute; right: .5rem; bottom: calc(100% + .5rem); display: grid; gap: .9rem; min-width: 14rem; padding: 1.1rem; font-size: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
+.tabs .dots > summary { justify-content: center; width: 2.25rem; height: 3rem; border: 1px solid var(--bamboo); border-radius: .8rem; color: var(--bamboo); cursor: pointer; }
+.tabs .dots[open] > summary { background: var(--bamboo); color: var(--on-bamboo); }
+.tabs .dots > summary svg { stroke-width: 3; }
 .tabs details .button { padding: .5rem 1rem; border: 2px solid var(--bamboo); background: var(--bamboo); color: var(--on-bamboo); }
 
 .close { font-size: 1.4rem; text-decoration: none; }

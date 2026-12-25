@@ -130,7 +130,7 @@ export default async function Profile({ params, searchParams }: Props) {
       </details>
       <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
       <p><Link href={`/${locale}/account`}>{account[locale].title}</Link></p>
-      <NavBar locale={locale} supabase={supabase} user={user} />
+      <NavBar locale={locale} supabase={supabase} user={user} here="profile" />
     </main>
   );
 }
