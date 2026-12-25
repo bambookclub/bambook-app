@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
@@ -47,7 +48,7 @@ export default async function Friends({ params, searchParams }: Props) {
 
   return (
     <main>
-      <p><Link href={`/${locale}/books`}>← {d.myBooks}</Link></p>
+      <p><Back href={`/${locale}/books`} /></p>
       <h1>{t.friends}</h1>
       {(links.error || recs.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
       <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} />

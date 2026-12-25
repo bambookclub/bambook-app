@@ -1,5 +1,5 @@
+import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
-import Link from "next/link";
 import TopList from "@/components/TopList";
 import { mend, spine } from "@/lib/books";
 import { arrows, diary, top } from "@/lib/diary";
@@ -25,7 +25,7 @@ export default async function Top({ params }: { params: Promise<{ locale: string
 
   return (
     <main>
-      <p><Link href={`/${locale}/books`}>← {diary[locale].myBooks}</Link></p>
+      <p><Back href={`/${locale}/books`} /></p>
       <h1>{t.title}</h1>
       {error && <p role="alert">{diary[locale].error}</p>}
       {!error && books.length === 0 && <p>{t.empty}</p>}

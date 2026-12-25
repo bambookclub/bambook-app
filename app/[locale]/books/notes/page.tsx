@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import Link from "next/link";
 import Cover from "@/components/Cover";
 import NavBar from "@/components/NavBar";
@@ -19,7 +20,7 @@ export default async function Notes({ params }: { params: Promise<{ locale: stri
 
   return (
     <main>
-      <p><Link href={`/${locale}/profile`}>← BamBookClub</Link></p>
+      <p><Back href={`/${locale}/profile`} /></p>
       <h1>{notesTitle[locale]}</h1>
       {error && <p role="alert">{diary[locale].error}</p>}
       <ul className="noted">

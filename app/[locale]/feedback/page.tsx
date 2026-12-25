@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
 import Send from "@/components/Send";
 import { feedbackWords } from "@/lib/feedback";
@@ -14,7 +14,7 @@ export default async function Feedback({ params, searchParams }: Props) {
   const { data } = await supabase.from("feedback").select("id, body, created_at").order("created_at", { ascending: false }).limit(20);
   return (
     <main>
-      <p><Link href={`/${locale}/books`}>← BamBookClub</Link></p>
+      <p><Back href={`/${locale}/books`} /></p>
       <h1>{t.title}</h1>
       <p className="muted">{t.hint}</p>
       {sent && <p role="status">{t.thanks}</p>}

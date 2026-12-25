@@ -1,5 +1,5 @@
+import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import ClubNow from "@/components/ClubNow";
 import ShareButton from "@/components/ShareButton";
@@ -42,7 +42,7 @@ export default async function Club({ params, searchParams }: Props) {
 
   return (
     <main>
-      <p><Link href={`/${locale}/clubs`}>← {t.clubs}</Link></p>
+      <p><Back href={`/${locale}/clubs`} /></p>
       <h1>{club.name}</h1>
       {(members.error || posts.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
       <p className="muted">{t.members}: {members.data?.map((m) => who.get(m.user_id) ?? t.reader).join(", ")}</p>

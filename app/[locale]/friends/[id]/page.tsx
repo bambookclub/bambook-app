@@ -1,5 +1,5 @@
+import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import FriendView, { type FriendBook } from "@/components/FriendView";
 import { isId } from "@/lib/forms";
@@ -21,7 +21,7 @@ export default async function Friend({ params }: { params: Promise<{ locale: str
   const count = ((counts.data ?? []) as { user_id: string; this_year: number }[]).find((r) => r.user_id === id)?.this_year;
   return (
     <main>
-      <p><Link href={`/${locale}/friends`}>← {reading[locale].back}</Link></p>
+      <p><Back href={`/${locale}/friends`} /></p>
       <FriendView locale={locale} name={open?.name ?? who.get(id) ?? social[locale].reader} photo={open?.avatar ?? photos.get(id)} books={open?.books ?? null} count={count} />
       <NavBar locale={locale} supabase={supabase} user={user} here="friends" />
     </main>

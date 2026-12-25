@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Back from "@/components/Back";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
 import { isLocale } from "@/lib/i18n";
@@ -10,7 +10,7 @@ export default async function Privacy({ params }: { params: Promise<{ locale: st
   const text = privacy[locale];
   return (
     <main>
-      <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
+      <p><Back href={`/${locale}`} /></p>
       <h1>{account[locale].privacy}</h1>
       {text.slice(0, -1).map((p) => <p key={p}>{p}</p>)}
       <p>{text.at(-1)} <a href={`mailto:${contact}`}>{contact}</a></p>

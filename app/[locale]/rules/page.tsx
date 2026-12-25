@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Back from "@/components/Back";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import { contact } from "@/lib/privacy";
@@ -10,7 +10,7 @@ export default async function Rules({ params }: { params: Promise<{ locale: stri
   const { title, items } = terms[locale];
   return (
     <main>
-      <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
+      <p><Back href={`/${locale}`} /></p>
       <h1>{title}</h1>
       <ol>{items.slice(0, -1).map((p) => <li key={p}>{p}</li>)}</ol>
       <p>{items.at(-1)} <a href={`mailto:${contact}`}>{contact}</a></p>

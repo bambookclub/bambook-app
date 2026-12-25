@@ -1,7 +1,7 @@
+import Back from "@/components/Back";
 import PushKeys from "@/components/PushKeys";
 import NavBar from "@/components/NavBar";
 import { createClient as createAdmin, type User } from "@supabase/supabase-js";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isOwner } from "@/lib/admin";
 import { about } from "@/lib/profile";
@@ -38,7 +38,7 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
 
   return (
     <main>
-      <p><Link href={`/${locale}/books`}>← Мои книги</Link></p>
+      <p><Back href={`/${locale}/books`} /></p>
       <h1>Откуда читатели</h1>
       <p>Всего зарегистрировались: {users.length}. Заполнили профиль: {filled.length}.</p>
       {tables.map(([title, rows]) => (

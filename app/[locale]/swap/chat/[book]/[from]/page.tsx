@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Back from "@/components/Back";
 import { notFound } from "next/navigation";
 import Cover from "@/components/Cover";
 import Refresh from "@/components/Refresh";
@@ -29,7 +29,7 @@ export default async function Chat({ params, searchParams }: Props) {
 
   return (
     <main className="chat">
-      <p><Link className="close" href={`/${locale}/swap${owner ? "?tab=mine" : ""}`} aria-label={w.title}>✕</Link></p>
+      <p><Back href={`/${locale}/swap${owner ? "?tab=mine" : ""}`} close={w.title} /></p>
       <header>
         <Cover title={offer.title} author={offer.author} src={offer.cover} />
         <div>

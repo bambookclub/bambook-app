@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import ImportBooks from "@/components/ImportBooks";
 import { extra } from "@/lib/extra";
 import { importBooks } from "../import";
@@ -26,7 +27,7 @@ export default async function Add({ params, searchParams }: Props) {
 
   return (
     <main>
-      <p><Link className="close" href={`/${locale}/books`} aria-label={w.close}>✕</Link></p>
+      <p><Back href={`/${locale}/books`} close={w.close} /></p>
       <h1>{w.addBook}</h1>
       <LiveSearch path={`/${locale}/books/add`} q={q} label={t.search} button={t.find} />
       {search?.failed && <p role="alert">{t.error}</p>}

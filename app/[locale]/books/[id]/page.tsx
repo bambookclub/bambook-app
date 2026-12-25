@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -59,7 +60,7 @@ export default async function Book({ params, searchParams }: Props) {
 
   return (
     <main className="bookpage">
-      <p><Link className="close" href={`/${locale}/books`} aria-label={sw.close}>✕</Link></p>
+      <p><Back href={`/${locale}/books`} close={sw.close} /></p>
       <header>
         <Cover title={book.title} author={book.author} src={book.cover} />
         <div>

@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import Link from "next/link";
 import AutoCovers from "@/components/AutoCovers";
 import BookTabs from "@/components/BookTabs";
@@ -55,7 +56,7 @@ export default async function Books({ params, searchParams }: Props) {
 
   return (
     <main className="library">
-      <Link className="logo" href={`/${locale}`}>← BamBookClub</Link>
+      <Back href={`/${locale}`} />
       <header>
         <h1>{w.shelf}</h1>
         <Link href={`/${locale}/profile`}>

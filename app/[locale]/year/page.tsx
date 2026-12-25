@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import Recap from "@/components/Recap";
@@ -32,7 +33,7 @@ export default async function Year({ params }: { params: Promise<{ locale: strin
 
   return (
     <main>
-      <p><Link href={`/${locale}/profile`}>← BamBookClub</Link></p>
+      <p><Back href={`/${locale}/profile`} /></p>
       <h1>{title}</h1>
       {error && <p role="alert">{diary[locale].error}</p>}
       {mine.total === 0 ? (

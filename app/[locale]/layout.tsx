@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import Offline from "@/components/Offline";
+import Pull from "@/components/Pull";
+import { Trail } from "@/components/Back";
 import HomeLink from "@/components/HomeLink";
 import ShareApp from "@/components/ShareApp";
 import { social } from "@/lib/social";
@@ -32,7 +34,7 @@ export default async function Layout({ children, params }: Params & { children: 
   if (!isLocale(locale)) notFound();
   return (
     <html lang={locale}>
-      <body><HomeLink locale={locale} /><ShareApp label={social[locale].shareApp} copied={social[locale].copied} />{children}<Offline /></body>
+      <body><HomeLink locale={locale} /><ShareApp label={social[locale].shareApp} copied={social[locale].copied} />{children}<Offline /><Trail /><Pull /></body>
     </html>
   );
 }

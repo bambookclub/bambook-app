@@ -399,3 +399,6 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
 .recap img { width: 100%; max-width: 20rem; margin: 0 auto; border-radius: 1rem; border: 1px solid var(--line); box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
 
 .wish { margin: 0 0 .3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.back { display: inline-block; padding: .25rem 0; }
+.pull { position: fixed; z-index: 20; top: -2.5rem; left: 50%; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--bamboo); font-size: 1.4rem; pointer-events: none; }

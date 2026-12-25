@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import Cover from "@/components/Cover";
@@ -31,7 +32,7 @@ export default async function Account({ params, searchParams }: Props) {
 
   return (
     <main>
-      <p><Link href={`/${locale}/books`}>← {d.myBooks}</Link></p>
+      <p><Back href={`/${locale}/books`} /></p>
       <h1>{t.title}</h1>
       {failed && <p role="alert">{d.error}</p>}
 
@@ -56,6 +57,7 @@ export default async function Account({ params, searchParams }: Props) {
                     <Cover title={b.title} author={b.author} src={b.cover} />
                     <div>
                       <strong>{b.title}</strong><small className="muted">{b.author}</small><small>{b.why}</small>
+                      {b.unchecked && <small className="muted">{p.unchecked}</small>}
                       {list.some((m) => sameBook(m, b)) ? <small className="muted">{p.added} ✓</small> : (
                         <form action={wantPick}>
                           <input type="hidden" name="locale" value={locale} />

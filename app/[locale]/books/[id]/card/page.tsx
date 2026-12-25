@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Cover from "@/components/Cover";
@@ -25,7 +26,7 @@ export default async function Card({ params }: { params: Promise<{ locale: strin
 
   return (
     <main className="done">
-      <p><Link className="close" href={`/${locale}/books`} aria-label={w.close}>✕</Link></p>
+      <p><Back href={`/${locale}/books`} close={w.close} /></p>
       <article className="card">
         <Cover title={book.title} author={book.author} src={book.cover} />
         <h1>{book.title}</h1>

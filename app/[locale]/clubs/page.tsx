@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { spine } from "@/lib/books";
@@ -14,7 +15,7 @@ export default async function Clubs({ params, searchParams }: Props) {
   const { data: clubs, error } = await supabase.from("clubs").select("id, name").order("created_at");
   return (
     <main>
-      <p><Link href={`/${locale}/books`}>← {diary[locale].myBooks}</Link></p>
+      <p><Back href={`/${locale}/books`} /></p>
       <h1>{t.clubs}</h1>
       {(error || (await searchParams).error) && <p role="alert">{diary[locale].error}</p>}
       {clubs?.length === 0 && <p>{t.noClubs}</p>}

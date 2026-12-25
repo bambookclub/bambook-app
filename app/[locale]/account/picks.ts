@@ -11,12 +11,24 @@ import { requireUser } from "@/lib/session";
 const languages = { uk: "Ukrainian", pl: "Polish", en: "English", ru: "Russian", de: "German", fr: "French" };
 const short = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 
-/** The model can invent books, so only those a catalogue knows are shown. */
+/** The model can invent books, so each is looked up in the catalogues. */
 async function known(title: string, author: string): Promise<Pick["cover"] | undefined> {
   const surname = plain(author).split(" ").pop() ?? "";
   const { results } = await searchBooks(`${title} ${author}`.slice(0, 200));
   const hit = results.find((r) => sameBook(r, { title, author }) || (plain(r.title) === plain(title)) || (surname.length > 2 && plain(r.author ?? "").includes(surname) && plain(r.title).includes(plain(title).split(" ")[0])));
   return hit ? coverUrl(hit.cover ?? "") : undefined;
+}
+
+/** Two at a time: the host opens only a few connections at once, and waiting ones time out. */
+async function verify(offered: Omit<Pick, "cover">[]) {
+  const out: Pick[] = [];
+  for (let i = 0; i < offered.length; i += 2) {
+    out.push(...await Promise.all(offered.slice(i, i + 2).map(async (b) => {
+      const cover = await known(b.title, b.author);
+      return cover === undefined ? { ...b, cover: null, unchecked: true } : { ...b, cover };
+    })));
+  }
+  return out;
 }
 
 export async function makePicks(form: FormData) {
@@ -35,8 +47,9 @@ export async function makePicks(form: FormData) {
   const offered = (Array.isArray(answer?.books) ? answer.books : []).slice(0, 8)
     .map((b) => ({ title: short(b?.title, 120), author: short(b?.author, 80), why: short(b?.why, 160) }))
     .filter((b) => b.title && !mine.some((m) => sameBook(m, b)));
-  const checked = await Promise.all(offered.map(async (b) => ({ ...b, cover: await known(b.title, b.author) })));
-  const books = checked.filter((b) => b.cover !== undefined).slice(0, 5) as Pick[];
+  const checked = await verify(offered);
+  // Catalogues often lack translated titles, so unconfirmed books are kept, marked, after the confirmed ones.
+  const books = checked.sort((a, b) => Number(Boolean(a.unchecked)) - Number(Boolean(b.unchecked))).slice(0, 5);
   if (!books.length) redirect(`${back}?ai=failed#ai`);
   const { error } = await supabase.auth.updateUser({ data: { bb_picks: { at: new Date().toISOString(), taste: short(answer?.taste, 400), books } } });
   redirect(error ? `${back}?ai=failed#ai` : `${back}#ai`);

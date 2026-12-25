@@ -1,3 +1,4 @@
+import Back from "@/components/Back";
 import NotifyButton from "@/components/NotifyButton";
 import { extra } from "@/lib/extra";
 import { savePush } from "../push";
@@ -75,7 +76,7 @@ export default async function Profile({ params, searchParams }: Props) {
 
   return (
     <main>
-      <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
+      <p><Back href={`/${locale}`} /></p>
       <h1>{t.title}</h1>
       <p className="muted">{user.email}</p>
       {error && <p role="alert">{diary[locale].error}</p>}
@@ -129,7 +130,7 @@ export default async function Profile({ params, searchParams }: Props) {
       </form>
       </details>
       <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
-      <p><Link href={`/${locale}/account`}>{account[locale].title}</Link></p>
+      <p><Link className="button wide" href={`/${locale}/account`}>{account[locale].title}</Link></p>
       <NavBar locale={locale} supabase={supabase} user={user} here="profile" />
     </main>
   );
