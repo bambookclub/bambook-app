@@ -4,7 +4,6 @@ import Cover from "@/components/Cover";
 import NavBar from "@/components/NavBar";
 import OfferForm from "@/components/OfferForm";
 import OfferList, { type Listed } from "@/components/OfferList";
-import { isOwner } from "@/lib/admin";
 import { diary } from "@/lib/diary";
 import { waiting } from "@/lib/offers";
 import { avatars, friendIds } from "@/lib/people";
@@ -121,7 +120,7 @@ export default async function Swap({ params, searchParams }: Props) {
           </div>,
         ]}
       />
-      <NavBar locale={locale} userId={user.id} owner={isOwner(user)} here="swap" news={news} />
+      <NavBar locale={locale} supabase={supabase} user={user} here="swap" news={news} />
     </main>
   );
 }

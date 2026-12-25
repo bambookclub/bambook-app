@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import TopList from "@/components/TopList";
 import { mend, spine } from "@/lib/books";
@@ -59,6 +60,7 @@ export default async function Top({ params }: { params: Promise<{ locale: string
           </form>
         </section>
       )}
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { spine } from "@/lib/books";
 import { diary } from "@/lib/diary";
@@ -8,7 +9,7 @@ import { createClub } from "./actions";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 
 export default async function Clubs({ params, searchParams }: Props) {
-  const { supabase, locale } = await requireUser((await params).locale);
+  const { user, supabase, locale } = await requireUser((await params).locale);
   const t = social[locale];
   const { data: clubs, error } = await supabase.from("clubs").select("id, name").order("created_at");
   return (
@@ -30,6 +31,7 @@ export default async function Clubs({ params, searchParams }: Props) {
         <input name="name" required maxLength={80} placeholder={t.clubName} aria-label={t.clubName} />
         <button className="button">{t.create}</button>
       </form>
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }

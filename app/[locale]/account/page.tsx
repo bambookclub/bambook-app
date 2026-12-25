@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import CopyText from "@/components/CopyText";
 import { account, deleteWord } from "@/lib/account";
@@ -8,7 +9,7 @@ import { deleteAccount } from "./actions";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 
 export default async function Account({ params, searchParams }: Props) {
-  const { supabase, locale } = await requireUser((await params).locale, true);
+  const { user, supabase, locale } = await requireUser((await params).locale, true);
   const t = account[locale];
   const d = diary[locale];
   const [books, notes] = await Promise.all([
@@ -62,6 +63,7 @@ export default async function Account({ params, searchParams }: Props) {
         </form>
       </details>
       <p><Link href={`/${locale}/privacy`}>{t.privacy}</Link></p>
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }

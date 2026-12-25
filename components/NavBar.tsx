@@ -1,16 +1,23 @@
 import Link from "next/link";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import ShareButton from "./ShareButton";
 import { account } from "@/lib/account";
 import { top } from "@/lib/diary";
+import { isOwner } from "@/lib/admin";
 import type { Locale } from "@/lib/i18n";
-import { profileWords } from "@/lib/profile";
+import { swapNews } from "@/lib/offers";
+import { about, profileWords } from "@/lib/profile";
 import { shelf } from "@/lib/shelf";
 import { social } from "@/lib/social";
 import { swap } from "@/lib/swap";
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-export default function NavBar({ locale, userId, owner, here = "books", news = 0 }: { locale: Locale; userId: string; owner: boolean; here?: "books" | "swap"; news?: number }) {
+type Props = { locale: Locale; supabase: SupabaseClient; user: User; here?: "books" | "swap" | "friends"; news?: number };
+
+/** The bottom menu of every signed-in page. Pages that already know what is new in "Swap" pass it in. */
+export default async function NavBar({ locale, supabase, user, here, news: known }: Props) {
+  const news = known ?? (await swapNews(supabase, user.id, about(user.user_metadata)?.country)).count;
   const w = shelf[locale];
   const s = social[locale];
   return (
@@ -18,7 +25,7 @@ export default function NavBar({ locale, userId, owner, here = "books", news = 0
       <Link href={`/${locale}/books`} aria-current={here === "books" ? "page" : undefined}><Icon d="M5 4v16M10 4v16M14 5l5 14M3 21h18" />{w.nav[0]}</Link>
       <Link href={`/${locale}/swap`} aria-current={here === "swap" ? "page" : undefined}><Icon d="M4 8h14l-4-4M20 16H6l4 4" />{swap[locale].title}{news > 0 && <b className="badge">{news}</b>}</Link>
       <Link href={`/${locale}/books/add`} className="plus" aria-label={w.addBook}><Icon d="M12 5v14M5 12h14" /></Link>
-      <Link href={`/${locale}/friends`}><Icon d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 7M18 15c2.5.7 4 2.7 4 6" />{w.nav[2]}</Link>
+      <Link href={`/${locale}/friends`} aria-current={here === "friends" ? "page" : undefined}><Icon d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 7M18 15c2.5.7 4 2.7 4 6" />{w.nav[2]}</Link>
       <details>
         <summary><Icon d="M5 12h.01M12 12h.01M19 12h.01" />{w.nav[3]}</summary>
         <div>
@@ -26,8 +33,8 @@ export default function NavBar({ locale, userId, owner, here = "books", news = 0
           <Link href={`/${locale}/books/top`}>{top[locale].title}</Link>
           <Link href={`/${locale}/profile`}>{profileWords[locale].title}</Link>
           <Link href={`/${locale}/account`}>{account[locale].title}</Link>
-          {owner && <Link href={`/${locale}/stats`}>Статистика читателей</Link>}
-          <ShareButton path={`/${locale}/friend/${userId}`} title="BamBookClub" label={s.shareApp} copied={s.copied} />
+          {isOwner(user) && <Link href={`/${locale}/stats`}>Статистика читателей</Link>}
+          <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={s.shareApp} copied={s.copied} />
         </div>
       </details>
     </nav>

@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { Suspense } from "react";
 import BookTabs from "@/components/BookTabs";
@@ -164,6 +165,7 @@ export default async function Book({ params, searchParams }: Props) {
       </form>
         </>]}
       />
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }

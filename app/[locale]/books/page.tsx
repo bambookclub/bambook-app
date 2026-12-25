@@ -5,7 +5,8 @@ import Cover from "@/components/Cover";
 import NavBar from "@/components/NavBar";
 import RateSheet from "@/components/RateSheet";
 import Reader from "@/components/Reader";
-import { isOwner } from "@/lib/admin";
+import ShelfSearch from "@/components/ShelfSearch";
+import { extra } from "@/lib/extra";
 import { diary } from "@/lib/diary";
 import { avatars, names } from "@/lib/people";
 import { withPhotos } from "@/lib/photos";
@@ -17,7 +18,7 @@ import { swap } from "@/lib/swap";
 import { shelf } from "@/lib/shelf";
 import { finishBook } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string; added?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null };
 
 export default async function Books({ params, searchParams }: Props) {
@@ -31,7 +32,7 @@ export default async function Books({ params, searchParams }: Props) {
   ]);
   const news = await swapNews(supabase, user.id, about(user.user_metadata)?.country);
   const books: Book[] = await withPhotos(supabase, locale, (data ?? []) as Book[]);
-  const { error: problem, tab } = await searchParams;
+  const { error: problem, tab, added } = await searchParams;
   const failed = Boolean(error) || Boolean(problem);
   const { level } = readingYear(books.filter((b) => b.status === "finished").map((b) => b.finished_on));
   const current = books.filter((b) => b.status === "reading");
@@ -51,6 +52,7 @@ export default async function Books({ params, searchParams }: Props) {
         </Link>
       </header>
       {failed && <p role="alert">{t.error}</p>}
+      {/^\d+$/.test(added ?? "") && <p role="status">{extra[locale].added.replace("{n}", added!)}</p>}
       {news.matches.length > 0 && <p><Link className="news" href={`/${locale}/swap`}>{swap[locale].nearby}: {news.matches.map((o) => o.title).join(", ")}</Link></p>}
 
       {current.map((b) => (
@@ -73,6 +75,7 @@ export default async function Books({ params, searchParams }: Props) {
         <p><Link className="button" href={`/${locale}/books/add`}>{w.addBook}</Link></p>
       )}
 
+      <ShelfSearch books={books.map(({ id, title, author, cover }) => ({ id, title, author, cover }))} locale={locale} label={extra[locale].find} nothing={extra[locale].nothing}>
       {/* One group at a time, so a long "finished" shelf never pushes "want to read" off the screen. */}
       {rows.length > 0 && (
         <BookTabs
@@ -94,10 +97,11 @@ export default async function Books({ params, searchParams }: Props) {
           ))}
         />
       )}
+      </ShelfSearch>
 
       <AutoCovers locale={locale} ids={books.filter((b) => !b.cover).map((b) => b.id)} />
 
-      <NavBar locale={locale} userId={user.id} owner={isOwner(user)} news={news.count} />
+      <NavBar locale={locale} supabase={supabase} user={user} here="books" news={news.count} />
     </main>
   );
 }

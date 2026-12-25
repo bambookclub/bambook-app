@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import YearView from "@/components/YearView";
 import { diary } from "@/lib/diary";
@@ -39,6 +40,7 @@ export default async function Year({ params }: { params: Promise<{ locale: strin
           <button className="button" name="on" value="yes">{w.joinCounts}</button>
         </form>
       )}
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }

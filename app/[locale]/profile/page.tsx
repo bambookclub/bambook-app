@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { account } from "@/lib/account";
 import { diary } from "@/lib/diary";
@@ -75,6 +76,7 @@ export default async function Profile({ params, searchParams }: Props) {
         </form>
       )}
       <p><Link href={`/${locale}/account`}>{account[locale].title}</Link></p>
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }

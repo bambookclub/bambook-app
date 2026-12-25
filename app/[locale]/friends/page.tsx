@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
 import { diary } from "@/lib/diary";
@@ -151,6 +152,7 @@ export default async function Friends({ params, searchParams }: Props) {
           </ul>
         </section>
       )}
+      <NavBar locale={locale} supabase={supabase} user={user} here="friends" />
     </main>
   );
 }

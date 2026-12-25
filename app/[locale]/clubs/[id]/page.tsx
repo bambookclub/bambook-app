@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ClubNow from "@/components/ClubNow";
@@ -92,6 +93,7 @@ export default async function Club({ params, searchParams }: Props) {
           <details><summary>{t.leave}</summary><button>{t.leave}</button></details>
         </form>
       )}
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }

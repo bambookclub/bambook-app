@@ -1,3 +1,4 @@
+import NavBar from "@/components/NavBar";
 import { createClient as createAdmin, type User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner's page, in Russian: counts only, no names or emails. */
 export default async function Stats({ params }: { params: Promise<{ locale: string }> }) {
-  const { user, locale } = await requireUser((await params).locale, true);
+  const { supabase, user, locale } = await requireUser((await params).locale, true);
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!isOwner(user) || !key) notFound();
   const admin = createAdmin(supabaseUrl!, key, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -44,6 +45,7 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
           <ul className="cards">{rows.map(([label, n]) => <li key={label}>{label}: <strong>{n}</strong></li>)}</ul>
         </section>
       ))}
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }

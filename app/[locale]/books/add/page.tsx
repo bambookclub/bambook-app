@@ -1,3 +1,7 @@
+import ImportBooks from "@/components/ImportBooks";
+import { extra } from "@/lib/extra";
+import { importBooks } from "../import";
+import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import AddBook from "@/components/AddBook";
 import LiveSearch from "@/components/LiveSearch";
@@ -12,7 +16,7 @@ import { addBook } from "../actions";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string }> };
 
 export default async function Add({ params, searchParams }: Props) {
-  const { supabase, locale } = await requireUser((await params).locale);
+  const { user, supabase, locale } = await requireUser((await params).locale);
   const t = diary[locale];
   const w = shelf[locale];
   const q = String((await searchParams).q ?? "").trim().slice(0, 200);
@@ -34,6 +38,8 @@ export default async function Add({ params, searchParams }: Props) {
       )}
       {search && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
       <Scanner path={`/${locale}/books/add`} {...scan[locale]} button={w.barcode} />
+      <ImportBooks action={importBooks} locale={locale} w={extra[locale]} />
+      <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );
 }
