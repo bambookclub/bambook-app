@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import CountryPicker from "./CountryPicker";
+import { plain } from "@/lib/same";
 import { shrink } from "@/lib/shrink";
 import { conditions, type Condition, type Kind } from "@/lib/swap";
 
@@ -9,28 +10,22 @@ type Words = { book: string; price: string; contact: string; contactHint: string
 type Place = { list: { code: string; label: string; english: string }[]; country: string; city: string };
 
 /** Book, what to do with it, and how friends can reach the owner. The price shows only when selling. */
-export default function OfferForm({ action, locale, books, chosen, contact, place, languages, other, w }: { action: (form: FormData) => void; locale: string; books: { id: string; title: string }[]; chosen?: string; contact: string; place: Place; languages: { code: string; label: string }[]; other: { pick: string; title: string; author: string }; w: Words }) {
+export default function OfferForm({ action, locale, books, chosen, contact, place, languages, other, w }: { action: (form: FormData) => void; locale: string; books: { id: string; title: string }[]; chosen?: string; contact: string; place: Place; languages: { code: string; label: string }[]; other: { title: string; author: string }; w: Words }) {
   const [kind, setKind] = useState<Kind>("give");
   const [everyone, setEveryone] = useState(true);
   const [photo, setPhoto] = useState("");
-  // "new": a book that is not in the diary, typed by hand. Without any books there is nothing else to choose.
-  const [book, setBook] = useState(chosen ?? (books.length ? "" : "new"));
+  // Any title may be typed; the diary's own books are only suggestions.
+  const [title, setTitle] = useState(books.find((b) => b.id === chosen)?.title ?? "");
+  const own = books.find((b) => plain(b.title) === plain(title));
   return (
     <form action={action} className="stack">
       <input type="hidden" name="locale" value={locale} />
-      <label>{w.book}
-        <select name="book" required value={book} onChange={(e) => setBook(e.target.value)}>
-          <option value="" disabled>—</option>
-          <option value="new">{other.pick}</option>
-          {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-        </select>
+      <input type="hidden" name="book" value={own?.id ?? "new"} />
+      <label>{other.title}
+        <input name="title" list="own-books" required maxLength={300} autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
-      {book === "new" && (
-        <>
-          <label>{other.title}<input name="title" maxLength={300} required /></label>
-          <label>{other.author}<input name="author" maxLength={300} /></label>
-        </>
-      )}
+      <datalist id="own-books">{books.map((b) => <option key={b.id} value={b.title} />)}</datalist>
+      {!own && <label>{other.author} ({w.optional})<input name="author" maxLength={300} /></label>}
       <label>{w.lang}
         <select name="lang" required defaultValue="">
           <option value="" disabled>—</option>
