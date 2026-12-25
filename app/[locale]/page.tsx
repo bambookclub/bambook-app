@@ -40,6 +40,7 @@ export default async function Home({ params, searchParams }: Props) {
         <form className="account" method="post" action={user ? "/auth/signout" : "/auth/login"}>
           <input type="hidden" name="locale" value={locale} />
           {user && <p>{t.hello}, {String(user.user_metadata?.full_name ?? user.email)}</p>}
+          {user?.email && <p className="muted">{user.email}</p>}
           <button className={user ? "button quiet" : "button"}>{user ? t.signOut : t.signIn}</button>
         </form>
       )}

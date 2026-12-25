@@ -22,7 +22,7 @@ export default function YearView({ locale, name, photo, months, total, level, ra
           <span>{level < 0 ? t.first : hint}</span>
         </div>
       </div>
-      <h1>{t.year}</h1>
+      <h2>{t.year}</h2>
       <Grove months={months} locale={locale} label={t.year} unit={t.unit} />
       {ranking.length > 1 && (
         <section>

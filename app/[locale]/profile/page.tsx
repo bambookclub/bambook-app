@@ -9,9 +9,13 @@ import { about, ages, countries, profileWords } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import CountryPicker from "@/components/CountryPicker";
 import PhotoPicker from "@/components/PhotoPicker";
-import Reader from "@/components/Reader";
+import YearView from "@/components/YearView";
+import { avatars, friendIds, names as people } from "@/lib/people";
+import { social } from "@/lib/social";
+import { mySharing, together } from "@/lib/together";
+import { setSharing } from "../together/actions";
 import { rulesVersion, terms } from "@/lib/terms";
-import { reading } from "@/lib/reading";
+import { reading, readingYear } from "@/lib/reading";
 import { langs, swap } from "@/lib/swap";
 import { saveLanguages, savePhoto, saveProfile } from "./actions";
 
@@ -36,16 +40,45 @@ export default async function Profile({ params, searchParams }: Props) {
   const tongues = new Intl.DisplayNames([locale], { type: "language" });
   const reads = (user.user_metadata?.bb_langs as string[] | undefined) ?? [locale];
 
+  // The year in books, only once the profile and the current rules are accepted.
+  const done = mine?.rules === rulesVersion;
+  let year = null;
+  if (done) {
+    const [books, sharing, friends] = await Promise.all([
+      supabase.from("books").select("finished_on").eq("status", "finished"),
+      mySharing(supabase, user.id),
+      friendIds(supabase, user.id),
+    ]);
+    const counts = sharing?.counts ? (await supabase.rpc("reading_counts")).data : null;
+    const ids = [user.id, ...friends];
+    const [who, photos] = await Promise.all([people(supabase, ids), avatars(supabase, ids)]);
+    const ranking = ((counts ?? []) as { user_id: string; this_year: number }[])
+      .map((r) => ({ id: r.user_id, name: who.get(r.user_id) ?? social[locale].reader, photo: photos.get(r.user_id), books: r.this_year, me: r.user_id === user.id, href: r.user_id === user.id ? undefined : `/${locale}/friends/${r.user_id}` }))
+      .sort((a, b) => b.books - a.books);
+    year = { ...readingYear((books.data ?? []).map((b) => b.finished_on)), ranking, failed: Boolean(books.error), join: Boolean(sharing && !sharing.counts) };
+  }
+
   return (
     <main>
       <p><Link href={`/${locale}`}>← BamBookClub</Link></p>
       <h1>{t.title}</h1>
+      <p className="muted">{user.email}</p>
       {error && <p role="alert">{diary[locale].error}</p>}
-      {mine && <p><Link className="button quiet wide" href={`/${locale}/year`}>{reading[locale].year}</Link></p>}
+      {year?.failed && <p role="alert">{diary[locale].error}</p>}
+      {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={year.ranking} />}
+      {year?.join && (
+        <form action={setSharing}>
+          <p className="muted">{together[locale].countsHint}</p>
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="what" value="counts" />
+          <button className="button quiet" name="on" value="yes">{together[locale].joinCounts}</button>
+        </form>
+      )}
+      <details className="edit" open={!done || Boolean(error)}>
+        <summary className="button quiet wide">{t.edit}</summary>
       {photo && !photo.error && (
         <form action={savePhoto} className="photo">
           <input type="hidden" name="locale" value={locale} />
-          <Reader big name={name || "?"} photo={photo.data?.avatar ?? undefined} level={-1} />
           <PhotoPicker label={reading[locale].choose} error={diary[locale].error} />
           {photo.data?.avatar && <button className="button quiet" name="remove" value="yes">{reading[locale].remove}</button>}
         </form>
@@ -64,8 +97,14 @@ export default async function Profile({ params, searchParams }: Props) {
           </select>
         </label>
         <p><small><Link href={`/${locale}/rules`}>{terms[locale].title}</Link> · <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></small></p>
-        <label className="check"><input type="checkbox" name="adult" value="yes" required defaultChecked={Boolean(mine)} /> {t.adult}</label>
-        <label className="check"><input type="checkbox" name="rules" value="yes" required defaultChecked={mine?.rules === rulesVersion} /> {terms[locale].accept}</label>
+        {done ? (
+          <><input type="hidden" name="adult" value="yes" /><input type="hidden" name="rules" value="yes" /></>
+        ) : (
+          <>
+            <label className="check"><input type="checkbox" name="adult" value="yes" required defaultChecked={Boolean(mine)} /> {t.adult}</label>
+            <label className="check"><input type="checkbox" name="rules" value="yes" required /> {terms[locale].accept}</label>
+          </>
+        )}
         <button className="button">{t.save}</button>
       </form>
       {mine && (
@@ -80,6 +119,7 @@ export default async function Profile({ params, searchParams }: Props) {
           <button className="button quiet">{swap[locale].saveReads}</button>
         </form>
       )}
+      </details>
       <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
       <p><Link href={`/${locale}/account`}>{account[locale].title}</Link></p>
       <NavBar locale={locale} supabase={supabase} user={user} />

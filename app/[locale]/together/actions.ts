@@ -15,7 +15,7 @@ export async function setSharing(form: FormData) {
   const { error } = await supabase.from("sharing").upsert({ [what as "counts"]: on }, { onConflict: "user_id" });
   if (error) redirect(`${back}?error=1`);
   revalidatePath(back);
-  revalidatePath(`/${locale}/year`);
+  revalidatePath(`/${locale}/profile`);
 }
 
 export async function setShelf(form: FormData) {
