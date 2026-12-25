@@ -79,12 +79,12 @@ async function draw(card: RecapCard): Promise<Blob | null> {
   if (panda) {
     const fit = Math.min(170 / panda.naturalWidth, 170 / panda.naturalHeight);
     c.drawImage(panda, 90, 1610, panda.naturalWidth * fit, panda.naturalHeight * fit);
-    text(line(card.level, 440, `700 40px ${sans}`), 280, 1690, `700 40px ${sans}`, colour("--ink"));
+    text(line(card.level, 360, `700 40px ${sans}`), 280, 1690, `700 40px ${sans}`, colour("--ink"));
   }
   text("BamBookClub", 280, 1750, `700 44px ${serif}`, colour("--bamboo"));
   text(window.location.host, 90, 1850, `30px ${sans}`, colour("--muted"));
   const code = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 0, 0, new Map([[EncodeHintType.MARGIN, 2]]));
-  const size = 210, cell = size / code.getWidth(), qx = 780, qy = 1580;
+  const size = 330, cell = size / code.getWidth(), qx = 1080 - 90 - size, qy = 1540;
   c.fillStyle = "#fff";
   c.fillRect(qx, qy, size, size);
   c.fillStyle = "#000";
