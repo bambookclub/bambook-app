@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:db": "node tests/rls.test.mjs"
+    "test:db": "node tests/rls.test.mjs && python3 -I tests/d1.test.py && node tests/d1-rules.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/golos-text": "^5.3.1",

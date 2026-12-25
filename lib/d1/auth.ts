@@ -1,0 +1,97 @@
+// Sign-in without Supabase: Google's own OAuth (with PKCE) and a session cookie. Only a hash of the
+// cookie is stored. The secret lives in the host's dashboard as GOOGLE_CLIENT_SECRET.
+import type { Database } from "./data";
+
+export type Store = {
+  get: (name: string) => { value: string } | undefined;
+  set: (name: string, value: string, options: Record<string, unknown>) => unknown;
+};
+export type Account = { id: string; email: string; created_at: string; user_metadata: Record<string, unknown>; app_metadata: { provider: string } };
+
+const SESSION = "bb_session", FLOW = "bb_oauth", DAYS = 60;
+const run = async (db: Database, sql: string, ...args: unknown[]) => (await db.prepare(sql).bind(...args).all()).results;
+const b64 = (bytes: ArrayBuffer | Uint8Array) => Buffer.from(bytes as Uint8Array).toString("base64url");
+const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+const hash = async (text: string) => b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+const cookie = (maxAge: number, path = "/") => ({ httpOnly: true, secure: true, sameSite: "lax", path, maxAge });
+const account = (r: Record<string, unknown>): Account => ({
+  id: String(r.id), email: String(r.email), created_at: String(r.created_at),
+  user_metadata: JSON.parse(String(r.meta)), app_metadata: { provider: "google" },
+});
+
+export const googleReady = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+export async function currentUser(db: Database, store: Store): Promise<Account | null> {
+  const token = store.get(SESSION)?.value;
+  if (!token) return null;
+  const [row] = await run(db, "select u.* from sessions s join users u on u.id = s.user_id where s.token_hash = ? and s.expires_at > ?", await hash(token), new Date().toISOString());
+  return row ? account(row) : null;
+}
+
+export async function updateMeta(db: Database, id: string, data: Record<string, unknown>) {
+  const [row] = await run(db, "select meta from users where id = ?", id);
+  if (!row) throw new Error("no such user");
+  await run(db, "update users set meta = ? where id = ?", JSON.stringify({ ...JSON.parse(String(row.meta)), ...data }), id);
+}
+
+export async function signOut(db: Database, store: Store) {
+  const token = store.get(SESSION)?.value;
+  if (token) await run(db, "delete from sessions where token_hash = ?", await hash(token));
+  store.set(SESSION, "", cookie(0));
+}
+
+/** The address of Google's sign-in page. `back` is our callback with ?locale=. */
+export async function startGoogle(store: Store, back: string) {
+  const url = new URL(back);
+  const state = random(), verifier = random();
+  store.set(FLOW, `${state}.${verifier}.${url.searchParams.get("locale") ?? ""}`, cookie(600, "/auth"));
+  const google = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  google.search = new URLSearchParams({
+    client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: `${url.origin}${url.pathname}`, response_type: "code",
+    scope: "openid email profile", state, code_challenge: await hash(verifier), code_challenge_method: "S256",
+  }).toString();
+  return google.toString();
+}
+
+/** What the callback was asked for, only if it belongs to the sign-in this browser started. */
+export function flow(store: Pick<Store, "get">, state: string | null) {
+  const [saved, verifier, locale] = (store.get(FLOW)?.value ?? "").split(".");
+  return state && saved === state ? { verifier, locale } : null;
+}
+
+type Claims = { sub: string; email: string; email_verified: boolean; name?: string; picture?: string; aud: string; iss: string; exp: number };
+
+export async function finishGoogle(db: Database, store: Store, request: { code: string; state: string | null; redirectUri: string }) {
+  const started = flow(store, request.state);
+  if (!started) throw new Error("sign-in was not started here");
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      code: request.code, code_verifier: started.verifier, redirect_uri: request.redirectUri, grant_type: "authorization_code",
+      client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
+  });
+  if (!res.ok) throw new Error(`google token ${res.status}`);
+  const { id_token } = (await res.json()) as { id_token: string };
+  // Received straight from Google over TLS, so its claims need no separate signature check (OpenID Connect 3.1.3.7).
+  const claims = JSON.parse(Buffer.from(id_token.split(".")[1], "base64url").toString()) as Claims;
+  if (claims.aud !== process.env.GOOGLE_CLIENT_ID || !["https://accounts.google.com", "accounts.google.com"].includes(claims.iss)
+    || claims.exp * 1000 < Date.now() || !claims.email_verified) throw new Error("google claims refused");
+  const user = await signedUp(db, claims);
+  const token = random();
+  await run(db, "delete from sessions where expires_at < ?", new Date().toISOString());
+  await run(db, "insert into sessions (token_hash, user_id, expires_at) values (?, ?, ?)", await hash(token), user.id, new Date(Date.now() + DAYS * 86400000).toISOString());
+  store.set(SESSION, token, cookie(DAYS * 86400));
+  store.set(FLOW, "", cookie(0, "/auth"));
+  return user;
+}
+
+/** Finds the person or creates them. Someone moved over from before is recognised by the verified address once. */
+export async function signedUp(db: Database, claims: { sub: string; email: string; name?: string; picture?: string }) {
+  const email = claims.email.toLowerCase();
+  let [row] = await run(db, "select * from users where google_id = ?", claims.sub);
+  if (!row) [row] = await run(db, "update users set google_id = ? where email = ? and google_id is null returning *", claims.sub, email);
+  if (!row) [row] = await run(db, "insert into users (id, google_id, email, meta) values (?, ?, ?, ?) returning *",
+    crypto.randomUUID(), claims.sub, email, JSON.stringify({ full_name: claims.name ?? "", avatar_url: claims.picture ?? "" }));
+  return account(row);
+}
