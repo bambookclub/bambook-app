@@ -13,7 +13,7 @@ export const about = (metadata: Record<string, unknown> | undefined) => (metadat
 
 /** Only our own pages in the same language may be a destination after saving. */
 export const safeNext = (value: string, locale: string) =>
-  new RegExp(`^/${locale}/((friend|join)/[0-9a-f-]{36}|books|books/top|year|friends|clubs|profile)$`, "i").test(value) ? value : `/${locale}/books`;
+  new RegExp(`^/${locale}/((friend|join)/[0-9a-f-]{36}|books|books/top|year|swap|friends|clubs|profile)$`, "i").test(value) ? value : `/${locale}/books`;
 
 type Words = { title: string; nickname: string; nicknameHint: string; country: string; city: string; optional: string; age: string; adult: string; save: string; why: string; fill: string };
 const w = (v: string[]): Words => ({ title: v[0], nickname: v[1], nicknameHint: v[2], country: v[3], city: v[4], optional: v[5], age: v[6], adult: v[7], save: v[8], why: v[9], fill: v[10] });
