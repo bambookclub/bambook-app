@@ -100,7 +100,7 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
           <ul className="bookcase">
             {i === 0 && <li><Link className="next-book" href={add.href} aria-label={add.label}>+</Link></li>}
             {list.map((b) => (
-              <li key={b.id}><Link href={href(b)}><Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} /></Link></li>
+              <li key={b.id}><Link href={href(b)}><Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} lazy /></Link></li>
             ))}
           </ul>
         </section>
@@ -112,7 +112,7 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
             {list.map((b) => (
               <li key={b.id}>
                 <Link href={href(b)}>
-                  <Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} />
+                  <Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} lazy />
                   <span>
                     <b>{b.title}</b>
                     {b.author && <span className="muted">{b.author}</span>}

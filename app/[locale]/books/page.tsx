@@ -39,9 +39,12 @@ export default async function Books({ params, searchParams }: Props) {
     names(supabase, [user.id]),
     avatars(supabase, [user.id]),
   ]);
-  const news = await swapNews(supabase, user.id, about(user.user_metadata)?.country);
-  const notes = await noteCounts(supabase);
-  const books: Book[] = await withPhotos(supabase, locale, (data ?? []) as Book[]);
+  // Together, not one after another: each is a trip to the database.
+  const [news, notes, books] = await Promise.all([
+    swapNews(supabase, user.id, about(user.user_metadata)?.country),
+    noteCounts(supabase),
+    withPhotos(supabase, locale, (data ?? []) as Book[]) as Promise<Book[]>,
+  ]);
   const { error: problem, tab, added } = await searchParams;
   const failed = Boolean(error) || Boolean(problem);
   const { level } = readingYear(books.filter((b) => b.status === "finished").map((b) => b.finished_on));

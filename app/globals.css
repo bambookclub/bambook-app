@@ -445,6 +445,10 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
   main.library > .current { grid-column: auto; }
   main.library > .current:only-of-type { grid-column: 1 / -1; }
   main .button.wide, main form.stack, main .search, main .switch, main .edit, main .shelf-search { max-width: 34rem; }
+  /* The shelf uses its whole width: the yearly goal and the recap stand side by side. */
+  main.library .button.wide, main.library .switch, main.library .shelf-search { max-width: none; }
+  main.library > .goal { grid-column: 1; align-self: center; }
+  main.library > .goal + p { grid-column: 2; align-self: center; margin: 0; }
 }
 .bookpage header { justify-content: flex-start; }
 @media (min-width: 48rem) { .grove { max-width: 30rem; } }
