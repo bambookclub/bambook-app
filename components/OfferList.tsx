@@ -5,17 +5,18 @@ import Cover from "./Cover";
 import Reader from "./Reader";
 import { contact as reportTo } from "@/lib/privacy";
 
-export type Listed = { id: string; title: string; author: string; cover: string | null; kind: string; lang: string; language: string; country: string; countryName: string; city: string; name: string; photo?: string; contact: string | null };
+export type Listed = { id: string; title: string; author: string; cover: string | null; kind: string; lang: string; language: string; country: string; countryName: string; city: string; name: string; photo?: string; contact: string | null; asked: boolean };
 
-type Words = { search: string; lang: string; country: string; city: string; any: string; report: string; noMatch: string };
+type Words = { search: string; lang: string; country: string; city: string; any: string; report: string; noMatch: string; want: string; asked: string };
 
 const plain = (value: string) => value.toLocaleLowerCase().replaceAll("ё", "е").trim();
 
 /** Other readers' offers, narrowed by book or author, language, country and city. Only values that exist are offered. */
-export default function OfferList({ offers, w }: { offers: Listed[]; w: Words }) {
+export default function OfferList({ offers, w, locale, home, ask }: { offers: Listed[]; w: Words; locale: string; home: string; ask: (form: FormData) => void }) {
   const [text, setText] = useState("");
   const [lang, setLang] = useState("");
-  const [country, setCountry] = useState("");
+  // Start with the reader's own country when anything is offered there.
+  const [country, setCountry] = useState(offers.some((o) => o.country === home) ? home : "");
   const [city, setCity] = useState("");
   const pairs = (value: (o: Listed) => [string, string], from = offers) => [...new Map(from.filter((o) => value(o)[0]).map(value))].sort((a, b) => a[1].localeCompare(b[1]));
   const select = (label: string, value: string, set: (v: string) => void, options: [string, string][]) => (
@@ -52,6 +53,13 @@ export default function OfferList({ offers, w }: { offers: Listed[]; w: Words })
                 <Reader name={o.name} photo={o.photo} level={-1} />
                 <p>{o.name}{o.contact && <b>{o.contact}</b>}</p>
               </div>
+              {!o.contact && (o.asked ? <p className="muted">{w.asked}</p> : (
+                <form action={ask}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="book" value={o.id} />
+                  <button className="button">{w.want}</button>
+                </form>
+              ))}
               <p><small><a className="muted" href={`mailto:${reportTo}?subject=${encodeURIComponent(`Offer ${o.id}`)}`}>{w.report}</a></small></p>
             </div>
           </li>

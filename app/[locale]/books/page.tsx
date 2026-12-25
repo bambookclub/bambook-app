@@ -10,7 +10,10 @@ import { diary } from "@/lib/diary";
 import { avatars, names } from "@/lib/people";
 import { withPhotos } from "@/lib/photos";
 import { reading, readingYear } from "@/lib/reading";
+import { swapNews } from "@/lib/offers";
+import { about } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
+import { swap } from "@/lib/swap";
 import { shelf } from "@/lib/shelf";
 import { finishBook } from "./actions";
 
@@ -26,6 +29,7 @@ export default async function Books({ params, searchParams }: Props) {
     names(supabase, [user.id]),
     avatars(supabase, [user.id]),
   ]);
+  const news = await swapNews(supabase, user.id, about(user.user_metadata)?.country);
   const books: Book[] = await withPhotos(supabase, locale, (data ?? []) as Book[]);
   const { error: problem, tab } = await searchParams;
   const failed = Boolean(error) || Boolean(problem);
@@ -47,6 +51,7 @@ export default async function Books({ params, searchParams }: Props) {
         </Link>
       </header>
       {failed && <p role="alert">{t.error}</p>}
+      {news.matches.length > 0 && <p><Link className="news" href={`/${locale}/swap`}>{swap[locale].nearby}: {news.matches.map((o) => o.title).join(", ")}</Link></p>}
 
       {current.map((b) => (
         <section key={b.id} className="current">
@@ -92,7 +97,7 @@ export default async function Books({ params, searchParams }: Props) {
 
       <AutoCovers locale={locale} ids={books.filter((b) => !b.cover).map((b) => b.id)} />
 
-      <NavBar locale={locale} userId={user.id} owner={isOwner(user)} />
+      <NavBar locale={locale} userId={user.id} owner={isOwner(user)} news={news.count} />
     </main>
   );
 }

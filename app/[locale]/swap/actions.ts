@@ -30,12 +30,13 @@ export async function saveOffer(form: FormData) {
     book_id: book.id,
     kind,
     price: (kind === "sell" && field(form, "price", 20)) || null,
-    contact: field(form, "contact", 100) || null,
     title: book.title,
     author: book.author ? mend(book.author) : null,
     cover: book.cover ? coverUrl(book.cover) : null,
   }, { onConflict: "book_id" });
-  if (error) redirect(`${back}?error=1`);
+  const contact = field(form, "contact", 100);
+  const kept = error || !contact ? { error: error ?? true } : await supabase.from("offer_contacts").upsert({ book_id: book.id, contact }, { onConflict: "book_id" });
+  if (kept.error) redirect(`${back}?error=1`);
   revalidatePath(back);
   redirect(`${back}?tab=mine`);
 }
@@ -45,6 +46,31 @@ export async function removeOffer(form: FormData) {
   const id = field(form, "book", 36);
   const { error } = isId(id) ? await supabase.from("offers").delete().eq("book_id", id) : { error: true };
   if (error) redirect(`/${locale}/swap?error=1`);
+  revalidatePath(`/${locale}/swap`);
+  redirect(`/${locale}/swap?tab=mine`);
+}
+
+export async function askFor(form: FormData) {
+  const { supabase, user, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "book", 36);
+  const { data: me } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  if (!isId(id) || !me) redirect(`/${locale}/swap?error=1`);
+  const { error } = await supabase.from("offer_requests").insert({ book_id: id, name: me.display_name });
+  if (error) redirect(`/${locale}/swap?error=1`);
+  revalidatePath(`/${locale}/swap`);
+}
+
+/** The owner's answer: share the contact, or remove the request. */
+export async function answerRequest(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "book", 36);
+  const from = field(form, "from", 36);
+  if (!isId(id) || !isId(from)) redirect(`/${locale}/swap?error=1`);
+  const requests = supabase.from("offer_requests");
+  const { error } = form.get("yes") === "yes"
+    ? await requests.update({ accepted: true }).eq("book_id", id).eq("from_id", from)
+    : await requests.delete().eq("book_id", id).eq("from_id", from);
+  if (error) redirect(`/${locale}/swap?tab=mine&error=1`);
   revalidatePath(`/${locale}/swap`);
   redirect(`/${locale}/swap?tab=mine`);
 }

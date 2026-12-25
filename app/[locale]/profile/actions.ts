@@ -1,5 +1,6 @@
 "use server";
 
+import { langs } from "@/lib/swap";
 import { redirect } from "next/navigation";
 import { searchCities } from "@/lib/cities";
 import { field } from "@/lib/forms";
@@ -36,4 +37,12 @@ export async function findCities(locale: string, country: string, q: string) {
   await requireUser(locale, true);
   const typed = String(q).trim().slice(0, 60);
   return countries.includes(country) && typed.length >= 2 ? searchCities(country, typed, locale) : [];
+}
+
+export async function saveLanguages(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const picked = form.getAll("lang").map(String).filter((l) => (langs as readonly string[]).includes(l));
+  const { error } = await supabase.auth.updateUser({ data: { bb_langs: picked.length ? picked : [locale] } });
+  if (error) redirect(`/${locale}/profile?error=1`);
+  redirect(`/${locale}/profile`);
 }

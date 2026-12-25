@@ -10,13 +10,13 @@ import { swap } from "@/lib/swap";
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-export default function NavBar({ locale, userId, owner, here = "books" }: { locale: Locale; userId: string; owner: boolean; here?: "books" | "swap" }) {
+export default function NavBar({ locale, userId, owner, here = "books", news = 0 }: { locale: Locale; userId: string; owner: boolean; here?: "books" | "swap"; news?: number }) {
   const w = shelf[locale];
   const s = social[locale];
   return (
     <nav className="tabs">
       <Link href={`/${locale}/books`} aria-current={here === "books" ? "page" : undefined}><Icon d="M5 4v16M10 4v16M14 5l5 14M3 21h18" />{w.nav[0]}</Link>
-      <Link href={`/${locale}/swap`} aria-current={here === "swap" ? "page" : undefined}><Icon d="M4 8h14l-4-4M20 16H6l4 4" />{swap[locale].title}</Link>
+      <Link href={`/${locale}/swap`} aria-current={here === "swap" ? "page" : undefined}><Icon d="M4 8h14l-4-4M20 16H6l4 4" />{swap[locale].title}{news > 0 && <b className="badge">{news}</b>}</Link>
       <Link href={`/${locale}/books/add`} className="plus" aria-label={w.addBook}><Icon d="M12 5v14M5 12h14" /></Link>
       <Link href={`/${locale}/friends`}><Icon d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 7M18 15c2.5.7 4 2.7 4 6" />{w.nav[2]}</Link>
       <details>

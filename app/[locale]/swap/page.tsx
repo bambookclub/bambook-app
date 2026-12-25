@@ -7,22 +7,29 @@ import { isOwner } from "@/lib/admin";
 import { diary } from "@/lib/diary";
 import { avatars, friendIds } from "@/lib/people";
 import { about, countries } from "@/lib/profile";
+import { sameBook } from "@/lib/same";
 import { requireUser } from "@/lib/session";
 import { langs, swap, type Kind } from "@/lib/swap";
-import { removeOffer, saveOffer } from "./actions";
+import { answerRequest, askFor, removeOffer, saveOffer } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ book?: string; tab?: string; error?: string }> };
-type Offer = { book_id: string; user_id: string; kind: Kind; price: string | null; contact: string | null; title: string; author: string | null; cover: string | null; name: string; lang: string; country: string; city: string | null; everyone: boolean };
+type Offer = { book_id: string; user_id: string; kind: Kind; price: string | null; title: string; author: string | null; cover: string | null; name: string; lang: string; country: string; city: string | null; everyone: boolean };
 
 export default async function Swap({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const { book: chosen, tab, error: problem } = await searchParams;
   const w = swap[locale];
-  const [{ data, error }, { data: books }, friends] = await Promise.all([
+  const [{ data, error }, { data: books }, friends, contacts, requests, planned] = await Promise.all([
     supabase.from("offers").select("*").order("created_at", { ascending: false }).limit(500),
     supabase.from("books").select("id, title").order("title"),
     friendIds(supabase, user.id),
+    // The rules return my own contacts and those whose owner accepted my request.
+    supabase.from("offer_contacts").select("book_id, contact"),
+    supabase.from("offer_requests").select("book_id, from_id, name, accepted"),
+    supabase.from("books").select("title, author").eq("status", "planned"),
   ]);
+  const contact = new Map((contacts.data ?? []).map((c) => [c.book_id as string, c.contact as string]));
+  const asks = (requests.data ?? []) as { book_id: string; from_id: string; name: string; accepted: boolean }[];
   const offers = (data ?? []) as Offer[];
   const mine = offers.filter((o) => o.user_id === user.id);
   const theirs = offers.filter((o) => o.user_id !== user.id);
@@ -35,13 +42,15 @@ export default async function Swap({ params, searchParams }: Props) {
   const list = countries.map((code) => ({ code, label: regions.of(code) ?? code, english: english.of(code) ?? code })).sort((x, y) => x.label.localeCompare(y.label, locale));
   const languages = langs.map((code) => ({ code, label: code === "other" ? w.other : tongues.of(code) ?? code }));
   const language = (code: string) => languages.find((l) => l.code === code)?.label ?? code;
-  // The reader's own city first, then their country: those are the books they can pick up.
-  const near = (o: Offer) => (o.country !== me?.country ? 0 : o.city && o.city === me.city ? 2 : 1);
+  // Own country first, then own city, then a language the reader reads.
+  const reads = (user.user_metadata?.bb_langs as string[] | undefined) ?? [locale];
+  const near = (o: Offer) => (o.country !== me?.country ? 0 : o.city && o.city === me.city ? 4 : 2) + (reads.includes(o.lang) ? 1 : 0);
   const found: Listed[] = [...theirs].sort((x, y) => near(y) - near(x)).map((o) => ({
     id: o.book_id, title: o.title, author: o.author ?? "", cover: o.cover, kind: w.kinds[o.kind] + (o.price ? ` · ${o.price}` : ""),
     lang: o.lang, language: language(o.lang), country: o.country, countryName: regions.of(o.country) ?? o.country, city: o.city ?? "",
-    name: o.name, photo: photos.get(o.user_id), contact: o.contact,
+    name: o.name, photo: photos.get(o.user_id), contact: contact.get(o.book_id) ?? null, asked: asks.some((r) => r.book_id === o.book_id && r.from_id === user.id),
   }));
+  const wanted = found.filter((o) => o.country === me?.country && (planned.data ?? []).some((b) => sameBook(o, b)));
 
   return (
     <main className="library">
@@ -52,7 +61,8 @@ export default async function Swap({ params, searchParams }: Props) {
         labels={[`${w.find} · ${theirs.length}`, `${w.mine} · ${mine.length}`]}
         panels={[
           <div key="theirs">
-            {theirs.length === 0 ? <p>{w.none}</p> : <OfferList offers={found} w={w} />}
+            {wanted.length > 0 && <p className="news" role="status">{w.nearby}: {wanted.map((o) => o.title).join(", ")}</p>}
+            {theirs.length === 0 ? <p>{w.none}</p> : <OfferList offers={found} w={w} locale={locale} home={me?.country ?? ""} ask={askFor} />}
           </div>,
           <div key="mine">
             {mine.length === 0 && !chosen && <p>{w.noneMine}</p>}
@@ -65,6 +75,20 @@ export default async function Swap({ params, searchParams }: Props) {
                     {o.author && <p className="muted">{o.author}</p>}
                     <p><span className="kind">{w.kinds[o.kind]}{o.price ? ` · ${o.price}` : ""}</span></p>
                     <p className="muted"><small>{[language(o.lang), o.city, regions.of(o.country), o.everyone ? w.everyone : w.friends].filter(Boolean).join(", ")}</small></p>
+                    {asks.filter((r) => r.book_id === o.book_id).map((r) => (
+                      <div key={r.from_id} className="ask">
+                        <p><b>{r.name}</b> {r.accepted ? `— ${w.shared}` : w.theyWant}</p>
+                        {!r.accepted && (
+                          <form action={answerRequest} className="row">
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="book" value={o.book_id} />
+                            <input type="hidden" name="from" value={r.from_id} />
+                            <button className="button" name="yes" value="yes">{w.share}</button>
+                            <button className="button quiet" name="yes" value="no">{w.decline}</button>
+                          </form>
+                        )}
+                      </div>
+                    ))}
                     <form action={removeOffer}>
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="book" value={o.book_id} />
@@ -76,12 +100,12 @@ export default async function Swap({ params, searchParams }: Props) {
             </ul>
             <details className="edit" open={Boolean(chosen) || mine.length === 0}>
               <summary>{w.offer}</summary>
-              <OfferForm key={chosen ?? ""} action={saveOffer} locale={locale} books={books ?? []} chosen={chosen} contact={mine.find((o) => o.contact)?.contact ?? ""} place={{ list, country: me?.country ?? "", city: me?.city ?? "" }} languages={languages} w={w} />
+              <OfferForm key={chosen ?? ""} action={saveOffer} locale={locale} books={books ?? []} chosen={chosen} contact={mine.map((o) => contact.get(o.book_id)).find(Boolean) ?? ""} place={{ list, country: me?.country ?? "", city: me?.city ?? "" }} languages={languages} w={w} />
             </details>
           </div>,
         ]}
       />
-      <NavBar locale={locale} userId={user.id} owner={isOwner(user)} here="swap" />
+      <NavBar locale={locale} userId={user.id} owner={isOwner(user)} here="swap" news={asks.filter((r) => (r.from_id === user.id ? r.accepted : !r.accepted)).length + wanted.length} />
     </main>
   );
 }

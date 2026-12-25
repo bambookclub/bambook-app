@@ -7,7 +7,8 @@ import CountryPicker from "@/components/CountryPicker";
 import PhotoPicker from "@/components/PhotoPicker";
 import Reader from "@/components/Reader";
 import { reading } from "@/lib/reading";
-import { savePhoto, saveProfile } from "./actions";
+import { langs, swap } from "@/lib/swap";
+import { saveLanguages, savePhoto, saveProfile } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; next?: string }> };
 
@@ -26,6 +27,9 @@ export default async function Profile({ params, searchParams }: Props) {
   const list = countries
     .map((code) => ({ code, label: names.of(code) ?? code, english: english.of(code) ?? code }))
     .sort((a, b) => a.label.localeCompare(b.label, locale));
+
+  const tongues = new Intl.DisplayNames([locale], { type: "language" });
+  const reads = (user.user_metadata?.bb_langs as string[] | undefined) ?? [locale];
 
   return (
     <main>
@@ -58,6 +62,18 @@ export default async function Profile({ params, searchParams }: Props) {
         <label className="check"><input type="checkbox" name="adult" value="yes" required defaultChecked={Boolean(mine)} /> {t.adult}</label>
         <button className="button">{t.save}</button>
       </form>
+      {mine && (
+        <form action={saveLanguages} className="stack">
+          <input type="hidden" name="locale" value={locale} />
+          <fieldset className="langs">
+            <legend>{swap[locale].reads}</legend>
+            {langs.filter((l) => l !== "other").map((l) => (
+              <label key={l} className="check"><input type="checkbox" name="lang" value={l} defaultChecked={reads.includes(l)} /> {tongues.of(l)}</label>
+            ))}
+          </fieldset>
+          <button className="button quiet">{swap[locale].saveReads}</button>
+        </form>
+      )}
       <p><Link href={`/${locale}/account`}>{account[locale].title}</Link></p>
     </main>
   );

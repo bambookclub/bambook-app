@@ -39,7 +39,7 @@ export default function OfferForm({ action, locale, books, chosen, contact, plac
         {[true, false].map((v) => <button key={String(v)} type="button" aria-selected={everyone === v} onClick={() => setEveryone(v)}>{v ? w.everyone : w.friends}</button>)}
       </div>
       <input type="hidden" name="everyone" value={everyone ? "yes" : "no"} />
-      <label>{w.contact}<input name="contact" maxLength={100} defaultValue={contact} /></label>
+      <label>{w.contact}<input name="contact" required maxLength={100} defaultValue={contact} /></label>
       <p className="muted"><small>{w.contactHint}</small></p>
       <button className="button">{w.publish}</button>
     </form>
