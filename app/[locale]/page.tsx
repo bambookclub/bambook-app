@@ -27,11 +27,12 @@ export default async function Home({ params, searchParams }: Props) {
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   const news = supabase && user ? await levelNews(supabase) : [];
   return (
-    <main>
+    <main className="home">
       <header>
         <p className="brand">BamBookClub</p>
         <LangSelect current={locale} options={locales.map((code) => ({ code, name: dictionaries[code].names }))} />
       </header>
+      <div className="home-intro">
       <Shelf />
       <div className="hero">
       <h1>{t.tagline}</h1>
@@ -45,9 +46,12 @@ export default async function Home({ params, searchParams }: Props) {
         </form>
       )}
       </div>
+      </div>
+      <div className="home-menu">
       <LevelNews locale={locale} news={news} />
       <AppGrid locale={locale} signedIn={Boolean(user)} canSignIn={canSignIn} />
       <InstallApp label={extra[locale].install} iphone={extra[locale].iphone} />
+      </div>
       <footer className="legal"><Link href={`/${locale}/rules`}>{terms[locale].title}</Link><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
     </main>
   );
