@@ -1,0 +1,31 @@
+# Creates the two notification keys once and stores them in Cloudflare. Nobody sees them.
+name: Notification keys
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/push-keys.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  keys:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 7643bcc82a89b696817a2c66e27abb5f
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Create keys if there are none
+        run: |
+          set -euo pipefail
+          names=$(npx wrangler secret list --format json)
+          found=$(echo "$names" | grep -oE 'VAPID_(PUBLIC|PRIVATE)_KEY' | sort -u | wc -l || true)
+          if [ "$found" -eq 2 ]; then echo "Keys are already there, nothing changed."; exit 0; fi
+          if [ "$found" -ne 0 ]; then echo "Only one of the two keys exists, not touching it."; exit 1; fi
+          node scripts/vapid.mjs | npx wrangler secret bulk
+          npx wrangler secret list --format json | grep -oE 'VAPID_(PUBLIC|PRIVATE)_KEY' | sort -u
