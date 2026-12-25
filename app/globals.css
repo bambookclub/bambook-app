@@ -110,7 +110,7 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .icon { width: 4rem; height: 4rem; border-radius: 1.05rem; display: grid; place-items: center; background: linear-gradient(160deg, var(--from), var(--to)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25); }
 .icon svg { width: 2.1rem; height: 2.1rem; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .icon.books { --from: #7faa45; --to: #3f6b2a; }
-.icon.year { --from: #d8ab45; --to: #8f6518; }
+.icon.swap { --from: #d8ab45; --to: #8f6518; }
 .icon.friends { --from: #3f9a7a; --to: #1d5a47; }
 .icon.clubs { --from: #b0764a; --to: #6b3f22; }
 .icon.top { --from: #e2bc3a; --to: #a67c0c; }
