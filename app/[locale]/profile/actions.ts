@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { searchCities } from "@/lib/cities";
 import { field } from "@/lib/forms";
 import { ages, countries, safeNext } from "@/lib/profile";
+import { rulesVersion } from "@/lib/terms";
 import { requireUser } from "@/lib/session";
 
 export async function saveProfile(form: FormData) {
@@ -13,11 +14,11 @@ export async function saveProfile(form: FormData) {
   const name = field(form, "name", 60);
   const country = field(form, "country", 2);
   const age = field(form, "age", 5);
-  if (!name || !countries.includes(country) || !(ages as readonly string[]).includes(age) || form.get("adult") !== "yes") {
+  if (!name || !countries.includes(country) || !(ages as readonly string[]).includes(age) || form.get("adult") !== "yes" || form.get("rules") !== "yes") {
     redirect(`/${locale}/profile?error=1`);
   }
   const saved = await supabase.from("profiles").upsert({ id: user.id, display_name: name, locale }, { onConflict: "id" });
-  const meta = await supabase.auth.updateUser({ data: { bb_profile: { country, city: field(form, "city", 60), age } } });
+  const meta = await supabase.auth.updateUser({ data: { bb_profile: { country, city: field(form, "city", 60), age, rules: rulesVersion } } });
   if (saved.error || meta.error) redirect(`/${locale}/profile?error=1`);
   redirect(next);
 }

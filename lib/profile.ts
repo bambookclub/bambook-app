@@ -8,7 +8,7 @@ export const countries = ("AD AE AL AM AR AT AU AZ BA BD BE BG BR BY CA CH CL CN
   "SM TH TJ TM TN TR TW UA US UZ VN ZA").split(" ");
 
 /** What the person told us; kept with the sign-in record, so it is deleted and exported with the account. */
-export type About = { country: string; city: string; age: string };
+export type About = { country: string; city: string; age: string; rules?: string };
 export const about = (metadata: Record<string, unknown> | undefined) => (metadata?.bb_profile ?? null) as About | null;
 
 /** Only our own pages in the same language may be a destination after saving. */

@@ -73,6 +73,8 @@ h2 { font: 650 1.35rem/1.25 var(--serif); margin: 2rem 0 .5rem; }
 textarea[readonly] { width: 100%; }
 .check { display: flex; gap: .6rem; align-items: flex-start; }
 .check input { width: auto; margin-top: .3rem; }
+.stack label.check, .filters label.check, .langs label.check { display: flex; align-items: center; gap: .6rem; }
+.check input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; }
 
 .scanner video { width: 100%; border-radius: .8rem; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
 
@@ -309,3 +311,6 @@ main:has(> nav.tabs) .chosen { bottom: 4.6rem; }
 body:has(> .home-app) main > header:first-child { padding-right: 6.25rem; }
 body:has(> .home-app) main > h1:first-child { padding-right: 6.25rem; }
 .library > header { margin-top: .9rem; }
+footer.legal { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.25rem; padding: 0 1.25rem 1.5rem; font-size: .8125rem; }
+footer.legal a { color: var(--muted); }
+body:has(nav.tabs) > footer.legal { padding-bottom: 7rem; margin-top: -5rem; }

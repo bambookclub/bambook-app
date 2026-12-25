@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/session";
 import CountryPicker from "@/components/CountryPicker";
 import PhotoPicker from "@/components/PhotoPicker";
 import Reader from "@/components/Reader";
+import { rulesVersion, terms } from "@/lib/terms";
 import { reading } from "@/lib/reading";
 import { langs, swap } from "@/lib/swap";
 import { saveLanguages, savePhoto, saveProfile } from "./actions";
@@ -62,8 +63,9 @@ export default async function Profile({ params, searchParams }: Props) {
             {ages.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
-        <p><small><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></small></p>
+        <p><small><Link href={`/${locale}/rules`}>{terms[locale].title}</Link> · <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></small></p>
         <label className="check"><input type="checkbox" name="adult" value="yes" required defaultChecked={Boolean(mine)} /> {t.adult}</label>
+        <label className="check"><input type="checkbox" name="rules" value="yes" required defaultChecked={mine?.rules === rulesVersion} /> {terms[locale].accept}</label>
         <button className="button">{t.save}</button>
       </form>
       {mine && (
