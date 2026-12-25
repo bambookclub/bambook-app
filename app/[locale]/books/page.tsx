@@ -3,8 +3,10 @@ import AutoCovers from "@/components/AutoCovers";
 import BookTabs from "@/components/BookTabs";
 import Cover from "@/components/Cover";
 import FinishedShelf from "@/components/FinishedShelf";
+import Goal from "@/components/Goal";
+import { bulkWords } from "@/lib/bulk";
 import { aiReady } from "@/lib/ai";
-import { genreName, isGenre, sortWords } from "@/lib/genres";
+import { genreName, genres, isGenre, sortWords } from "@/lib/genres";
 import { detectGenres } from "./genres";
 import NavBar from "@/components/NavBar";
 import RateSheet from "@/components/RateSheet";
@@ -21,7 +23,7 @@ import { about } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import { swap } from "@/lib/swap";
 import { shelf } from "@/lib/shelf";
-import { finishBook } from "./actions";
+import { editMany, finishBook, saveGoal } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string; added?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null; rating: number | null; genre?: string | null };
@@ -41,6 +43,8 @@ export default async function Books({ params, searchParams }: Props) {
   const { error: problem, tab, added } = await searchParams;
   const failed = Boolean(error) || Boolean(problem);
   const { level } = readingYear(books.filter((b) => b.status === "finished").map((b) => b.finished_on));
+  const year = String(new Date().getFullYear());
+  const thisYear = books.filter((b) => b.status === "finished" && b.finished_on?.startsWith(year)).length;
   const current = books.filter((b) => b.status === "reading");
   const rows = (["finished", "planned", "dropped"] as const)
     .map((status) => ({ status, list: books.filter((b) => b.status === status) }))
@@ -81,6 +85,8 @@ export default async function Books({ params, searchParams }: Props) {
         <p><Link className="button" href={`/${locale}/books/add`}>{w.addBook}</Link></p>
       )}
 
+      {books.length > 0 && <Goal locale={locale} goal={Number(user.user_metadata?.bb_goal) || 0} done={thisYear} action={saveGoal} />}
+
       <ShelfSearch books={books.map(({ id, title, author, cover }) => ({ id, title, author, cover, notes: notes.get(id) }))} locale={locale} label={extra[locale].find} nothing={extra[locale].nothing}>
       {/* One group at a time, so a long "finished" shelf never pushes "want to read" off the screen. */}
       {rows.length > 0 && (
@@ -89,7 +95,7 @@ export default async function Books({ params, searchParams }: Props) {
           start={asked >= 0 ? asked : undefined}
           labels={rows.map(({ status, list }) => `${t.statuses[status]} · ${list.length}`)}
           panels={rows.map(({ status, list }) => (
-            <FinishedShelf key={status} unread={status !== "finished"} locale={locale} words={sortWords[locale]} add={{ href: `/${locale}/books/add`, label: w.addBook }}
+            <FinishedShelf key={status} bulk={{ words: bulkWords[locale], save: editMany, genres: "genre" in list[0] ? genres.map((g): [string, string] => [g, genreName(locale, g)]) : undefined }} unread={status !== "finished"} locale={locale} words={sortWords[locale]} add={{ href: `/${locale}/books/add`, label: w.addBook }}
               // Genres need the database column and the AI, which only the Cloudflare site has.
               detect={aiReady() && "genre" in list[0] ? detectGenres : undefined}
               books={list.map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, notes: notes.get(b.id), year: b.finished_on?.slice(0, 4) ?? "", genre: isGenre(b.genre) ? genreName(locale, b.genre) : "", rating: status === "finished" ? Number(b.rating ?? 0) : 0 }))} />

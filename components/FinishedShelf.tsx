@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Cover from "./Cover";
+import Send from "./Send";
 
 export type Shelved = { id: string; title: string; author: string | null; cover?: string | null; notes?: number; year: string; genre: string; rating: number };
 type Words = { sort: string; added: string; year: string; author: string; genre: string; rating: string; title: string; none: string; detect: string; detectHint: string; covers: string; list: string; table: string; genreOne: string; yearCol: string; book: string };
@@ -21,10 +22,17 @@ function Detect({ label }: { label: string }) {
   return <button className="button quiet" disabled={pending}>{pending ? "…" : label}</button>;
 }
 
-type Props = { books: Shelved[]; locale: string; words: Words; add: { href: string; label: string }; detect?: (form: FormData) => Promise<void>; unread?: boolean };
+type Bulk = { words: { many: string; cancel: string; all: string; chosen: string; year: string; genre: string; apply: string }; genres?: [string, string][]; save: (form: FormData) => Promise<void> };
+type Props = { books: Shelved[]; locale: string; words: Words; add: { href: string; label: string }; detect?: (form: FormData) => Promise<void>; unread?: boolean; bulk: Bulk };
 
 /** A shelf as covers, a list or a table, in the order the reader chooses; both choices are remembered on this device. */
-export default function FinishedShelf({ books, locale, words, add, detect, unread }: Props) {
+export default function FinishedShelf({ books, locale, words, add, detect, unread, bulk }: Props) {
+  // null: not choosing; otherwise the ticked books.
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const tick = (id: string) => setPicked((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
+  // Books not read yet have no year, so without genres there is nothing to change.
+  const editable = !unread || Boolean(bulk.genres);
+  const thisYear = new Date().getFullYear();
   const [view, setView] = useState<View>("covers");
   useEffect(() => {
     const read = () => setView(views.find((v) => v === localStorage.getItem("bb-view")) ?? "covers");
@@ -115,6 +123,12 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
           </ul>
         </section>
       ))}
+      {view === "table" && editable && (
+        <p className="bulk-switch">
+          <button type="button" className="button quiet" onClick={() => setPicked(picked ? null : new Set())}>{picked ? bulk.words.cancel : bulk.words.many}</button>
+          {picked && <label><input type="checkbox" checked={picked.size === books.length} onChange={(e) => setPicked(new Set(e.target.checked ? books.map((b) => b.id) : []))} /> {bulk.words.all}</label>}
+        </p>
+      )}
       {view === "table" && (
         <table className="book-table">
           <thead>
@@ -130,7 +144,13 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
               {name && <tr className="group"><th colSpan={4}>{name} · {list.length}</th></tr>}
               {list.map((b) => (
                 <tr key={b.id}>
-                  <td><Link href={href(b)}>{b.title}</Link>{b.author && <span className="muted">{b.author}</span>}</td>
+                  <td>
+                    {picked ? (
+                      <label className="tick"><input type="checkbox" checked={picked.has(b.id)} onChange={() => tick(b.id)} /><span>{b.title}{b.author && <span className="muted">{b.author}</span>}</span></label>
+                    ) : (
+                      <><Link href={href(b)}>{b.title}</Link>{b.author && <span className="muted">{b.author}</span>}</>
+                    )}
+                  </td>
                   <td className="wide">{b.genre}</td>
                   {!unread && <td>{b.year}</td>}
                   {!unread && <td>{b.rating ? b.rating.toLocaleString(locale) : ""}</td>}
@@ -140,7 +160,27 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
           ))}
         </table>
       )}
-      {view !== "covers" && <p><Link className="button quiet" href={add.href}>+ {add.label}</Link></p>}
+      {view === "table" && picked && picked.size > 0 && (
+        <form className="bulk" action={async (form) => { await bulk.save(form); setPicked(null); }}>
+          <input type="hidden" name="locale" value={locale} />
+          {[...picked].map((id) => <input key={id} type="hidden" name="id" value={id} />)}
+          <b>{bulk.words.chosen.replace("{n}", String(picked.size))}</b>
+          {!unread && (
+            <select name="year" defaultValue="" aria-label={words.yearCol}>
+              <option value="">{bulk.words.year}</option>
+              {Array.from({ length: 40 }, (_, i) => thisYear - i).map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          )}
+          {bulk.genres && (
+            <select name="genre" defaultValue="" aria-label={words.genreOne}>
+              <option value="">{bulk.words.genre}</option>
+              {bulk.genres.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          )}
+          <Send label={bulk.words.apply} />
+        </form>
+      )}
+      {view !== "covers" && !picked && <p><Link className="button quiet" href={add.href}>+ {add.label}</Link></p>}
     </>
   );
 }

@@ -139,6 +139,35 @@ export async function updateBook(form: FormData) {
   redirect(`/${locale}/books/${id}`);
 }
 
+/** One year or genre for all the ticked books. */
+export async function editMany(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const ids = form.getAll("id").map(String).filter((id) => /^[0-9a-f-]{36}$/.test(id)).slice(0, 200);
+  if (!ids.length) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const year = field(form, "year", 4);
+  const genre = field(form, "genre", 12);
+  const failed: unknown[] = [];
+  if (year) {
+    const { data } = await supabase.from("books").select("id, finished_on").eq("status", "finished").in("id", ids);
+    const day = readOn(year, null, today);
+    // A book already read in that year keeps its exact day.
+    const moved = (data ?? []).filter((b) => !b.finished_on?.startsWith(year)).map((b) => b.id);
+    if (moved.length) failed.push((await supabase.from("books").update({ finished_on: day }).in("id", moved)).error);
+  }
+  if (isGenre(genre)) failed.push((await supabase.from("books").update({ genre }).in("id", ids)).error);
+  if (failed.some(Boolean)) redirect(`/${locale}/books?error=1`);
+  revalidatePath(`/${locale}/books`);
+}
+
+export async function saveGoal(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const goal = Math.min(999, Math.max(0, Math.round(Number(form.get("goal")) || 0)));
+  const { error } = await supabase.auth.updateUser({ data: { bb_goal: goal } });
+  if (error) redirect(`/${locale}/books?error=1`);
+  revalidatePath(`/${locale}/books`);
+}
+
 export async function deleteBook(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "id", 36);

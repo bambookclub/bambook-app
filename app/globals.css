@@ -372,3 +372,22 @@ footer.legal a { color: var(--muted); }
 .book-table td span { display: block; font-size: .8rem; }
 .book-table tr.group th { padding-top: 1.1rem; color: var(--muted); }
 @media (max-width: 30rem) { .book-table .wide { display: none; } }
+
+/* Changing many books at once */
+.bulk-switch { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin: .6rem 0; }
+.bulk-switch input, .tick input { width: 1.15rem; height: 1.15rem; padding: 0; accent-color: var(--bamboo); }
+.book-table .tick { display: flex; align-items: flex-start; gap: .6rem; }
+.book-table .tick input { flex: none; margin: .1rem 0 0; }
+.book-table .tick > span { display: block; font-size: inherit; }
+.bulk { position: sticky; bottom: 5.2rem; z-index: 4; display: grid; gap: .5rem; margin-top: .8rem; padding: .9rem; border: 1px solid var(--bamboo); border-radius: 1rem; background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
+
+/* The yearly goal */
+.goal { margin: .8rem 0; }
+section.goal { padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+section.goal p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .4rem; }
+section.goal progress { width: 100%; height: .6rem; accent-color: var(--bamboo); }
+section.goal small { display: block; }
+section.goal details summary { font-size: .85rem; margin-bottom: 0; }
+.goal-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
+.goal-form input[type="number"] { width: 6rem; }
+.goal-form small { flex-basis: 100%; }
