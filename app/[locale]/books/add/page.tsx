@@ -47,7 +47,7 @@ export default async function Add({ params, searchParams }: Props) {
           {words.map((word) => <Link key={word} href={`/${locale}/books/add?q=${encodeURIComponent(word)}${code && `&code=${code}`}`} replace>{word}</Link>)}
         </nav>
       )}
-      {search && !missed && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} isbn={isbn} code={code} known={known ?? null} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
+      {search && !missed && <AddBook action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} isbn={isbn} code={code} known={known ?? null} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
       <Scanner path={`/${locale}/books/add`} {...scan[locale]} button={w.barcode} />
       <ImportBooks action={importBooks} locale={locale} w={extra[locale]} />
       <NavBar locale={locale} supabase={supabase} user={user} />

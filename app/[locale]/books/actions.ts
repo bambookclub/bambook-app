@@ -151,12 +151,18 @@ export async function logReading(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "id", 36);
   const unit = field(form, "unit", 7) === "percent" ? "percent" : "page";
-  const last = (await marks(supabase, id))?.at(-1);
+  const before = (await marks(supabase, id)) ?? [];
+  const last = before.at(-1);
+  const day = theDay(field(form, "day", 10));
   const total = unit === "percent" ? 100 : Math.round(Number(form.get("total")) || (last?.unit === "page" ? last.total : 0));
   const pos = Math.round(Number(form.get("pos")));
   if (!(total >= 1 && total <= 10000 && pos >= 0 && pos <= total)) redirect(`/${locale}/books/${id}?error=1`);
   const { error } = await supabase.from("reading_log")
-    .upsert({ book_id: id, day: theDay(field(form, "day", 10)), pos, total, unit }, { onConflict: "book_id,day" });
+    .upsert({
+      book_id: id, day, pos, total, unit,
+      // Only the book's very first day can be its beginning.
+      ...(!before.some((m) => m.day < day) && { fresh: form.get("fresh") === "on" }),
+    }, { onConflict: "book_id,day" });
   if (error) redirect(`/${locale}/books/${id}?error=1`);
   revalidatePath(`/${locale}/books/${id}`);
 }

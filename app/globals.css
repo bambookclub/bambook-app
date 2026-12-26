@@ -490,3 +490,5 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
 .calendar > * > i { font-style: normal; font-size: .75rem; }
 .calendar .cover i { display: none; }
 .calendar a > i { position: absolute; right: 2px; bottom: 2px; padding: 0 .25rem; border-radius: 4px; background: #000a; color: #fff; }
+.reading .begun { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+.reading .begun input { width: 1.3rem; height: 1.3rem; min-height: 0; flex: none; }

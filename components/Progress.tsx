@@ -26,7 +26,7 @@ export default function Progress({ locale, id, marks, action }: { locale: string
           <p>{percent ? w.stopped.replace("{n}", String(last.pos)) : w.at.replace("{n}", String(last.pos)).replace("{of}", String(last.total))}</p>
           {now > 0 && <p><b>{w.today}: {percent ? `+${now}%` : w.plus.replace("{n}", String(now))}</b></p>}
           {left > 0 && <p className="muted">{w.left.replace("{n}", String(left))}</p>}
-          {marks.length === 1 && <p className="muted">{w.first}</p>}
+          {marks.length === 1 && !last.fresh && <p className="muted">{w.first}</p>}
         </>
       )}
       <form action={action} className="stack" key={`${last?.day}-${last?.pos}-${last?.unit}`}>
@@ -39,6 +39,9 @@ export default function Progress({ locale, id, marks, action }: { locale: string
         </div>
         <label>{w.where}<input key={unit} name="pos" type="number" inputMode="numeric" min={0} max={unit === "percent" ? 100 : 10000} required defaultValue={last?.unit === unit ? last.pos : undefined} /></label>
         {unit === "page" && <label>{w.total}<input name="total" type="number" inputMode="numeric" min={1} max={10000} required defaultValue={last?.unit === "page" ? last.total : undefined} /></label>}
+        {(!last || (marks.length === 1 && (!day || last.day >= day))) && (
+          <label className="begun"><input type="checkbox" name="fresh" defaultChecked={Boolean(last?.fresh)} />{w.begun}</label>
+        )}
         <button className="button">{w.save}</button>
       </form>
       <p className="center"><Link href={`/${locale}/reading`}>{w.open} →</Link></p>

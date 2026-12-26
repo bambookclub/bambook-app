@@ -1,7 +1,7 @@
 # Deleting a person must leave no row of theirs in any table of the D1 schema.
 import pathlib, sqlite3
 db = sqlite3.connect(":memory:")
-for f in ("0001_init.sql", "0004_reading_log.sql"):
+for f in ("0001_init.sql", "0004_reading_log.sql", "0005_reading_start.sql"):
     db.executescript(pathlib.Path(__file__).parent.parent.joinpath("d1/migrations", f).read_text())
 db.execute("pragma foreign_keys = on")
 q = db.execute

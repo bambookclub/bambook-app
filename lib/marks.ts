@@ -5,7 +5,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 /** The signed-in reader's marks, for one book or for all of them, oldest first. */
 export async function marks(supabase: Client, book?: string) {
-  const all = supabase.from("reading_log").select("book_id, day, pos, total, unit").order("day", { ascending: true });
+  const all = supabase.from("reading_log").select("book_id, day, pos, total, unit, fresh").order("day", { ascending: true });
   const { data, error } = await (book ? all.eq("book_id", book) : all);
   return error ? null : ((data ?? []) as Mark[]);
 }

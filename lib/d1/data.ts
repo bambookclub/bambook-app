@@ -66,7 +66,7 @@ const tables: Record<string, Table> = {
   // The database refuses a note, photo or review on somebody else's book (book_id and user_id together).
   notes: own("id user_id book_id kind body created_at", "id"),
   book_photos: own("book_id user_id data updated_at", "book_id"),
-  reading_log: own("book_id user_id day pos total unit created_at", "book_id day"),
+  reading_log: own("book_id user_id day pos total unit fresh created_at", "book_id day", { booleans: ["fresh"] }),
   sharing: own("user_id counts ratings shelf", "user_id", { booleans: list("counts ratings") }),
   reviews: own("book_id user_id title author body created_at", "book_id", { read: (me) => either(sql("reviews.user_id = ?", me), friends(me, "reviews.user_id")) }),
   offers: own("book_id user_id kind price title author cover name lang country city everyone condition note reserved created_at", "book_id", {

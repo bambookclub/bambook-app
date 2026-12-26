@@ -7,6 +7,9 @@ assert.deepEqual(steps([m("2026-12-02", 30), m("2026-12-01", 10), m("2026-12-03"
 assert.deepEqual(steps([m("2026-12-01", 10), m("2026-12-02", 50, "b"), m("2026-12-03", 15)]).map((s) => s.read), [0, 0, 5]);
 assert.equal(daysLeft([m("2026-12-01", 10), m("2026-12-02", 30)]), 4);
 assert.equal(daysLeft([m("2026-12-01", 10)]), 0);
+// Begun that day: the first mark counts from zero.
+assert.deepEqual(steps([{ ...m("2026-12-01", 20), fresh: true }]).map((s) => s.read), [20]);
+assert.equal(daysLeft([{ ...m("2026-12-01", 20), fresh: true }]), 4);
 const now = Date.parse("2026-12-26T23:30:00Z");
 assert.equal(theDay("2026-12-27", now), "2026-12-27");
 assert.equal(theDay("2030-01-01", now), "2026-12-26");

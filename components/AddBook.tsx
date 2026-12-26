@@ -43,6 +43,16 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
   const [author, setAuthor] = useState(known?.author ?? "");
   // Each of several books keeps its own stars, by its place in the list.
   const [stars, setStars] = useState<Record<number, number>>({});
+  // A new search brings a new list. A catalogue may answer late, so what is being typed by hand stays.
+  const [seen, setSeen] = useState(q);
+  if (seen !== q) {
+    const typing = !known && picked.includes(-1);
+    setSeen(q);
+    setPicked(known || typing ? [-1] : []);
+    setStars({});
+    if (!typing || title === seen) setTitle(known?.title ?? (isbn ? "" : q));
+    if (!typing) setAuthor(known?.author ?? "");
+  }
   // A book already on the shelf is opened instead of being added twice.
   const owned = (b: { title: string; author: string }) => mine.find((m) => sameBook(m, b));
   const manual = { title: title.trim(), author: author.trim(), isbn, url: "", cover: "" };
@@ -81,13 +91,13 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
         <li className={picked.includes(-1) ? "open" : ""}>
           <button type="button" className="pick" aria-pressed={picked.includes(-1)} onClick={() => toggle(-1)}>
             <span><strong>{w.missing}</strong><small>{w.byTitle}</small></span>
-            <b className="mark" aria-hidden="true">{picked.includes(-1) ? "✓" : "+"}</b>
+            <b className="mark" aria-hidden="true">{picked.includes(-1) ? "✕" : "+"}</b>
           </button>
           {picked.includes(-1) && (
             <>
               {/* Enter in these boxes must not send the form with the first button's place */}
-              <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
-              <input value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} maxLength={200} placeholder={t.author} aria-label={t.author} />
+              <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} maxLength={300} placeholder={t.bookTitle} aria-label={t.bookTitle} />
+              <input value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} maxLength={200} placeholder={t.author} aria-label={t.author} />
               {owned(manual) && <Link className="have" href={`/${locale}/books/${owned(manual)!.id}`}>{w.onShelf} →</Link>}
             </>
           )}
@@ -97,7 +107,7 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
       {/* Always at the bottom of the screen, so nothing has to be scrolled to. */}
       {books.length > 0 && (
         <div className="chosen">
-          <p aria-live="polite">{w.picked.replace("{n}", String(books.length))}</p>
+          <p aria-live="polite">{w.picked.replace("{n}", String(books.length))}. {w.where}</p>
           <Where books={books} t={t} w={w} rate={(key, v) => setStars((s) => ({ ...s, [key]: v }))} />
         </div>
       )}
