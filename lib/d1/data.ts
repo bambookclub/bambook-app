@@ -404,6 +404,14 @@ const calls: Record<string, Call> = {
       on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, locale = excluded.locale`, a.p_endpoint, me, a.p_p256dh, a.p_auth, a.p_locale));
     return null;
   },
+  // What other readers called the book with this barcode, for catalogues that do not know it. Title and
+  // author only, never whose it is; guests' typing is not passed on.
+  async known_isbn(db, me, { p_isbn }) {
+    if (!/^97[89]\d{10}$/.test(p_isbn)) return [];
+    return run(db, sql(`select b.title, b.author from books b join users u on u.id = b.user_id
+      where b.isbn = ? and b.user_id <> ? and json_extract(u.meta, '$.guest') is not 1
+      group by b.title, b.author order by count(*) desc, max(b.created_at) desc limit 1`, p_isbn, me));
+  },
   // The other side of a talk. Nothing for anyone who is not one of its two people.
   async push_targets_chat(db, me, { p_book, p_from }) {
     return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from offer_requests r

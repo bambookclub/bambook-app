@@ -20,6 +20,15 @@ const no = async (q) => { const r = await q; assert.notEqual(r.error, null, "sho
 const size = async (q) => (await ok(q)).length;
 
 assert.ok((await nobody.from("books").select("*")).error);
+
+// A barcode's title and author are shared, never the owner; the reader's own and guests' books are not offered.
+await ok(a.from("books").insert({ title: "Scanned", author: "Writer", isbn: "9786178691547" }));
+assert.deepEqual(await ok(b.rpc("known_isbn", { p_isbn: "9786178691547" })), [{ title: "Scanned", author: "Writer" }]);
+assert.equal((await ok(a.rpc("known_isbn", { p_isbn: "9786178691547" }))).length, 0);
+raw.prepare("update users set meta = '{\"guest\":true}' where id = ?").run(A);
+assert.equal((await ok(b.rpc("known_isbn", { p_isbn: "9786178691547" }))).length, 0);
+raw.prepare("update users set meta = '{}' where id = ?").run(A);
+await ok(a.from("books").delete().eq("isbn", "9786178691547"));
 const book = await ok(a.from("books").insert({ title: "Book", rating: 4.5 }).select("id").single());
 await ok(a.from("notes").insert({ book_id: book.id, body: "secret" }));
 await no(a.from("books").insert({ title: "Bad", rating: 4.3 }));

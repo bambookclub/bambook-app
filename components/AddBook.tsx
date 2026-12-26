@@ -12,7 +12,7 @@ import RateSheet from "./RateSheet";
 
 type Props = {
   action: (form: FormData) => void; locale: string; q: string; results: Found[];
-  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean; isbn: string;
+  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean; isbn: string; known: { title: string; author: string | null } | null;
 };
 
 type Pick = { key: number; title: string; author: string; isbn: string; url: string; cover: string; rating: number };
@@ -35,11 +35,12 @@ function Where({ books, t, w, rate }: { books: Pick[]; t: Props["t"]; w: Props["
 }
 
 /** Tick one book or several (a whole series), then say once where they go. */
-export default function AddBook({ action, locale, q, results, t, w, mine, hint, isbn }: Props) {
+export default function AddBook({ action, locale, q, results, t, w, mine, hint, isbn, known }: Props) {
   // -1 is "not in the list".
-  const [picked, setPicked] = useState<number[]>([]);
-  const [title, setTitle] = useState(isbn ? "" : q);
-  const [author, setAuthor] = useState("");
+  // A remembered book comes ticked, with its words open to correction.
+  const [picked, setPicked] = useState<number[]>(known ? [-1] : []);
+  const [title, setTitle] = useState(known?.title ?? (isbn ? "" : q));
+  const [author, setAuthor] = useState(known?.author ?? "");
   // Each of several books keeps its own stars, by its place in the list.
   const [stars, setStars] = useState<Record<number, number>>({});
   // A book already on the shelf is opened instead of being added twice.
@@ -55,7 +56,7 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="books" value={JSON.stringify(books)} />
 
-      {!results.length && hint && <p className="muted" role="status">{isbn ? w.noBarcode : w.noMatch}</p>}
+      {!results.length && hint && <p className="muted" role="status">{known ? w.known : isbn ? w.noBarcode : w.noMatch}</p>}
 
       <ul className="choices">
         {results.map((r, i) => {
