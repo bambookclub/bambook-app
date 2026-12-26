@@ -18,10 +18,14 @@ export default function Scanner({ path, button, hint, stop, noCamera }: Props) {
     (async () => {
       try {
         // Loaded only when the camera is opened, so the page itself stays light.
-        const { BrowserMultiFormatOneDReader } = await import("@zxing/browser");
+        const [{ BrowserMultiFormatOneDReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
         if (closed || !video.current) return;
-        const started = await new BrowserMultiFormatOneDReader().decodeFromConstraints(
-          { video: { facingMode: "environment" } },
+        // Books carry EAN-13. Looking only for it, and harder, finds smaller and tilted codes.
+        const hints = new Map<number, unknown>([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]], [DecodeHintType.TRY_HARDER, true]]);
+        const reader = new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: 120 });
+        const started = await reader.decodeFromConstraints(
+          // A sharp picture is what lets the code be read from further away; the default is very coarse.
+          { video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } },
           video.current,
           (result) => {
             const isbn = result && toIsbn(result.getText());
@@ -32,6 +36,9 @@ export default function Scanner({ path, button, hint, stop, noCamera }: Props) {
           },
         );
         controls = started;
+        // Keeps refocusing as the book moves, where the camera allows it.
+        const track = (video.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+        track?.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
         if (closed) started.stop();
       } catch {
         if (!closed) {
