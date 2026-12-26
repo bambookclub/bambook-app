@@ -21,10 +21,15 @@ jobs:
         run: test -n "$NEXT_PUBLIC_SUPABASE_URL" && test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY"
       - run: npm ci
       - run: npx opennextjs-cloudflare build
-      # Nothing is published unless the data rules and the phone screens pass.
+      # Nothing is published unless the data rules, the phone screens and the tasks pass.
       - run: npm run test:db
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:screens
+      # A tester's tasks by tapping, on Chrome and on the engine of iPhone and iPad Safari.
+      - run: npm run test:flows
+      - run: npm run test:flows
+        env:
+          BROWSER: webkit
       - run: npx opennextjs-cloudflare deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

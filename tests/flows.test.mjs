@@ -1,0 +1,171 @@
+// A tester's tasks, done by tapping, including the taps a person makes by mistake. Each bug a
+// reader finds gets a step here. Needs a finished `opennextjs-cloudflare build`; the database is
+// thrown away. Catalogues may or may not answer, so only hand-typed books are added.
+// BROWSER=webkit runs it on the engine of iPhone and iPad Safari.
+import { spawn, execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import * as playwright from "playwright";
+
+const engine = process.env.BROWSER || "chromium";
+const config = "wrangler.local.jsonc";
+const port = 8789;
+const base = `http://localhost:${port}`;
+const state = ".wrangler/flows";
+writeFileSync(config, readFileSync("wrangler.jsonc", "utf8").split("\n").filter((l) => !/"ai"\s*:/.test(l)).join("\n"));
+rmSync(state, { recursive: true, force: true });
+const d1 = (...args) => execFileSync("npx", ["wrangler", "d1", ...args, "--local", "-c", config, "--persist-to", state], { stdio: "pipe" }).toString();
+d1("migrations", "apply", "DB");
+d1("execute", "DB", "--file", "tests/screens.seed.sql");
+const server = spawn("npx", ["wrangler", "dev", "--local", "-c", config, "--port", String(port), "--persist-to", state, "--var", "GOOGLE_CLIENT_SECRET:local-dummy"], { stdio: "ignore", detached: true });
+const rows = (sql) => JSON.parse(d1("execute", "DB", "--json", "--command", sql))[0].results;
+
+const problems = [];
+let browser;
+try {
+  for (let i = 0; ; i++) {
+    try { await fetch(base); break; } catch { if (i > 60) throw new Error("the app did not start"); await new Promise((r) => setTimeout(r, 1000)); }
+  }
+  browser = await playwright[engine].launch();
+  const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, ...(engine !== "firefox" && { isMobile: true }) };
+  const context = await browser.newContext(phone);
+  // WebKit keeps a "secure" cookie off plain http, so the reader's is set by hand.
+  await context.addCookies([{ name: "bb_session", value: "t1", url: base }]);
+  const page = await context.newPage();
+  page.on("pageerror", (e) => problems.push(`${page.url()}: ${e.message}`));
+
+  const task = async (name, run) => {
+    try { await run(); console.log("ok   ", name); } catch (e) { problems.push(`${name}: ${e.message.split("\n")[0]}`); console.log("FAIL ", name); }
+  };
+  const equal = (got, wanted, what) => { if (got !== wanted) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(wanted)}`); };
+  const books = (title) => rows(`select status, rating, isbn from books where title = '${title}'`);
+  const open = (path) => page.goto(base + path, { waitUntil: "networkidle" });
+  const missing = () => page.locator(".choices strong", { hasText: "Нет в списке" });
+  const boxes = () => page.locator(".choices input");
+  const place = (name) => page.locator(".where").getByRole("button", { name, exact: true });
+
+  /** Search for something and open the boxes for a book typed by hand. */
+  async function byHand(title, search = title) {
+    await open("/ru/books/add");
+    await page.locator("input[name=q]").fill(search);
+    await missing().waitFor({ timeout: 40000 });
+    await missing().click();
+    await boxes().first().fill(title);
+  }
+
+  for (const [name, status, title] of [["Хочу прочитать", "planned", "Ручная один"], ["Читаю", "reading", "Ручная два"]]) {
+    await task(`a book typed by hand goes to «${name}»`, async () => {
+      await byHand(title);
+      await place(name).click();
+      await page.waitForURL(/\/books\?tab=/);
+      equal(books(title)[0]?.status, status, "status");
+    });
+  }
+
+  await task("a finished book typed by hand asks for stars first", async () => {
+    await byHand("Ручная три");
+    await place("Прочитано").click();
+    const done = page.locator("dialog[open] button.button");
+    equal(await done.isDisabled(), true, "done without stars is disabled");
+    await page.locator('dialog[open] .rate button[aria-label$=": 4"]').click();
+    await done.click();
+    await page.waitForURL(/\/card$/);
+    equal(books("Ручная три")[0]?.rating, 4, "rating");
+  });
+
+  await task("the cross only closes the boxes, and the words are still there", async () => {
+    await byHand("Передумал");
+    await missing().click();
+    equal(await boxes().count(), 0, "boxes after closing");
+    await missing().click();
+    equal(await boxes().first().inputValue(), "Передумал", "title after opening again");
+  });
+
+  await task("«done» on the keyboard adds nothing and keeps the page", async () => {
+    await byHand("Клавиатура");
+    await boxes().first().press("Enter");
+    await page.waitForTimeout(1000);
+    equal(books("Клавиатура").length, 0, "books");
+    equal(await boxes().first().inputValue(), "Клавиатура", "title");
+  });
+
+  await task("a search that answers late does not wipe what is typed", async () => {
+    await byHand("Набрано руками", "Первые слова");
+    await page.locator("input[name=q]").fill("Первые слова и ещё несколько");
+    await page.waitForURL(/%D0%B5%D1%89/, { timeout: 40000 });
+    await page.waitForTimeout(1000);
+    equal(await boxes().first().inputValue().catch(() => "(gone)"), "Набрано руками", "title");
+  });
+
+  await task("two quick taps add one book", async () => {
+    await byHand("Двойное нажатие");
+    await place("Читаю").dblclick();
+    await page.waitForURL(/\/books\?tab=/);
+    await page.waitForTimeout(1500);
+    equal(books("Двойное нажатие").length, 1, "books");
+  });
+
+  await task("an unknown barcode: the reader types the title and the number stays with it", async () => {
+    await open("/ru/books/add?q=9785389074354");
+    await page.getByText("По штрихкоду не нашли").first().waitFor({ timeout: 40000 });
+    await page.locator("input[name=q]").fill("Книга со штрихкодом");
+    await missing().waitFor({ timeout: 40000 });
+    await missing().click();
+    await place("Читаю").click();
+    await page.waitForURL(/\/books\?tab=/);
+    equal(books("Книга со штрихкодом")[0]?.isbn, "9785389074354", "isbn");
+  });
+
+  await task("pages, then percent with a comma", async () => {
+    const id = rows("select id from books where title = 'Ручная два'")[0].id;
+    await open(`/ru/books/${id}`);
+    const box = page.locator(".reading");
+    await box.locator("input[name=pos]").fill("40");
+    await box.locator("input[name=total]").fill("320");
+    await box.locator("button.button").click();
+    await box.getByText("Страница 40 из 320").waitFor();
+    await box.locator("input[value=percent]").check();
+    await box.locator("input[name=pos]").fill("24,65");
+    await box.locator("button.button").click();
+    await box.getByText("Прочитано 24,65%").waitFor();
+  });
+
+  await task("a page past the end is refused with words, not saved", async () => {
+    const id = rows("select id from books where title = 'Ручная два'")[0].id;
+    await open(`/ru/books/${id}`);
+    const box = page.locator(".reading");
+    await box.locator("input[value=page]").check();
+    await box.locator("input[name=pos]").fill("500");
+    await box.locator("input[name=total]").fill("320");
+    await box.locator("button.button").click();
+    await page.getByRole("alert").first().waitFor();
+    equal(rows(`select count(*) n from reading_log where book_id = '${id}' and pos = 500`)[0].n, 0, "marks");
+  });
+
+  await task("«back» after adding does not add twice", async () => {
+    await byHand("Назад после добавления");
+    await place("Читаю").click();
+    await page.waitForURL(/\/books\?tab=/);
+    await page.goBack({ waitUntil: "networkidle" });
+    await page.waitForTimeout(1000);
+    equal(books("Назад после добавления").length, 1, "books");
+  });
+
+  await task("a guest sees «sign in with Google», not «save»", async () => {
+    const guest = await browser.newContext(phone);
+    const p = await guest.newPage();
+    await p.goto(`${base}/ru`, { waitUntil: "networkidle" });
+    const enter = p.locator('form[action="/auth/guest"]');
+    for (const box of await enter.locator("input[type=checkbox]").all()) await box.check();
+    for (const list of await enter.locator("select[required]").all()) await list.selectOption({ index: 1 });
+    const [answer] = await Promise.all([p.waitForResponse((r) => r.url().endsWith("/auth/guest")), enter.getByRole("button").click()]);
+    // Over plain http WebKit drops the cookie, so the rest of this task is only for the others.
+    if (engine === "webkit") return equal(answer.status() < 400, true, "answered");
+    await p.getByRole("button", { name: "Войти через Google" }).waitFor();
+  });
+} finally {
+  await browser?.close();
+  process.kill(-server.pid);
+  rmSync(config, { force: true });
+}
+if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
+console.log(`Tasks on ${engine}: all good`);
