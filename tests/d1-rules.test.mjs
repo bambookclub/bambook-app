@@ -237,3 +237,14 @@ console.log("D1 access rules and GDPR checks passed");
   assert.equal((await ok(visitor.rpc("possible_friends"))).length, 0);
   console.log("possible friends rules: ok");
 }
+
+// ---- A guest keeps a diary and nothing social ----
+{
+  const id = "99999999-0000-0000-0000-000000000000";
+  raw.prepare("insert into users (id, email) values (?, ?)").run(id, "g@guest.invalid");
+  const visitor = dataClient(db, id, true);
+  await ok(visitor.from("books").insert({ title: "Mine" }));
+  for (const [table, row] of [["clubs", { name: "x" }], ["wishes", { title: "x" }], ["friendships", { addressee_id: A }], ["feedback", { body: "x" }]]) await no(visitor.from(table).insert(row));
+  await no(visitor.rpc("opened_link", { p_owner: A }));
+  console.log("guest rules: ok");
+}

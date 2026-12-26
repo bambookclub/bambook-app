@@ -26,6 +26,7 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
   if (user && user.id !== id && (await supabase.rpc("opened_link", { p_owner: id })).data === true) {
     await notify(supabase, "push_targets_link", { p_owner: id }, "maybe", "/friends");
   }
+  if (user?.app_metadata?.provider === "guest") redirect(`/${locale}/profile?members=1`);
   const w = together[locale];
   const ready = Boolean(user && (await mySharing(supabase, user.id)));
   return (

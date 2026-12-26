@@ -1,14 +1,14 @@
 import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
 import { diary } from "@/lib/diary";
-import { requireUser } from "@/lib/session";
+import { requireMember } from "@/lib/session";
 import { wish } from "@/lib/wish";
 import { addWish, removeWish } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 
 export default async function Wishes({ params, searchParams }: Props) {
-  const { supabase, user, locale } = await requireUser((await params).locale);
+  const { supabase, user, locale } = await requireMember((await params).locale);
   const w = wish[locale];
   const { data, error } = await supabase.from("wishes").select("id, title, author, note").eq("user_id", user.id).order("created_at", { ascending: false });
   return (

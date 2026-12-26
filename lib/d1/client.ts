@@ -16,7 +16,7 @@ export async function d1Client(db: Database, store: Store) {
   const user = await currentUser(db, store);
   const failed = (e: unknown) => ({ message: String(e) });
   return {
-    ...dataClient(db, user?.id ?? null),
+    ...dataClient(db, user?.id ?? null, user?.app_metadata.provider === "guest"),
     auth: {
       getUser: async () => ({ data: { user }, error: null }),
       updateUser: async ({ data }: { data: Record<string, unknown> }) => {

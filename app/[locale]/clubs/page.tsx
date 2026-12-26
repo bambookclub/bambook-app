@@ -3,14 +3,14 @@ import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { spine } from "@/lib/books";
 import { diary } from "@/lib/diary";
-import { requireUser } from "@/lib/session";
+import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
 import { createClub } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 
 export default async function Clubs({ params, searchParams }: Props) {
-  const { user, supabase, locale } = await requireUser((await params).locale);
+  const { user, supabase, locale } = await requireMember((await params).locale);
   const t = social[locale];
   const { data: clubs, error } = await supabase.from("clubs").select("id, name").order("created_at");
   return (

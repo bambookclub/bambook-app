@@ -8,5 +8,5 @@ export async function myLink(locale: string) {
   if (!isLocale(locale)) return null;
   const user = (await (await createClient()).auth.getUser()).data.user;
   // Without the language, so the link opens in the receiver's own.
-  return user ? `/friend/${user.id}` : null;
+  return user && user.app_metadata?.provider !== "guest" ? `/friend/${user.id}` : null;
 }

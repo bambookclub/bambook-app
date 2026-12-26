@@ -7,7 +7,7 @@ import Spoiler from "@/components/Spoiler";
 import { diary } from "@/lib/diary";
 import { isId } from "@/lib/forms";
 import { names } from "@/lib/people";
-import { requireUser } from "@/lib/session";
+import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
 import { addPost, deleteClub, deletePost, leaveClub, setNow, setProgress } from "../actions";
 
@@ -15,7 +15,7 @@ type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Pr
 
 export default async function Club({ params, searchParams }: Props) {
   const { id, locale: raw } = await params;
-  const { supabase, user, locale } = await requireUser(raw);
+  const { supabase, user, locale } = await requireMember(raw);
   if (!isId(id)) notFound();
   const t = social[locale];
   const d = diary[locale];

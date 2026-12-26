@@ -16,7 +16,7 @@ const hash = async (text: string) => b64(await crypto.subtle.digest("SHA-256", n
 const cookie = (maxAge: number, path = "/") => ({ httpOnly: true, secure: true, sameSite: "lax", path, maxAge });
 const account = (r: Record<string, unknown>): Account => ({
   id: String(r.id), email: String(r.email), created_at: String(r.created_at),
-  user_metadata: JSON.parse(String(r.meta)), app_metadata: { provider: "google" },
+  user_metadata: JSON.parse(String(r.meta)), app_metadata: { provider: JSON.parse(String(r.meta)).guest ? "guest" : "google" },
 });
 
 export const googleReady = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -77,20 +77,43 @@ export async function finishGoogle(db: Database, store: Store, request: { code: 
   const claims = JSON.parse(Buffer.from(id_token.split(".")[1], "base64url").toString()) as Claims;
   if (claims.aud !== process.env.GOOGLE_CLIENT_ID || !["https://accounts.google.com", "accounts.google.com"].includes(claims.iss)
     || claims.exp * 1000 < Date.now() || !claims.email_verified) throw new Error("google claims refused");
-  const user = await signedUp(db, claims);
-  const token = random();
-  await run(db, "delete from sessions where expires_at < ?", new Date().toISOString());
-  await run(db, "insert into sessions (token_hash, user_id, expires_at) values (?, ?, ?)", await hash(token), user.id, new Date(Date.now() + DAYS * 86400000).toISOString());
-  store.set(SESSION, token, cookie(DAYS * 86400));
+  const before = await currentUser(db, store);
+  const user = await signedUp(db, claims, before?.app_metadata.provider === "guest" ? before.id : undefined);
+  await openSession(db, store, user.id, DAYS);
   store.set(FLOW, "", cookie(0, "/auth"));
   return user;
 }
 
+async function openSession(db: Database, store: Store, id: string, days: number) {
+  const token = random();
+  await run(db, "delete from sessions where expires_at < ?", new Date().toISOString());
+  await run(db, "insert into sessions (token_hash, user_id, expires_at) values (?, ?, ?)", await hash(token), id, new Date(Date.now() + days * 86400000).toISOString());
+  store.set(SESSION, token, cookie(days * 86400));
+}
+
+// A browser keeps a cookie for 400 days at most. A guest has no other way back.
+const GUEST_DAYS = 400, GUESTS_A_DAY = 200;
+
+/** An account without Google: no email, one browser. False when too many were made today. */
+export async function startGuest(db: Database, store: Store, name: string, locale: string) {
+  // Guests nobody can return to any more are removed, with everything they had.
+  await run(db, "delete from users where google_id is null and json_extract(meta, '$.guest') = 1 and not exists (select 1 from sessions s where s.user_id = users.id and s.expires_at > ?)", new Date().toISOString());
+  const [{ n }] = await run(db, "select count(*) as n from users where json_extract(meta, '$.guest') = 1 and created_at > ?", new Date(Date.now() - 86400000).toISOString());
+  if (Number(n) >= GUESTS_A_DAY) return false;
+  const id = crypto.randomUUID();
+  await run(db, "insert into users (id, email, meta) values (?, ?, ?)", id, `${id}@guest.invalid`, JSON.stringify({ guest: true }));
+  await run(db, "insert into profiles (id, display_name, locale) values (?, ?, ?)", id, name, locale);
+  await openSession(db, store, id, GUEST_DAYS);
+  return true;
+}
+
 /** Finds the person or creates them. Someone moved over from before is recognised by the verified address once. */
-export async function signedUp(db: Database, claims: { sub: string; email: string; name?: string; picture?: string }) {
+export async function signedUp(db: Database, claims: { sub: string; email: string; name?: string; picture?: string }, guestId?: string) {
   const email = claims.email.toLowerCase();
   let [row] = await run(db, "select * from users where google_id = ?", claims.sub);
   if (!row) [row] = await run(db, "update users set google_id = ? where email = ? and google_id is null returning *", claims.sub, email);
+  // A guest who signs in for the first time keeps their books: the same account gets the Google identity.
+  if (!row && guestId) [row] = await run(db, "update users set google_id = ?, email = ?, meta = json_remove(json_set(meta, '$.full_name', ?, '$.avatar_url', ?), '$.guest') where id = ? and google_id is null returning *", claims.sub, email, claims.name ?? "", claims.picture ?? "", guestId);
   if (!row) [row] = await run(db, "insert into users (id, google_id, email, meta) values (?, ?, ?, ?) returning *",
     crypto.randomUUID(), claims.sub, email, JSON.stringify({ full_name: claims.name ?? "", avatar_url: claims.picture ?? "" }));
   return account(row);

@@ -7,7 +7,7 @@ import Reader from "@/components/Reader";
 import MaybeFriends from "@/components/MaybeFriends";
 import { avatars, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
-import { requireUser } from "@/lib/session";
+import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
 import { installText } from "@/lib/install";
 import { wish } from "@/lib/wish";
@@ -18,7 +18,7 @@ import { acceptFriend, removeFriend, takeRecommendation } from "./actions";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 
 export default async function Friends({ params, searchParams }: Props) {
-  const { supabase, user, locale } = await requireUser((await params).locale);
+  const { supabase, user, locale } = await requireMember((await params).locale);
   const t = social[locale];
   const d = diary[locale];
   const [links, recs] = await Promise.all([

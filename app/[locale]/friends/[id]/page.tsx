@@ -5,12 +5,12 @@ import FriendView, { type FriendBook } from "@/components/FriendView";
 import { isId } from "@/lib/forms";
 import { avatars, friendIds, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
-import { requireUser } from "@/lib/session";
+import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
 
 export default async function Friend({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const raw = await params;
-  const { supabase, user, locale } = await requireUser(raw.locale);
+  const { supabase, user, locale } = await requireMember(raw.locale);
   const id = raw.id;
   if (!isId(id)) notFound();
   // Null unless the owner's choice (everyone / friends / only me) lets this reader see the books.

@@ -12,7 +12,7 @@ import { waiting } from "@/lib/offers";
 import { avatars, friendIds } from "@/lib/people";
 import { about, countries } from "@/lib/profile";
 import { sameBook } from "@/lib/same";
-import { requireUser } from "@/lib/session";
+import { requireMember } from "@/lib/session";
 import { langs, swap, type Condition, type Kind } from "@/lib/swap";
 import { answerRequest, askFor, removeOffer, reserveOffer, saveOffer } from "./actions";
 
@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ book
 type Offer = { book_id: string; user_id: string; kind: Kind; price: string | null; title: string; author: string | null; cover: string | null; name: string; lang: string; country: string; city: string | null; everyone: boolean; condition: Condition; note: string | null; reserved: boolean };
 
 export default async function Swap({ params, searchParams }: Props) {
-  const { supabase, user, locale } = await requireUser((await params).locale);
+  const { supabase, user, locale } = await requireMember((await params).locale);
   const { book: chosen, tab, error: problem } = await searchParams;
   const w = swap[locale];
   const [{ data, error }, { data: books }, friends, contacts, requests, planned, messages, photoRows] = await Promise.all([

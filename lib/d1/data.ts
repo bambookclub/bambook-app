@@ -184,7 +184,10 @@ class Query implements PromiseLike<Result> {
   private counting = false; private head = false;
   private conflict: string[] = []; private ignore = false;
 
-  constructor(db: Database, me: string | null, name: string) {
+  private readOnly: boolean;
+
+  constructor(db: Database, me: string | null, name: string, readOnly = false) {
+    this.readOnly = readOnly;
     this.db = db; this.me = me; this.name = name;
     if (!Object.hasOwn(tables, name)) throw new Error(`unknown table ${name}`);
     this.table = tables[name];
@@ -263,6 +266,7 @@ class Query implements PromiseLike<Result> {
   private async execute(): Promise<Result> {
     const me = this.me;
     if (!me) throw new Error("not signed in");
+    if (this.readOnly && this.action !== "select") throw new Error("not allowed");
     const t = this.table;
     if (this.action === "select") {
       if (!t.read) throw new Error("not allowed");
@@ -422,7 +426,7 @@ const calls: Record<string, Call> = {
   // people who are already connected.
   async opened_link(db, me, { p_owner }) {
     const added = await run(db, sql(`insert into link_visits (owner_id, visitor_id)
-      select u.id, ?1 from users u where u.id = ?2 and u.id <> ?1
+      select u.id, ?1 from users u where u.id = ?2 and u.id <> ?1 and json_extract(u.meta, '$.guest') is not 1
       and not exists (select 1 from friendships f where (f.requester_id = ?1 and f.addressee_id = u.id) or (f.requester_id = u.id and f.addressee_id = ?1))
       on conflict do nothing returning 1 as ok`, me, p_owner));
     return added.length > 0;
@@ -478,12 +482,16 @@ const calls: Record<string, Call> = {
   },
 };
 
-export function dataClient(db: Database, me: string | null) {
+// A guest keeps a private diary: nothing other readers could see or receive.
+const closedToGuests = ["friendships", "recommendations", "clubs", "club_members", "club_posts", "sharing", "reviews", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "wishes", "gifts", "feedback"];
+const closedCalls = ["join_club", "opened_link"];
+
+export function dataClient(db: Database, me: string | null, guest = false) {
   return {
-    from: (table: string) => new Query(db, me, table),
+    from: (table: string) => new Query(db, me, table, guest && closedToGuests.includes(table)),
     async rpc(name: string, args: Record<string, string> = {}): Promise<Result> {
       try {
-        if (!me || !Object.hasOwn(calls, name)) throw new Error("not allowed");
+        if (!me || !Object.hasOwn(calls, name) || (guest && closedCalls.includes(name))) throw new Error("not allowed");
         return { data: await calls[name](db, me, args), error: null };
       } catch (e) {
         return { data: null, error: { message: String(e) } };

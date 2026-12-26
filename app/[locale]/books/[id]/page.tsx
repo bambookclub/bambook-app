@@ -81,7 +81,7 @@ export default async function Book({ params, searchParams }: Props) {
       {book.status === "finished" && <Story supabase={supabase} locale={locale} book={book} />}
 
       <p className="center"><Link href={`/${locale}/swap?book=${book.id}`}>{swap[locale].offerThis}</Link></p>
-      {wished ? (
+      {user.app_metadata?.provider === "guest" ? null : wished ? (
         <p className="center"><Link href={`/${locale}/wishes`}>🎁 {wish[locale].inWishlist}</Link></p>
       ) : (
         <form action={wishBook} className="center">{hidden}<button className="button quiet">🎁 {wish[locale].toWishlist}</button></form>

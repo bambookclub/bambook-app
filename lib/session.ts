@@ -17,3 +17,10 @@ export async function requireUser(locale: string, anyProfile = false) {
   if (!anyProfile && about(data.user.user_metadata)?.rules !== rulesVersion) redirect(`/${locale}/profile`);
   return { supabase, user: data.user, locale };
 }
+
+/** Pages where readers meet each other: a guest is offered to sign in first. */
+export async function requireMember(locale: string) {
+  const ctx = await requireUser(locale);
+  if (ctx.user.app_metadata?.provider === "guest") redirect(`/${ctx.locale}/profile?members=1`);
+  return ctx;
+}

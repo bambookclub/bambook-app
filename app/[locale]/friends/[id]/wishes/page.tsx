@@ -3,14 +3,14 @@ import NavBar from "@/components/NavBar";
 import { notFound } from "next/navigation";
 import { isId } from "@/lib/forms";
 import { friendIds, names } from "@/lib/people";
-import { requireUser } from "@/lib/session";
+import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
 import { wish } from "@/lib/wish";
 import { giveWish, ungiveWish } from "../../../wishes/actions";
 
 export default async function FriendWishes({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const raw = await params;
-  const { supabase, user, locale } = await requireUser(raw.locale);
+  const { supabase, user, locale } = await requireMember(raw.locale);
   const id = raw.id;
   if (!isId(id) || !(await friendIds(supabase, user.id)).includes(id)) notFound();
   const w = wish[locale];

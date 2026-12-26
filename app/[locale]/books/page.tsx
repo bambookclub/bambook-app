@@ -70,7 +70,7 @@ export default async function Books({ params, searchParams }: Props) {
           <Reader name={who.get(user.id) ?? reading[locale].you} photo={photos.get(user.id)} level={level} label={reading[locale].levels[level]} />
         </Link>
       </header>
-      <p><Link className="button quiet wide" href={`/${locale}/wishes`}>🎁 {wish[locale].mine}</Link></p>
+      {user.app_metadata?.provider !== "guest" && <p><Link className="button quiet wide" href={`/${locale}/wishes`}>🎁 {wish[locale].mine}</Link></p>}
       {failed && <p role="alert">{t.error}</p>}
       {/^\d+$/.test(added ?? "") && <p role="status">{extra[locale].added.replace("{n}", added!)}</p>}
       {news.matches.length > 0 && <p><Link className="news" href={`/${locale}/swap`}>{swap[locale].nearby}: {news.matches.map((o) => o.title).join(", ")}</Link></p>}

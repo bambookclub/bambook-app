@@ -5,7 +5,7 @@ import Refresh from "@/components/Refresh";
 import { diary } from "@/lib/diary";
 import { isId } from "@/lib/forms";
 import { contact as reportTo } from "@/lib/privacy";
-import { requireUser } from "@/lib/session";
+import { requireMember } from "@/lib/session";
 import { swap } from "@/lib/swap";
 import { sendMessage } from "../../../actions";
 
@@ -13,7 +13,7 @@ type Props = { params: Promise<{ locale: string; book: string; from: string }>; 
 
 export default async function Chat({ params, searchParams }: Props) {
   const { locale: raw, book, from } = await params;
-  const { supabase, user, locale } = await requireUser(raw);
+  const { supabase, user, locale } = await requireMember(raw);
   if (!isId(book) || !isId(from)) notFound();
   const w = swap[locale];
   // The rules return the request only to its two people.

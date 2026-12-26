@@ -1,0 +1,11 @@
+// Words for using the app without an account.
+const words = (enter: string, note: string, name: string, banner: string, save: string, locked: string) => ({ enter, note, name, banner, save, locked });
+
+export const guest = {
+  uk: words("Спробувати як гість", "Без пошти та реєстрації. Книги доступні лише в цьому браузері.", "Гість", "Ви гість: книги збережені лише в цьому браузері. Якщо очистити його дані, вони зникнуть.", "Зберегти через Google", "Друзі, обмін і клуби відкриються після входу через Google. Ваші книги залишаться."),
+  pl: words("Wypróbuj jako gość", "Bez e-maila i rejestracji. Książki są dostępne tylko w tej przeglądarce.", "Gość", "Jesteś gościem: książki są zapisane tylko w tej przeglądarce. Po wyczyszczeniu jej danych znikną.", "Zachowaj przez Google", "Znajomi, wymiana i kluby otworzą się po zalogowaniu przez Google. Twoje książki zostaną."),
+  en: words("Try as a guest", "No email or sign-up. Your books are available in this browser only.", "Guest", "You are a guest: your books are saved in this browser only. Clearing its data removes them.", "Keep them with Google", "Friends, swapping and clubs open after you sign in with Google. Your books stay."),
+  ru: words("Попробовать как гость", "Без почты и регистрации. Книги доступны только в этом браузере.", "Гость", "Вы гость: книги сохранены только в этом браузере. Если очистить его данные, они пропадут.", "Сохранить через Google", "Друзья, обмен и клубы откроются после входа через Google. Ваши книги останутся."),
+  de: words("Als Gast ausprobieren", "Ohne E-Mail und Anmeldung. Deine Bücher sind nur in diesem Browser verfügbar.", "Gast", "Du bist Gast: Deine Bücher sind nur in diesem Browser gespeichert. Löschst du seine Daten, sind sie weg.", "Mit Google behalten", "Freunde, Tausch und Clubs öffnen sich nach der Anmeldung mit Google. Deine Bücher bleiben."),
+  fr: words("Essayer en invité", "Sans e-mail ni inscription. Vos livres ne sont disponibles que dans ce navigateur.", "Invité", "Vous êtes invité : vos livres ne sont enregistrés que dans ce navigateur. Effacer ses données les supprime.", "Les conserver avec Google", "Amis, échanges et clubs s'ouvrent après la connexion avec Google. Vos livres restent."),
+};

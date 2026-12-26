@@ -5,6 +5,7 @@ import { savePush } from "../push";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { account } from "@/lib/account";
+import { guest } from "@/lib/guest";
 import { diary } from "@/lib/diary";
 import { about, ages, countries, profileWords } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
@@ -24,16 +25,17 @@ import { recapWords, recapYear } from "@/lib/recap";
 import { langs, swap } from "@/lib/swap";
 import { savePhoto, saveProfile } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; next?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; next?: string; members?: string }> };
 
 export default async function Profile({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale, true);
   const t = profileWords[locale];
-  const { error, next } = await searchParams;
+  const { error, next, members } = await searchParams;
+  const isGuest = user.app_metadata?.provider === "guest";
   const mine = about(user.user_metadata);
   const { data: profile } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
   // First time: suggest only the first name, not the full name from Google.
-  const name = mine ? profile?.display_name : String(user.user_metadata?.full_name ?? "").split(" ")[0];
+  const name = mine || user.app_metadata?.provider === "guest" ? profile?.display_name : String(user.user_metadata?.full_name ?? "").split(" ")[0];
   // Errors until the database has the column; the photo block stays hidden meanwhile.
   const photo = mine ? await supabase.from("profiles").select("avatar").eq("id", user.id).maybeSingle() : null;
   const names = new Intl.DisplayNames([locale], { type: "region" });
@@ -78,7 +80,14 @@ export default async function Profile({ params, searchParams }: Props) {
     <main>
       <p><Back href={`/${locale}`} /></p>
       <h1>{t.title}</h1>
-      <p className="muted">{user.email}</p>
+      {!isGuest && <p className="muted">{user.email}</p>}
+      {isGuest && (
+        <form method="post" action="/auth/login" className="stack">
+          <p>{members ? guest[locale].locked : guest[locale].banner}</p>
+          <input type="hidden" name="locale" value={locale} />
+          <button className="button">{guest[locale].save}</button>
+        </form>
+      )}
       {error && <p role="alert">{diary[locale].error}</p>}
       {year?.failed && <p role="alert">{diary[locale].error}</p>}
       {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={year.ranking} edit={editable} />}

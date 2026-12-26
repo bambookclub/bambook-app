@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
+import { guest } from "@/lib/guest";
 import { maybe } from "@/lib/maybe";
 import { possibleFriends } from "@/lib/visits";
 import { terms } from "@/lib/terms";
@@ -37,6 +38,7 @@ export default async function Home({ params, searchParams }: Props) {
   const canSignIn = await googleEnabled();
   const supabase = canSignIn ? await createClient() : null;
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  const isGuest = user?.app_metadata?.provider === "guest";
   const news = supabase && user ? await levelNews(supabase) : [];
   const maybes = supabase && user ? (await possibleFriends(supabase)).length : 0;
   return (
@@ -51,12 +53,20 @@ export default async function Home({ params, searchParams }: Props) {
       <h1>{t.tagline}</h1>
       {auth === "error" && <p role="alert">{t.authError}</p>}
       {canSignIn && (
-        <form className="account" method="post" action={user ? "/auth/signout" : "/auth/login"}>
+        <form className="account" method="post" action={user && !isGuest ? "/auth/signout" : "/auth/login"}>
           <input type="hidden" name="locale" value={locale} />
-          {user && <p>{t.hello}, {String(user.user_metadata?.full_name ?? user.email)}</p>}
-          {user?.email && <p className="muted">{user.email}</p>}
-          <button className={user ? "button quiet" : "button"}>{user ? t.signOut : t.signIn}</button>
+          {user && !isGuest && <p>{t.hello}, {String(user.user_metadata?.full_name ?? user.email)}</p>}
+          {user?.email && !isGuest && <p className="muted">{user.email}</p>}
+          {isGuest && <p className="muted">{guest[locale].banner}</p>}
+          <button className={user && !isGuest ? "button quiet" : "button"}>{isGuest ? guest[locale].save : user ? t.signOut : t.signIn}</button>
           {!user && <p className="muted signnote">{signNote[locale]} <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></p>}
+        </form>
+      )}
+      {canSignIn && !user && (
+        <form className="account" method="post" action="/auth/guest">
+          <input type="hidden" name="locale" value={locale} />
+          <button className="button quiet">{guest[locale].enter}</button>
+          <p className="muted signnote">{guest[locale].note}</p>
         </form>
       )}
       </div>

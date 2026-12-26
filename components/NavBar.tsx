@@ -41,7 +41,7 @@ export default async function NavBar({ locale, supabase, user, here, news: known
           <Link href={`/${locale}/account`}>{account[locale].title}</Link>
           <Link href={`/${locale}/feedback`}>{feedbackWords[locale].title}</Link>
           {isOwner(user) && <Link href={`/${locale}/stats`}>Статистика читателей</Link>}
-          <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={s.shareApp} copied={s.copied} text={installText(locale)} />
+          <ShareButton path={user.app_metadata?.provider === "guest" ? `/${locale}` : `/${locale}/friend/${user.id}`} title="BamBookClub" label={s.shareApp} copied={s.copied} text={installText(locale)} />
         </div>
       </details>
     </nav>
