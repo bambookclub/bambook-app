@@ -107,11 +107,27 @@ export async function startGuest(db: Database, store: Store, name: string, local
   return true;
 }
 
+/** What a guest added on this device follows them into the account they already had; the emptied guest goes. */
+async function takeOver(db: Database, guestId: string, id: string) {
+  const [guest] = await run(db, "select id from users where id = ? and google_id is null and json_extract(meta, '$.guest') = 1", guestId);
+  if (!guest) return;
+  const q = (sql: string, ...args: unknown[]) => db.prepare(sql).bind(...args);
+  await db.batch!([
+    // Notes, photos and reading marks point at (book, owner): checked once everything has moved.
+    q("pragma defer_foreign_keys = on"),
+    ...["books", "notes", "book_photos", "reading_log", "push_subscriptions"].map((t) => q(`update ${t} set user_id = ? where user_id = ?`, id, guestId)),
+    q("insert or ignore into link_visits (owner_id, visitor_id, owner_hidden, visitor_hidden, created_at) select ?, visitor_id, owner_hidden, visitor_hidden, created_at from link_visits where owner_id = ? and visitor_id <> ?", id, guestId, id),
+    q("insert or ignore into link_visits (owner_id, visitor_id, owner_hidden, visitor_hidden, created_at) select owner_id, ?, owner_hidden, visitor_hidden, created_at from link_visits where visitor_id = ? and owner_id <> ?", id, guestId, id),
+    q("delete from users where id = ?", guestId),
+  ]);
+}
+
 /** Finds the person or creates them. Someone moved over from before is recognised by the verified address once. */
 export async function signedUp(db: Database, claims: { sub: string; email: string; name?: string; picture?: string }, guestId?: string) {
   const email = claims.email.toLowerCase();
   let [row] = await run(db, "select * from users where google_id = ?", claims.sub);
   if (!row) [row] = await run(db, "update users set google_id = ? where email = ? and google_id is null returning *", claims.sub, email);
+  if (row && guestId && guestId !== row.id) await takeOver(db, guestId, String(row.id));
   // A guest who signs in for the first time keeps their books: the same account gets the Google identity.
   if (!row && guestId) [row] = await run(db, "update users set google_id = ?, email = ?, meta = json_remove(json_set(meta, '$.full_name', ?, '$.avatar_url', ?), '$.guest') where id = ? and google_id is null returning *", claims.sub, email, claims.name ?? "", claims.picture ?? "", guestId);
   if (!row) [row] = await run(db, "insert into users (id, google_id, email, meta) values (?, ?, ?, ?) returning *",

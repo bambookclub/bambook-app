@@ -3,7 +3,8 @@
 // and repeats the rules of supabase/migrations. No imports: tests/d1-rules.test.mjs runs this file as it is.
 
 export type Statement = { bind: (...v: unknown[]) => Statement; all: () => Promise<{ results: Record<string, unknown>[] }> };
-export type Database = { prepare: (sql: string) => Statement };
+/** `batch` runs all the statements or none of them. */
+export type Database = { prepare: (sql: string) => Statement; batch?: (statements: Statement[]) => Promise<unknown> };
 type Row = Record<string, unknown>;
 type Sql = { sql: string; args: unknown[] };
 export type Result = { data: any; error: { message: string } | null; count?: number | null };

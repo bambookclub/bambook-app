@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { dataClient } from "../lib/d1/data.ts";
+import { signedUp } from "../lib/d1/auth.ts";
 
 const raw = new DatabaseSync(":memory:");
 raw.exec(readFileSync("d1/migrations/0001_init.sql", "utf8"));
@@ -12,7 +13,10 @@ raw.exec(readFileSync("d1/migrations/0004_reading_log.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0005_reading_start.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
-const db = { prepare: (text) => statement(text) };
+const db = {
+  prepare: (text) => statement(text),
+  batch: async (all) => { raw.exec("begin"); try { for (const s of all) await s.all(); raw.exec("commit"); } catch (e) { raw.exec("rollback"); throw e; } },
+};
 
 const [A, B, C] = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
 for (const id of [A, B, C]) raw.prepare("insert into users (id, email) values (?, ?)").run(id, `${id[0]}@x`);
@@ -265,11 +269,35 @@ console.log("D1 access rules and GDPR checks passed");
 
 // ---- A guest keeps a diary and nothing social ----
 {
-  const id = "99999999-0000-0000-0000-000000000000";
+  const id = "77777777-1111-0000-0000-000000000000";
   raw.prepare("insert into users (id, email) values (?, ?)").run(id, "g@guest.invalid");
   const visitor = dataClient(db, id, true);
   await ok(visitor.from("books").insert({ title: "Mine" }));
   for (const [table, row] of [["clubs", { name: "x" }], ["wishes", { title: "x" }], ["friendships", { addressee_id: A }], ["feedback", { body: "x" }]]) await no(visitor.from(table).insert(row));
   await no(visitor.rpc("opened_link", { p_owner: A }));
   console.log("guest rules: ok");
+}
+
+// A guest signing in to an account that already exists takes their books, notes and marks along.
+{
+  const [G, OLD] = [crypto.randomUUID(), crypto.randomUUID()];
+  raw.prepare("insert into users (id, email, meta) values (?, ?, '{\"guest\":true}')").run(G, "takeover-1@guest.invalid");
+  raw.prepare("insert into users (id, google_id, email) values (?, 'sub-1', 'old@x')").run(OLD);
+  const g = dataClient(db, G);
+  const added = await ok(g.from("books").insert({ title: "Guest book" }).select("id").single());
+  await ok(g.from("notes").insert({ book_id: added.id, body: "mine" }));
+  await ok(g.from("reading_log").insert({ book_id: added.id, day: "2026-12-26", pos: 24.65, total: 100, unit: "percent" }));
+  const user = await signedUp(db, { sub: "sub-1", email: "old@x" }, G);
+  const after = dataClient(db, user.id);
+  assert.equal((await ok(after.from("books").select("title").eq("id", added.id).single())).title, "Guest book");
+  assert.equal(await size(after.from("notes").select("*").eq("book_id", added.id)), 1);
+  assert.equal((await ok(after.from("reading_log").select("pos").eq("book_id", added.id).single())).pos, 24.65);
+  assert.equal(raw.prepare("select count(*) n from users where id = ?").get(G).n, 0);
+  // Somebody who is not a guest is never emptied this way.
+  const other = crypto.randomUUID();
+  raw.prepare("insert into users (id, email) values (?, 'other@x')").run(other);
+  await signedUp(db, { sub: "sub-1", email: "old@x" }, other);
+  assert.equal(raw.prepare("select count(*) n from users where id = ?").get(other).n, 1);
+  assert.deepEqual(raw.prepare("pragma foreign_key_check").all(), []);
+  console.log("guest takeover: ok");
 }
