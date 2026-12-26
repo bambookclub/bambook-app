@@ -15,6 +15,17 @@ export default function LiveSearch({ path, q, label, button }: { path: string; q
     if (q !== sent.current) { sent.current = q; setText(q); }
   }, [q]);
 
+  // "+" tapped while already here starts afresh, even when too little was typed to change the address.
+  useEffect(() => {
+    const again = (e: MouseEvent) => {
+      if (!(e.target as Element).closest("a.plus")) return;
+      sent.current = "";
+      setText("");
+    };
+    addEventListener("click", again);
+    return () => removeEventListener("click", again);
+  }, []);
+
   useEffect(() => {
     const next = text.trim();
     if (next === sent.current || next.length < 3) return;

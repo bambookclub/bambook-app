@@ -9,7 +9,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:db": "node tests/rls.test.mjs && python3 -I tests/d1.test.py && node tests/d1-rules.test.mjs && node tests/d1-move.test.mjs"
+    "test:db": "node tests/rls.test.mjs && python3 -I tests/d1.test.py && node tests/d1-rules.test.mjs && node tests/d1-move.test.mjs",
+    "test:screens": "node tests/screens.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/golos-text": "^5.3.1",
@@ -30,6 +31,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",
+    "playwright": "^1.63.0",
     "typescript": "^5.9.3",
     "wrangler": "^4.177.0"
   }
