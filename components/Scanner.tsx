@@ -36,9 +36,13 @@ export default function Scanner({ path, button, hint, stop, noCamera }: Props) {
           },
         );
         controls = started;
-        // Keeps refocusing as the book moves, where the camera allows it.
+        // Where the camera allows it: keep refocusing, and look at twice the size, so the book can be held
+        // far enough for the lens to focus. Asked one at a time, so one refusal does not lose the other.
         const track = (video.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
-        track?.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
+        const can = track?.getCapabilities?.() as { zoom?: { min: number; max: number } } | undefined;
+        const set = (wish: object) => track?.applyConstraints({ advanced: [wish as MediaTrackConstraintSet] }).catch(() => {});
+        await set({ focusMode: "continuous" });
+        if (can?.zoom) await set({ zoom: Math.max(can.zoom.min, Math.min(2, can.zoom.max)) });
         if (closed) started.stop();
       } catch {
         if (!closed) {
