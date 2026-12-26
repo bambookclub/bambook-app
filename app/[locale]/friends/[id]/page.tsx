@@ -6,7 +6,8 @@ import FriendView, { type FriendBook } from "@/components/FriendView";
 import { isId } from "@/lib/forms";
 import { avatars, friendIds, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
-import { faces, marks, reactionWords } from "@/lib/reactions";
+import Face from "@/components/Face";
+import { marks, reactionWords } from "@/lib/reactions";
 import { react, removeReaction } from "../../reactions/actions";
 import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
@@ -30,13 +31,13 @@ export default async function Friend({ params }: { params: Promise<{ locale: str
     const before = said.find((x) => x.book_id === b.id);
     return (
       <details className="answer">
-        <summary>{before ? `${faces[before.mark] ?? ""} ${before.body ?? ""}` : r.answer}</summary>
+        <summary>{before ? <><Face mark={before.mark} /> {before.body}</> : r.answer}</summary>
         <form action={react} className="stack">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="book" value={b.id} />
           <input type="hidden" name="friend" value={id} />
           <div className="marks">
-            {marks.map((m) => <label key={m}><input type="radio" name="mark" value={m} defaultChecked={before?.mark === m} /><span>{faces[m]}</span></label>)}
+            {marks.map((m) => <label key={m}><input type="radio" name="mark" value={m} defaultChecked={before?.mark === m} /><span><Face mark={m} size={52} /></span></label>)}
           </div>
           <input name="body" maxLength={300} autoComplete="off" defaultValue={before?.body ?? ""} placeholder={r.word} aria-label={r.word} />
           <button className="button">{r.send}</button>

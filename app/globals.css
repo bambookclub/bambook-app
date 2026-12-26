@@ -504,7 +504,11 @@ details.block summary { color: var(--muted); font-size: .85rem; }
 details.answer summary { color: var(--bamboo); overflow-wrap: anywhere; }
 .marks { display: flex; justify-content: space-between; }
 .marks input { position: absolute; opacity: 0; }
-.marks span { display: block; min-width: 3rem; padding: .5rem 0; text-align: center; font-size: 1.5rem; border: 2px solid transparent; border-radius: .8rem; }
+.marks span { display: block; padding: 2px; line-height: 0; border: 2px solid transparent; border-radius: 50%; }
+.marks img { width: 100%; max-width: 52px; height: auto; }
+.marks label { flex: 1; min-width: 0; text-align: center; }
+.marks span { display: inline-block; }
+img.face { display: inline-block; vertical-align: middle; border-radius: 50%; }
 .marks input:checked + span { border-color: var(--bamboo); }
 .marks input:focus-visible + span { outline: 2px solid var(--bamboo); }
 .marks label { position: relative; }
