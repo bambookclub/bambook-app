@@ -1,6 +1,6 @@
 import { parseDc } from "./dc";
 import { toIsbn } from "./isbn";
-import { plain, sameBook } from "./same";
+import { plain, unique } from "./same";
 
 // Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
 export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa" | "Deutsche Nationalbibliothek" | "Bibliothèque nationale de France"; cover: string };
@@ -105,9 +105,8 @@ export function closest(q: string, results: Found[]) {
   const best = Math.max(0, ...results.map((r) => matched(q, r)));
   if (!best) return [];
   const found = results.filter((r) => matched(q, r) === best);
-  // Editions with a picture first; a bare copy of a book that has one is left out.
-  const pictured = found.filter((r) => r.cover);
-  return [...pictured, ...found.filter((r) => !r.cover && !pictured.some((p) => sameBook(p, r)))];
+  // Editions with a picture first, and each book once.
+  return unique([...found.filter((r) => r.cover), ...found.filter((r) => !r.cover)]);
 }
 
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */
@@ -125,7 +124,7 @@ export async function searchBooks(q: string) {
   const longest = Math.max(...lists.map((l) => l.length), 0);
   const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
     .map((r) => ({ ...r, title: mend(r.title), author: mend(r.author), ...(isbn && { isbn }) }));
-  return { results: isbn ? results : closest(q, results), failed: answers.slice(0, isbn && !/^(9782|9783|97910)/.test(isbn) ? 3 : undefined).every((a) => a.status === "rejected") };
+  return { results: isbn ? unique(results) : closest(q, results), failed: answers.slice(0, isbn && !/^(9782|9783|97910)/.test(isbn) ? 3 : undefined).every((a) => a.status === "rejected") };
 }
 
 /** A stable spine colour per title, so a book looks the same every visit. */

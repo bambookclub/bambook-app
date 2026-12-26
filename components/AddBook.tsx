@@ -61,7 +61,12 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
     .filter((b) => b.title && !owned(b))
     // The scanned number belongs to one book: with several ticked there is no telling which.
     .map(({ key, title, author, isbn, url, cover }, _, all) => ({ key, title, author, isbn: code && all.length === 1 ? code : isbn, url, cover, rating: stars[key] ?? 0 }));
-  const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
+  // The boxes open with the searched words. Untouched, they are not a second book beside a picked one.
+  const untouched = title === q && !author;
+  const toggle = (i: number) => {
+    if (i < 0 && !picked.includes(i) && picked.length && untouched) setTitle("");
+    setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p.filter((x) => i < 0 || x >= 0 || !untouched), i]));
+  };
   return (
     <form action={action} className="stack">
       <input type="hidden" name="locale" value={locale} />

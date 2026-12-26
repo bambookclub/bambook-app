@@ -86,7 +86,7 @@ export default async function Book({ params, searchParams }: Props) {
 
       {read && <Progress locale={locale} id={book.id} marks={read} action={logReading} />}
 
-      <p className="center"><Link href={`/${locale}/swap?book=${book.id}`}>{swap[locale].offerThis}</Link></p>
+      {user.app_metadata?.provider !== "guest" && <p className="center"><Link href={`/${locale}/swap?book=${book.id}`}>{swap[locale].offerThis}</Link></p>}
       {user.app_metadata?.provider === "guest" ? null : wished ? (
         <p className="center"><Link href={`/${locale}/wishes`}>🎁 {wish[locale].inWishlist}</Link></p>
       ) : (

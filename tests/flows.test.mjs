@@ -80,6 +80,12 @@ try {
     equal(await boxes().first().inputValue(), "Передумал", "title after opening again");
   });
 
+  await task("opening the boxes again never counts the searched words as a second book", async () => {
+    await byHand("Другая книга", "Искомые слова");
+    await missing().click();
+    equal(await page.locator(".chosen").count(), 0, "nothing chosen after closing");
+  });
+
   await task("«done» on the keyboard adds nothing and keeps the page", async () => {
     await byHand("Клавиатура");
     await boxes().first().press("Enter");
