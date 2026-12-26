@@ -35,7 +35,8 @@ function Watch() {
     };
   }, []);
   useEffect(() => {
-    const here = query ? `${path}?${query}` : path;
+    // A book search left unfinished is not kept: coming back finds an empty field.
+    const here = query && !path.endsWith("/books/add") ? `${path}?${query}` : path;
     let trail = read();
     // The same page again (a saved form, another sorting) replaces itself. Going back, or a form that
     // returns to the page before, shortens the trail.

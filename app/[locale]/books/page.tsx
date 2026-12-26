@@ -85,7 +85,7 @@ export default async function Books({ params, searchParams }: Props) {
             <form action={finishBook}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="id" value={b.id} />
-              <RateSheet open={w.finish} title={b.title} author={b.author ?? undefined} cover={b.cover ?? undefined} hint={w.five} done={w.done} close={w.close} star={w.star} />
+              <RateSheet open={w.finish} title={b.title} author={b.author ?? undefined} cover={b.cover ?? undefined} hint={w.five} done={w.done} skip={w.skip} close={w.close} star={w.star} />
             </form>
           </div>
         </section>

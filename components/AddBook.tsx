@@ -28,7 +28,7 @@ function Where({ books, t, w }: { books: Pick[]; t: Props["t"]; w: Props["w"] })
       ))}
       <RateSheet key={books.length} status="finished" open={t.statuses.finished} title={first.title} author={first.author} cover={first.cover}
         heading={books.length > 1 ? w.picked.replace("{n}", String(books.length)) : undefined}
-        hint={books.length > 1 ? w.oneRating : w.five} done={w.done} close={w.close} star={w.star} />
+        hint={books.length > 1 ? w.oneRating : w.five} done={w.done} skip={w.skip} close={w.close} star={w.star} />
     </div>
   );
 }

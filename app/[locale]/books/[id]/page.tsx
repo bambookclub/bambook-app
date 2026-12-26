@@ -28,7 +28,7 @@ import { wishBook } from "../../wishes/actions";
 import { genreName, genres, sortWords } from "@/lib/genres";
 import { addNote, deleteBook, deleteNote, savePhoto, updateBook } from "../actions";
 
-type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
+type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; tab?: string }> };
 
 async function About({ book, more, less, none }: { book: { title: string; author: string | null; legal_url: string | null }; more: string; less: string; none: string }) {
   const text = await describe(book);
@@ -43,7 +43,7 @@ export default async function Book({ params, searchParams }: Props) {
   if (!row) notFound();
   const [book] = await withPhotos(supabase, locale, [row]);
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
-  const { error, sent, rate, tab } = await searchParams;
+  const { error, sent, tab } = await searchParams;
   const sw = shelf[locale];
   const rating = Number(book.rating ?? 0);
   const r = review[locale];
@@ -93,7 +93,7 @@ export default async function Book({ params, searchParams }: Props) {
         <About book={book} more={sw.more} less={sw.less} none={sw.noAbout} />
       </Suspense>
       {book.legal_url && <p><a href={book.legal_url} target="_blank" rel="noopener noreferrer">{t.legal} ↗</a></p>}
-      <details className="edit" open={Boolean(rate || sent || book.status !== "finished")}>
+      <details className="edit" open={Boolean(sent || book.status !== "finished")}>
         <summary>{sw.edit}</summary>
 
       {sent && <p role="status">{s.sent}</p>}
@@ -112,11 +112,10 @@ export default async function Book({ params, searchParams }: Props) {
         </details>
       )}
 
-      <form action={updateBook} className="stack" key={`${book.status}-${book.rating}-${rate}-${row.finished_on}-${row.genre}`}>
+      <form action={updateBook} className="stack" key={`${book.status}-${book.rating}-${row.finished_on}-${row.genre}`}>
         {hidden}
-        {rate && <p role="alert">{r.needRating}</p>}
         <label>{t.status}
-          <select name="status" defaultValue={rate ? "finished" : book.status}>
+          <select name="status" defaultValue={book.status}>
             {statuses.map((s) => <option key={s} value={s}>{t.statuses[s]}</option>)}
           </select>
         </label>

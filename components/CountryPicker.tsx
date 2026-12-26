@@ -36,7 +36,8 @@ export default function CountryPicker({ label, list, initial, city }: { label: s
           aria-controls="countries"
           ref={(el) => el?.setCustomValidity(code ? "" : label)}
           onFocus={(e) => { setOpen(true); e.target.select(); }}
-          onBlur={() => setOpen(false)}
+          // Leaving the field with one country left ("Pol") picks it: nobody has to finish the word.
+          onBlur={(e) => (!code && typed && matches.length === 1 ? pick(matches[0], e.currentTarget) : setOpen(false))}
           onChange={(e) => {
             const exact = list.find((c) => plain(c.label) === plain(e.target.value));
             setText(e.target.value);
