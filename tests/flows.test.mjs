@@ -34,7 +34,7 @@ try {
   page.on("pageerror", (e) => problems.push(`${page.url()}: ${e.message}`));
 
   const task = async (name, run) => {
-    try { await run(); console.log("ok   ", name); } catch (e) { problems.push(`${name}: ${e.message.split("\n")[0]}`); console.log("FAIL ", name); }
+    try { await run(); console.log("ok   ", name); } catch (e) { problems.push(`${name}: ${e.message.split("\n")[0]}`); console.log("FAIL ", name); console.log("      page showed:", (await page.locator("main").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 400)); }
   };
   const equal = (got, wanted, what) => { if (got !== wanted) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(wanted)}`); };
   const books = (title) => rows(`select status, rating, isbn from books where title = '${title}'`);
@@ -111,14 +111,14 @@ try {
   });
 
   await task("an unknown barcode: the reader types the title and the number stays with it", async () => {
-    await open("/ru/books/add?q=9785389074354");
+    await open("/ru/books/add?q=9799999999990");
     await page.getByText("По штрихкоду не нашли").first().waitFor({ timeout: 40000 });
     await page.locator("input[name=q]").fill("Книга со штрихкодом");
     await missing().waitFor({ timeout: 40000 });
     await missing().click();
     await place("Читаю").click();
     await page.waitForURL(/\/books\?tab=/);
-    equal(books("Книга со штрихкодом")[0]?.isbn, "9785389074354", "isbn");
+    equal(books("Книга со штрихкодом")[0]?.isbn, "9799999999990", "isbn");
   });
 
   await task("pages, then percent with a comma", async () => {
