@@ -4,6 +4,7 @@ import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
 import { diary } from "@/lib/diary";
 import Reader from "@/components/Reader";
+import MaybeFriends from "@/components/MaybeFriends";
 import { avatars, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
@@ -57,6 +58,8 @@ export default async function Friends({ params, searchParams }: Props) {
       <h1>{t.friends}</h1>
       {(links.error || recs.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
       <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} />
+
+      <MaybeFriends locale={locale} supabase={supabase} />
 
       {!!recs.data?.length && <h2>{t.forYou}</h2>}
       <ul className="cards">

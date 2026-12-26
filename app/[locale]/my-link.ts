@@ -1,0 +1,11 @@
+"use server";
+
+import { isLocale } from "@/lib/i18n";
+import { createClient } from "@/lib/supabase/server";
+
+/** The signed-in reader's invitation address, so whoever opens a shared link is offered as a friend. */
+export async function myLink(locale: string) {
+  if (!isLocale(locale)) return null;
+  const user = (await (await createClient()).auth.getUser()).data.user;
+  return user ? `/${locale}/friend/${user.id}` : null;
+}

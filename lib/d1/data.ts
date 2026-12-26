@@ -418,6 +418,33 @@ const calls: Record<string, Call> = {
     const found = new Map(rows.filter((r) => same(r.title) === same(o.title)).map((r) => [r.endpoint, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth, locale: r.locale }]));
     return [...found.values()].slice(0, 200);
   },
+  // The invitation link was opened by a signed-in reader. True only the first time, and never between
+  // people who are already connected.
+  async opened_link(db, me, { p_owner }) {
+    const added = await run(db, sql(`insert into link_visits (owner_id, visitor_id)
+      select u.id, ?1 from users u where u.id = ?2 and u.id <> ?1
+      and not exists (select 1 from friendships f where (f.requester_id = ?1 and f.addressee_id = u.id) or (f.requester_id = u.id and f.addressee_id = ?1))
+      on conflict do nothing returning 1 as ok`, me, p_owner));
+    return added.length > 0;
+  },
+  // Nickname and photo only, and only until either side sends a request or this side hides the card.
+  async possible_friends(db, me) {
+    return run(db, sql(`select p.id as other, p.display_name as name, p.avatar, max(v.owner_id = ?1) as opened_mine
+      from link_visits v join profiles p on p.id = case when v.owner_id = ?1 then v.visitor_id else v.owner_id end
+      where ((v.owner_id = ?1 and v.owner_hidden = 0) or (v.visitor_id = ?1 and v.visitor_hidden = 0))
+      and not exists (select 1 from friendships f where (f.requester_id = ?1 and f.addressee_id = p.id) or (f.requester_id = p.id and f.addressee_id = ?1))
+      group by p.id order by max(v.created_at) desc limit 50`, me));
+  },
+  async hide_visit(db, me, { p_other }) {
+    await run(db, sql("update link_visits set owner_hidden = 1 where owner_id = ? and visitor_id = ?", me, p_other));
+    await run(db, sql("update link_visits set visitor_hidden = 1 where visitor_id = ? and owner_id = ?", me, p_other));
+    return null;
+  },
+  // The owner's phones, only for someone who really opened the owner's link.
+  async push_targets_link(db, me, { p_owner }) {
+    return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from link_visits v
+      join push_subscriptions s on s.user_id = v.owner_id where v.owner_id = ? and v.visitor_id = ?`, p_owner, me));
+  },
   async export_my_data(db, me) {
     const of = async (table: string, where: string, ...args: unknown[]) => plain(table, await run(db, sql(`select * from ${table} where ${where}`, ...args)));
     return {
@@ -435,6 +462,7 @@ const calls: Record<string, Call> = {
       offers: await of("offers", "user_id = ?", me),
       wishes: await of("wishes", "user_id = ?", me),
       gifts: await of("gifts", "giver_id = ?", me),
+      link_visits: await run(db, sql("select owner_id, visitor_id, created_at from link_visits where owner_id = ? or visitor_id = ?", me, me)),
       offer_contacts: await of("offer_contacts", "user_id = ?", me),
       offer_requests: await of("offer_requests", "from_id = ?", me),
       offer_photos: await of("offer_photos", "user_id = ?", me),

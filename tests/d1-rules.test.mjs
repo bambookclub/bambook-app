@@ -7,6 +7,7 @@ import { dataClient } from "../lib/d1/data.ts";
 const raw = new DatabaseSync(":memory:");
 raw.exec(readFileSync("d1/migrations/0001_init.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0002_wishlist.sql", "utf8"));
+raw.exec(readFileSync("d1/migrations/0003_link_visits.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
 const db = { prepare: (text) => statement(text) };
@@ -213,4 +214,26 @@ console.log("D1 access rules and GDPR checks passed");
   await ok(owner.rpc("delete_my_account"));
   for (const t of ["wishes", "gifts"]) assert.equal(raw.prepare(`select count(*) as n from ${t}`).get().n, 0);
   console.log("wishlist rules: ok");
+}
+
+// ---- Possible friends from an opened invitation link ----
+{
+  const [x, y, s] = ["5", "6", "7"].map((n) => `${n.repeat(8)}-0000-0000-0000-000000000000`);
+  for (const id of [x, y, s]) {
+    raw.prepare("insert into users (id, email) values (?, ?)").run(id, `${id[0]}@v`);
+    raw.prepare("insert into profiles (id, display_name) values (?, ?)").run(id, `n${id[0]}`);
+  }
+  const [owner, visitor, stranger] = [x, y, s].map((id) => dataClient(db, id));
+  assert.equal((await owner.rpc("opened_link", { p_owner: x })).data, false);
+  assert.equal((await visitor.rpc("opened_link", { p_owner: x })).data, true);
+  assert.equal((await visitor.rpc("opened_link", { p_owner: x })).data, false);
+  assert.equal((await ok(owner.rpc("possible_friends")))[0].name, "n6");
+  assert.equal((await ok(visitor.rpc("possible_friends")))[0].opened_mine, 0);
+  assert.equal((await ok(stranger.rpc("possible_friends"))).length, 0);
+  await ok(owner.rpc("hide_visit", { p_other: y }));
+  assert.equal((await ok(owner.rpc("possible_friends"))).length, 0);
+  assert.equal((await ok(visitor.rpc("possible_friends"))).length, 1);
+  await ok(visitor.from("friendships").insert({ addressee_id: x }));
+  assert.equal((await ok(visitor.rpc("possible_friends"))).length, 0);
+  console.log("possible friends rules: ok");
 }

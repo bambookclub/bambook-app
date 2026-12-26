@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
+import { maybe } from "@/lib/maybe";
+import { possibleFriends } from "@/lib/visits";
 import { terms } from "@/lib/terms";
 import AppGrid from "@/components/AppGrid";
 import InstallApp from "@/components/InstallApp";
@@ -36,6 +38,7 @@ export default async function Home({ params, searchParams }: Props) {
   const supabase = canSignIn ? await createClient() : null;
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   const news = supabase && user ? await levelNews(supabase) : [];
+  const maybes = supabase && user ? (await possibleFriends(supabase)).length : 0;
   return (
     <main className="home">
       <header>
@@ -59,6 +62,7 @@ export default async function Home({ params, searchParams }: Props) {
       </div>
       </div>
       <div className="home-menu">
+      {maybes > 0 && <p><Link className="button wide" href={`/${locale}/friends`}>👋 {maybe[locale].news} · {maybes}</Link></p>}
       <LevelNews locale={locale} news={news} />
       <AppGrid locale={locale} signedIn={Boolean(user)} canSignIn={canSignIn} />
       <InstallApp label={extra[locale].install} iphone={extra[locale].iphone} />

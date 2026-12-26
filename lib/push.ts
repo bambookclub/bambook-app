@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n";
 type Target = { endpoint: string; p256dh: string; auth: string; locale: Locale };
 
 /** Sends after the page has answered. Without the keys, or before the database is ready, nothing happens. */
-export async function notify(supabase: SupabaseClient, call: "push_targets_chat" | "push_targets_wanted", args: Record<string, string>, what: "message" | "request" | "wanted", path: string, detail = "") {
+export async function notify(supabase: SupabaseClient, call: "push_targets_chat" | "push_targets_wanted" | "push_targets_link", args: Record<string, string>, what: "message" | "request" | "wanted" | "maybe", path: string, detail = "") {
   const publicKey = process.env.VAPID_PUBLIC_KEY, privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) return;
   const { data } = await supabase.rpc(call, args);

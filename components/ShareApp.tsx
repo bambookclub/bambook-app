@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { myLink } from "@/app/[locale]/my-link";
 
 /** The icon at the top of every page: a QR code for someone nearby, and a link to send. */
 export default function ShareApp({ label, copied }: { label: string; copied: string }) {
@@ -11,7 +12,10 @@ export default function ShareApp({ label, copied }: { label: string; copied: str
 
   // The address is read when the button is pressed, so the code follows the app to a new domain.
   async function open() {
-    const here = window.location.origin;
+    // A signed-in reader shares their own invitation link; anyone else the plain address.
+    const locale = window.location.pathname.split("/")[1];
+    const own = await myLink(locale).catch(() => null);
+    const here = window.location.origin + (own ?? "");
     setUrl(here);
     box.current?.showModal();
     const [{ BrowserQRCodeSvgWriter }, { EncodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
@@ -38,7 +42,7 @@ export default function ShareApp({ label, copied }: { label: string; copied: str
       </button>
       <dialog ref={box} className="qr" onClick={(e) => e.target === box.current && box.current?.close()}>
         <div ref={code} />
-        <p>{url.replace(/^https?:\/\//, "")}</p>
+        <p>{url.replace(/^https?:\/\//, "").split("/")[0]}</p>
         <button type="button" className="button" onClick={share}>{done ? copied : label}</button>
         <form method="dialog"><button className="button quiet" aria-label="close">✕</button></form>
       </dialog>

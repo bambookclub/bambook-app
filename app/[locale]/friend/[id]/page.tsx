@@ -5,6 +5,8 @@ import { isId } from "@/lib/forms";
 import { dictionaries, isLocale } from "@/lib/i18n";
 import { about } from "@/lib/profile";
 import { social } from "@/lib/social";
+import { maybe } from "@/lib/maybe";
+import { notify } from "@/lib/push";
 import { mySharing, together } from "@/lib/together";
 import { createClient, googleEnabled } from "@/lib/supabase/server";
 import { requestFriend } from "../../friends/actions";
@@ -19,6 +21,10 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
   const user = (await supabase.auth.getUser()).data.user;
   const next = `/${locale}/friend/${id}`;
   if (user && !about(user.user_metadata)) redirect(`/${locale}/profile?next=${encodeURIComponent(next)}`);
+  // Both of them will see each other as a possible friend, and the owner is told once.
+  if (user && user.id !== id && (await supabase.rpc("opened_link", { p_owner: id })).data === true) {
+    await notify(supabase, "push_targets_link", { p_owner: id }, "maybe", "/friends");
+  }
   const w = together[locale];
   const ready = Boolean(user && (await mySharing(supabase, user.id)));
   return (
@@ -27,6 +33,7 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
       {!user && (await googleEnabled()) && (
         <form method="post" action="/auth/login" className="stack">
           <p>{t.addFriendHint}</p>
+          <p className="muted">{maybe[locale].signNote}</p>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="next" value={next} />
           <button className="button">{dictionaries[locale].signIn}</button>

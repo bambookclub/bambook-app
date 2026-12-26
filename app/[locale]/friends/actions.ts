@@ -27,6 +27,12 @@ export async function requestFriend(form: FormData) {
   redirect(back);
 }
 
+export async function hideVisit(form: FormData) {
+  const { supabase, other, back } = await context(form);
+  if (other) await supabase.rpc("hide_visit", { p_other: other });
+  revalidatePath(back);
+}
+
 export async function acceptFriend(form: FormData) {
   const { supabase, user, other, back } = await context(form);
   const { error } = await supabase.from("friendships").update({ accepted: true }).eq("requester_id", other).eq("addressee_id", user.id);
