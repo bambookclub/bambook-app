@@ -8,6 +8,7 @@ import AddBook from "@/components/AddBook";
 import LiveSearch from "@/components/LiveSearch";
 import Scanner from "@/components/Scanner";
 import { searchBooks } from "@/lib/books";
+import { toIsbn } from "@/lib/isbn";
 import { diary, scan } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { complete } from "@/lib/suggest";
@@ -22,7 +23,9 @@ export default async function Add({ params, searchParams }: Props) {
   const w = shelf[locale];
   const q = String((await searchParams).q ?? "").trim().slice(0, 200);
   const search = q ? await searchBooks(q) : null;
-  const words = search && !search.results.length && !search.failed ? await complete(q, locale) : [];
+  // Digits from a barcode: never a title, and there is nothing to complete.
+  const isbn = toIsbn(q);
+  const words = search && !isbn && !search.results.length && !search.failed ? await complete(q, locale) : [];
   const { data: mine } = search ? await supabase.from("books").select("id, title, author") : { data: null };
 
   return (
@@ -37,7 +40,7 @@ export default async function Add({ params, searchParams }: Props) {
           {words.map((word) => <Link key={word} href={`/${locale}/books/add?q=${encodeURIComponent(word)}`} replace>{word}</Link>)}
         </nav>
       )}
-      {search && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
+      {search && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} isbn={isbn} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
       <Scanner path={`/${locale}/books/add`} {...scan[locale]} button={w.barcode} />
       <ImportBooks action={importBooks} locale={locale} w={extra[locale]} />
       <NavBar locale={locale} supabase={supabase} user={user} />

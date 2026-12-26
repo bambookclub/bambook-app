@@ -12,7 +12,7 @@ import RateSheet from "./RateSheet";
 
 type Props = {
   action: (form: FormData) => void; locale: string; q: string; results: Found[];
-  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean;
+  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean; isbn: string;
 };
 
 type Pick = { key: number; title: string; author: string; isbn: string; url: string; cover: string; rating: number };
@@ -35,16 +35,16 @@ function Where({ books, t, w, rate }: { books: Pick[]; t: Props["t"]; w: Props["
 }
 
 /** Tick one book or several (a whole series), then say once where they go. */
-export default function AddBook({ action, locale, q, results, t, w, mine, hint }: Props) {
+export default function AddBook({ action, locale, q, results, t, w, mine, hint, isbn }: Props) {
   // -1 is "not in the list".
   const [picked, setPicked] = useState<number[]>([]);
-  const [title, setTitle] = useState(q);
+  const [title, setTitle] = useState(isbn ? "" : q);
   const [author, setAuthor] = useState("");
   // Each of several books keeps its own stars, by its place in the list.
   const [stars, setStars] = useState<Record<number, number>>({});
   // A book already on the shelf is opened instead of being added twice.
   const owned = (b: { title: string; author: string }) => mine.find((m) => sameBook(m, b));
-  const manual = { title: title.trim(), author: author.trim(), isbn: "", url: "", cover: "" };
+  const manual = { title: title.trim(), author: author.trim(), isbn, url: "", cover: "" };
   const books = picked
     .map((i) => ({ ...(i < 0 ? manual : results[i]), key: i }))
     .filter((b) => b.title && !owned(b))
@@ -55,7 +55,7 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint }
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="books" value={JSON.stringify(books)} />
 
-      {!results.length && hint && <p className="muted" role="status">{w.noMatch}</p>}
+      {!results.length && hint && <p className="muted" role="status">{isbn ? w.noBarcode : w.noMatch}</p>}
 
       <ul className="choices">
         {results.map((r, i) => {
