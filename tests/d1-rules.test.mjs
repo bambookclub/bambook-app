@@ -6,6 +6,7 @@ import { dataClient } from "../lib/d1/data.ts";
 
 const raw = new DatabaseSync(":memory:");
 raw.exec(readFileSync("d1/migrations/0001_init.sql", "utf8"));
+raw.exec(readFileSync("d1/migrations/0002_wishlist.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
 const db = { prepare: (text) => statement(text) };
@@ -186,3 +187,30 @@ await ok(a.rpc("delete_my_account"));
 await ok(c.rpc("delete_my_account"));
 for (const t of ["users", "profiles", "friendships", "recommendations", "books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "push_subscriptions", "feedback"]) assert.equal(count(t), 0, t);
 console.log("D1 access rules and GDPR checks passed");
+
+// ---- Wishlist: friends mark gifts, the owner never sees them ----
+{
+  const [x, y, z, s] = ["1", "2", "3", "4"].map((n) => `${n.repeat(8)}-0000-0000-0000-000000000000`);
+  for (const id of [x, y, z, s]) raw.prepare("insert into users (id, email) values (?, ?)").run(id, `${id[0]}@w`);
+  for (const f of [y, z]) raw.prepare("insert into friendships (requester_id, addressee_id, accepted) values (?, ?, 1)").run(x, f);
+  const [owner, f1, f2, stranger] = [x, y, z, s].map((id) => dataClient(db, id));
+  const w = await ok(owner.from("wishes").insert({ title: "Gift" }).select("id").single());
+  assert.equal(await size(stranger.from("wishes").select("*")), 0);
+  assert.equal(await size(f1.from("wishes").select("*")), 1);
+  await no(stranger.from("gifts").insert({ wish_id: w.id }));
+  await no(owner.from("gifts").insert({ wish_id: w.id }));
+  await ok(f1.from("gifts").insert({ wish_id: w.id }));
+  await no(f2.from("gifts").insert({ wish_id: w.id }));
+  assert.equal(await size(owner.from("gifts").select("*")), 0);
+  assert.equal(await size(stranger.from("gifts").select("*")), 0);
+  assert.equal(await size(f2.from("gifts").select("*")), 1);
+  await ok(f2.from("gifts").delete().eq("wish_id", w.id));
+  assert.equal(await size(f1.from("gifts").select("*")), 1);
+  await ok(f1.from("friendships").delete().eq("requester_id", x).eq("addressee_id", y));
+  assert.equal(await size(f2.from("gifts").select("*")), 0);
+  await ok(f2.from("gifts").insert({ wish_id: w.id }));
+  assert.equal((await ok(f2.rpc("export_my_data"))).gifts.length, 1);
+  await ok(owner.rpc("delete_my_account"));
+  for (const t of ["wishes", "gifts"]) assert.equal(raw.prepare(`select count(*) as n from ${t}`).get().n, 0);
+  console.log("wishlist rules: ok");
+}

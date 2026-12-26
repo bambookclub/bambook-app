@@ -23,6 +23,8 @@ import Cover from "@/components/Cover";
 import { mySharing, together } from "@/lib/together";
 import { saveReview } from "../../together/actions";
 import { recommend } from "../../friends/actions";
+import { wish } from "@/lib/wish";
+import { wishBook } from "../../wishes/actions";
 import { genreName, genres, sortWords } from "@/lib/genres";
 import { addNote, deleteBook, deleteNote, savePhoto, updateBook } from "../actions";
 
@@ -51,6 +53,7 @@ export default async function Book({ params, searchParams }: Props) {
   const w = together[locale];
   const sharing = book.status === "finished" ? await mySharing(supabase, user.id) : null;
   const mine = sharing ? (await supabase.from("reviews").select("body").eq("book_id", book.id).maybeSingle()).data : null;
+  const wished = Boolean((await supabase.from("wishes").select("id").eq("user_id", user.id).eq("title", book.title).limit(1)).data?.length);
   const hidden = (
     <>
       <input type="hidden" name="locale" value={locale} />
@@ -78,6 +81,11 @@ export default async function Book({ params, searchParams }: Props) {
       {book.status === "finished" && <Story supabase={supabase} locale={locale} book={book} />}
 
       <p className="center"><Link href={`/${locale}/swap?book=${book.id}`}>{swap[locale].offerThis}</Link></p>
+      {wished ? (
+        <p className="center"><Link href={`/${locale}/wishes`}>🎁 {wish[locale].inWishlist}</Link></p>
+      ) : (
+        <form action={wishBook} className="center">{hidden}<button className="button quiet">🎁 {wish[locale].toWishlist}</button></form>
+      )}
 
       <BookTabs labels={[sw.about, sw.note]} start={tab === "notes" ? 1 : 0}
         panels={[<>

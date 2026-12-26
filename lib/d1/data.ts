@@ -144,6 +144,26 @@ const tables: Record<string, Table> = {
       )),
     },
   },
+  wishes: own("id user_id title author note created_at", "id", {
+    read: (me) => either(sql("wishes.user_id = ?", me), friends(me, "wishes.user_id")),
+    update: undefined,
+  }),
+  // "I will give it": friends of the wishlist's owner see it, the owner never does.
+  gifts: {
+    columns: list("wish_id giver_id created_at"), key: ["wish_id"], owner: "giver_id",
+    read: (me) => {
+      const f = friends(me, "w.user_id");
+      return sql(`exists (select 1 from wishes w where w.id = gifts.wish_id and w.user_id <> ? and ${f.sql})`, me, ...f.args);
+    },
+    insert: {
+      columns: list("wish_id giver_id"),
+      check: (db, me, row) => {
+        const f = friends(me, "w.user_id");
+        return holds(db, sql(`exists (select 1 from wishes w where w.id = ? and w.user_id <> ? and ${f.sql})`, row.wish_id, me, ...f.args));
+      },
+    },
+    remove: mine("giver_id"),
+  },
   // Written by save_push only.
   push_subscriptions: { columns: list("endpoint user_id p256dh auth locale created_at"), key: ["endpoint"], read: mine("user_id"), remove: mine("user_id") },
   // The date is set by the database, so the daily limit cannot be dodged.
@@ -413,6 +433,8 @@ const calls: Record<string, Call> = {
       reviews: await of("reviews", "user_id = ?", me),
       cover_photos: await of("book_photos", "user_id = ?", me),
       offers: await of("offers", "user_id = ?", me),
+      wishes: await of("wishes", "user_id = ?", me),
+      gifts: await of("gifts", "giver_id = ?", me),
       offer_contacts: await of("offer_contacts", "user_id = ?", me),
       offer_requests: await of("offer_requests", "from_id = ?", me),
       offer_photos: await of("offer_photos", "user_id = ?", me),

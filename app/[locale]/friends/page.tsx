@@ -8,6 +8,7 @@ import { avatars, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
 import { social } from "@/lib/social";
+import { wish } from "@/lib/wish";
 import { mySharing, together } from "@/lib/together";
 import { setSharing, setShelf } from "../together/actions";
 import { acceptFriend, removeFriend, takeRecommendation } from "./actions";
@@ -39,6 +40,10 @@ export default async function Friends({ params, searchParams }: Props) {
   const readers = (counts?.data ?? []) as { user_id: string; this_month: number; this_year: number }[];
   const writers = await names(supabase, [...readers.map((r) => r.user_id), ...(reviews?.data ?? []).map((r) => r.user_id as string)]);
   const kind = new Map((kinds?.data ?? []).map((k) => [k.requester_id === user.id ? k.addressee_id : k.requester_id, k.kind as "friend" | "acquaintance"]));
+  // How many books each friend wishes for: the button appears only when there is something.
+  const wishes = await supabase.from("wishes").select("user_id").neq("user_id", user.id);
+  const wished = new Map<string, number>();
+  for (const x of wishes.data ?? []) wished.set(x.user_id, (wished.get(x.user_id) ?? 0) + 1);
   const hidden = (other: string) => (
     <>
       <input type="hidden" name="locale" value={locale} />
@@ -83,6 +88,9 @@ export default async function Friends({ params, searchParams }: Props) {
                   : <strong>{who.get(f.other) ?? t.reader}</strong>}
               </p>
               {kind.get(f.other) && <p className="muted">{w[kind.get(f.other)!]}</p>}
+              {f.accepted && wished.has(f.other) && (
+                <p><Link className="button" href={`/${locale}/friends/${f.other}/wishes`}>🎁 {wish[locale].theirs.replace("{n}", who.get(f.other) ?? t.reader)} · {wished.get(f.other)}</Link></p>
+              )}
               {!f.accepted && <p className="muted">{incoming ? t.requests : t.waiting}</p>}
               {incoming && (
                 <form action={acceptFriend}>{hidden(f.other)}<button className="button">{t.accept}</button></form>
