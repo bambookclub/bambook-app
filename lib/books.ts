@@ -1,18 +1,20 @@
+import { parseDc } from "./dc";
 import { toIsbn } from "./isbn";
 import { plain, sameBook } from "./same";
 
 // Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
-export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa"; cover: string };
+export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa" | "Deutsche Nationalbibliothek" | "Bibliothèque nationale de France"; cover: string };
 
-const get = async (url: string) => {
+const request = async (url: string) => {
   const res = await fetch(url, {
     headers: { "User-Agent": "BamBookClub (bambookclub.app@gmail.com)" },
     signal: AbortSignal.timeout(6000),
     next: { revalidate: 3600 },
   });
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
-  return res.json();
+  return res;
 };
+const get = async (url: string) => (await request(url)).json();
 
 /** Only catalogue pages may be stored as a book's legal link. */
 export function legalUrl(value: string): string | null {
@@ -71,6 +73,17 @@ async function nationalLibrary(isbn: string): Promise<Found[]> {
   });
 }
 
+// German and French editions, from the library of the country the barcode belongs to. Free, no key.
+async function germanOrFrench(isbn: string): Promise<Found[]> {
+  const german = isbn.startsWith("9783");
+  if (!german && !/^(9782|97910)/.test(isbn)) return [];
+  const url = german
+    ? `https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&recordSchema=oai_dc&maximumRecords=2&query=num%3D${isbn}`
+    : `https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=dublincore&maximumRecords=2&query=${encodeURIComponent(`bib.isbn adj "${isbn}"`)}`;
+  const source = german ? ("Deutsche Nationalbibliothek" as const) : ("Bibliothèque nationale de France" as const);
+  return parseDc(await (await request(url)).text()).map((b) => ({ ...b, isbn, url: "", source, cover: "" }));
+}
+
 /** Catalogue cards read "Title : subtitle / statement" and "Surname, Name (born- ) ...". */
 export function parseBib(bib: { title?: string; author?: string }) {
   const title = (bib.title ?? "").split(" / ")[0].split(" : ")[0].trim().slice(0, 300);
@@ -102,7 +115,7 @@ export async function searchBooks(q: string) {
   const isbn = toIsbn(q);
   const answers = await Promise.allSettled(
     isbn
-      ? [nationalLibrary(isbn), openLibrary(isbn), googleBooks(`isbn:${isbn}`)]
+      ? [nationalLibrary(isbn), openLibrary(isbn), googleBooks(`isbn:${isbn}`), germanOrFrench(isbn)]
       : // the star lets a half-typed last word match
         [openLibrary(/\p{L}{3}$/u.test(q) ? `${q}*` : q), googleBooks(q)],
   );
@@ -112,7 +125,7 @@ export async function searchBooks(q: string) {
   const longest = Math.max(...lists.map((l) => l.length), 0);
   const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
     .map((r) => ({ ...r, title: mend(r.title), author: mend(r.author), ...(isbn && { isbn }) }));
-  return { results: isbn ? results : closest(q, results), failed: answers.every((a) => a.status === "rejected") };
+  return { results: isbn ? results : closest(q, results), failed: answers.slice(0, isbn && !/^(9782|9783|97910)/.test(isbn) ? 3 : undefined).every((a) => a.status === "rejected") };
 }
 
 /** A stable spine colour per title, so a book looks the same every visit. */
