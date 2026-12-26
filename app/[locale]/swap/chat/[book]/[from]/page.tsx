@@ -1,10 +1,10 @@
 import Back from "@/components/Back";
+import Block from "@/components/Block";
 import { notFound } from "next/navigation";
 import Cover from "@/components/Cover";
 import Refresh from "@/components/Refresh";
 import { diary } from "@/lib/diary";
 import { isId } from "@/lib/forms";
-import { contact as reportTo } from "@/lib/privacy";
 import { requireMember } from "@/lib/session";
 import { swap } from "@/lib/swap";
 import { sendMessage } from "../../../actions";
@@ -50,7 +50,7 @@ export default async function Chat({ params, searchParams }: Props) {
         <input name="body" required maxLength={1000} autoComplete="off" placeholder={w.message} aria-label={w.message} />
         <button className="button">{w.send}</button>
       </form>
-      <p><small><a className="muted" href={`mailto:${reportTo}?subject=${encodeURIComponent(`Chat ${book}`)}`}>{w.report}</a></small></p>
+      <Block locale={locale} other={owner ? from : offer.user_id} about={`Chat ${book}`} />
       <Refresh seconds={8} />
     </main>
   );

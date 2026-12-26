@@ -1,0 +1,12 @@
+import type { Locale } from "./i18n";
+
+type Words = Record<"block" | "hint" | "unblock" | "list" | "report" | "day" | "spoiler" | "hide" | "hidden" | "show", string>;
+
+export const block: Record<Locale, Words> = {
+  uk: {"block": "Заблокувати", "hint": "Ви не бачитимете одне одного: дружба, пропозиції та повідомлення зникнуть.", "unblock": "Розблокувати", "list": "Заблоковані", "report": "Поскаржитися", "day": "Коли читали", "spoiler": "Спойлер: відкриється, коли дочитаєте до {n}%", "hide": "Сховати від усіх", "hidden": "Цю книгу бачите лише ви.", "show": "Показувати іншим"},
+  pl: {"block": "Zablokuj", "hint": "Nie będziecie się widzieć: znajomość, prośby i wiadomości znikną.", "unblock": "Odblokuj", "list": "Zablokowani", "report": "Zgłoś", "day": "Kiedy czytałeś", "spoiler": "Spoiler: otworzy się, gdy doczytasz do {n}%", "hide": "Ukryj przed wszystkimi", "hidden": "Tę książkę widzisz tylko ty.", "show": "Pokazuj innym"},
+  en: {"block": "Block", "hint": "You will not see each other: friendship, requests and messages go away.", "unblock": "Unblock", "list": "Blocked readers", "report": "Report", "day": "When you read", "spoiler": "Spoiler: opens once you reach {n}%", "hide": "Hide from everyone", "hidden": "Only you can see this book.", "show": "Show to others"},
+  ru: {"block": "Заблокировать", "hint": "Вы не будете видеть друг друга: дружба, запросы и сообщения исчезнут.", "unblock": "Разблокировать", "list": "Заблокированные", "report": "Пожаловаться", "day": "Когда читали", "spoiler": "Спойлер: откроется, когда дочитаете до {n}%", "hide": "Скрыть от всех", "hidden": "Эту книгу видите только вы.", "show": "Показывать другим"},
+  de: {"block": "Blockieren", "hint": "Ihr seht euch nicht mehr: Freundschaft, Anfragen und Nachrichten verschwinden.", "unblock": "Entsperren", "list": "Blockierte", "report": "Melden", "day": "Wann gelesen", "spoiler": "Spoiler: öffnet sich, wenn du {n}% erreichst", "hide": "Vor allen verbergen", "hidden": "Dieses Buch siehst nur du.", "show": "Anderen zeigen"},
+  fr: {"block": "Bloquer", "hint": "Vous ne vous verrez plus : amitié, demandes et messages disparaissent.", "unblock": "Débloquer", "list": "Personnes bloquées", "report": "Signaler", "day": "Jour de lecture", "spoiler": "Divulgâcheur : visible quand vous atteignez {n} %", "hide": "Masquer à tous", "hidden": "Vous seul voyez ce livre.", "show": "Montrer aux autres"},
+};

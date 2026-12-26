@@ -17,11 +17,15 @@ const friends = (me: string, column: string) =>
   sql(`exists (select 1 from friendships f where f.accepted = 1 and ((f.requester_id = ? and f.addressee_id = ${column}) or (f.addressee_id = ? and f.requester_id = ${column})))`, me, me);
 const member = (me: string, column: string) => sql(`exists (select 1 from club_members me where me.club_id = ${column} and me.user_id = ?)`, me);
 const owns = (me: string, column: string) => sql(`exists (select 1 from clubs c where c.id = ${column} and c.owner_id = ?)`, me);
+// Either of the two blocked the other.
+const blocked = (me: string, column: string) => sql(`exists (select 1 from blocks x where (x.user_id = ? and x.blocked_id = ${column}) or (x.blocked_id = ? and x.user_id = ${column}))`, me, me);
+const unblocked = (me: string, column: string) => { const b = blocked(me, column); return sql(`not ${b.sql}`, ...b.args); };
+const blockedPair = (a: string, b: unknown) => sql("exists (select 1 from blocks where (user_id = ? and blocked_id = ?) or (user_id = ? and blocked_id = ?))", a, b, b, a);
 const offerOwner = (me: string, column: string) => sql(`exists (select 1 from offers o where o.book_id = ${column} and o.user_id = ?)`, me);
 const either = (...parts: Sql[]): Sql => sql(`(${parts.map((p) => p.sql).join(" or ")})`, ...parts.flatMap((p) => p.args));
 const both = (...parts: Sql[]): Sql => sql(`(${parts.map((p) => p.sql).join(" and ")})`, ...parts.flatMap((p) => p.args));
 const mine = (column: string) => (me: string) => sql(`${column} = ?`, me);
-const offerVisible = (me: string, t: string) => either(sql(`${t}.user_id = ?`, me), sql(`${t}.everyone = 1`), friends(me, `${t}.user_id`));
+const offerVisible = (me: string, t: string) => either(sql(`${t}.user_id = ?`, me), both(either(sql(`${t}.everyone = 1`), friends(me, `${t}.user_id`)), unblocked(me, `${t}.user_id`)));
 
 type Check = (db: Database, me: string, row: Row) => Promise<boolean>;
 type Table = {
@@ -63,13 +67,13 @@ const tables: Record<string, Table> = {
     update: { columns: list("display_name locale avatar"), where: mine("id") },
     remove: mine("id"),
   },
-  books: own("id user_id title author isbn legal_url cover genre status rating started_on finished_on created_at", "id"),
+  books: own("id user_id title author isbn legal_url cover genre status rating started_on finished_on created_at hidden", "id", { booleans: ["hidden"] }),
   // The database refuses a note, photo or review on somebody else's book (book_id and user_id together).
   notes: own("id user_id book_id kind body created_at", "id"),
   book_photos: own("book_id user_id data updated_at", "book_id"),
   reading_log: own("book_id user_id day pos total unit fresh created_at", "book_id day", { booleans: ["fresh"] }),
   sharing: own("user_id counts ratings shelf", "user_id", { booleans: list("counts ratings") }),
-  reviews: own("book_id user_id title author body created_at", "book_id", { read: (me) => either(sql("reviews.user_id = ?", me), friends(me, "reviews.user_id")) }),
+  reviews: own("book_id user_id title author body created_at", "book_id", { read: (me) => either(sql("reviews.user_id = ?", me), both(friends(me, "reviews.user_id"), sql("not exists (select 1 from books h where h.id = reviews.book_id and h.hidden = 1)"))) }),
   offers: own("book_id user_id kind price title author cover name lang country city everyone condition note reserved created_at", "book_id", {
     booleans: list("everyone reserved"),
     read: (me) => offerVisible(me, "offers"),
@@ -78,7 +82,7 @@ const tables: Record<string, Table> = {
     columns: list("requester_id addressee_id accepted kind created_at"), key: list("requester_id addressee_id"), owner: "requester_id", booleans: ["accepted"],
     read: (me) => either(sql("requester_id = ?", me), sql("addressee_id = ?", me)),
     // Nobody accepts their own invitation.
-    insert: { columns: list("requester_id addressee_id kind accepted"), check: async (_db, _me, row) => !row.accepted },
+    insert: { columns: list("requester_id addressee_id kind accepted"), check: async (db, me, row) => !row.accepted && !(await holds(db, blockedPair(me, row.addressee_id))) },
     update: { columns: ["accepted"], where: mine("addressee_id") },
     remove: (me) => either(sql("requester_id = ?", me), sql("addressee_id = ?", me)),
   },
@@ -103,9 +107,9 @@ const tables: Record<string, Table> = {
     remove: (me) => either(sql("club_members.user_id = ?", me), owns(me, "club_members.club_id")),
   },
   club_posts: {
-    columns: list("id club_id user_id body is_spoiler created_at"), key: ["id"], owner: "user_id", booleans: ["is_spoiler"],
-    read: (me) => either(sql("club_posts.user_id = ?", me), member(me, "club_posts.club_id")),
-    insert: { columns: list("club_id user_id body is_spoiler"), check: (db, me, row) => holds(db, sql("exists (select 1 from club_members where club_id = ? and user_id = ?)", row.club_id, me)) },
+    columns: list("id club_id user_id body is_spoiler created_at at"), key: ["id"], owner: "user_id", booleans: ["is_spoiler"],
+    read: (me) => either(sql("club_posts.user_id = ?", me), both(member(me, "club_posts.club_id"), unblocked(me, "club_posts.user_id"))),
+    insert: { columns: list("club_id user_id body is_spoiler at"), check: (db, me, row) => holds(db, sql("exists (select 1 from club_members where club_id = ? and user_id = ?)", row.club_id, me)) },
     remove: (me) => either(sql("club_posts.user_id = ?", me), owns(me, "club_posts.club_id")),
   },
   offer_requests: {
@@ -361,13 +365,13 @@ const calls: Record<string, Call> = {
     return run(db, sql(`select p.id as user_id,
         count(case when b.finished_on >= ? then 1 end) as this_month,
         count(case when b.finished_on >= ? then 1 end) as this_year
-      from profiles p left join books b on b.user_id = p.id and b.status = 'finished'
+      from profiles p left join books b on b.user_id = p.id and b.status = 'finished' and (b.hidden = 0 or b.user_id = ?)
       where p.id = ? or (${f.sql} and exists (select 1 from sharing s where s.user_id = p.id and s.counts = 1))
-      group by p.id`, `${today().slice(0, 7)}-01`, `${today().slice(0, 4)}-01-01`, me, ...f.args));
+      group by p.id`, `${today().slice(0, 7)}-01`, `${today().slice(0, 4)}-01-01`, me, me, ...f.args));
   },
   // A book appears only when at least three people who agreed have rated it. Grouped here: SQLite cannot lower-case Cyrillic.
   async top_books(db) {
-    const rows = await run(db, sql("select b.title, b.author, b.rating, b.user_id from books b join sharing s on s.user_id = b.user_id and s.ratings = 1 where b.rating is not null"));
+    const rows = await run(db, sql("select b.title, b.author, b.rating, b.user_id from books b join sharing s on s.user_id = b.user_id and s.ratings = 1 where b.rating is not null and b.hidden = 0"));
     const groups = new Map<string, { title: string; author: string | null; sum: number; n: number; readers: Set<unknown> }>();
     for (const r of rows) {
       const key = `${same(r.title)}|${same(r.author)}`;
@@ -383,7 +387,8 @@ const calls: Record<string, Call> = {
   async shelf_of(db, me, { reader }) {
     const [p] = await run(db, sql("select p.display_name, p.avatar, s.shelf from profiles p join sharing s on s.user_id = p.id where p.id = ?", reader));
     if (!p || !(p.shelf === "all" || (p.shelf === "friends" && (await areFriends(db, me, reader))))) return null;
-    const books = await run(db, sql("select title, author, rating, finished_on from books where user_id = ? and status = 'finished' order by finished_on is null, finished_on desc, title", reader));
+    if (await holds(db, blockedPair(me, reader))) return null;
+    const books = await run(db, sql("select title, author, rating, finished_on from books where user_id = ? and status = 'finished' and (hidden = 0 or user_id = ?) order by finished_on is null, finished_on desc, title", reader, me));
     return { name: p.display_name, avatar: p.avatar, books };
   },
   async friend_levels(db, me) {
@@ -392,7 +397,7 @@ const calls: Record<string, Call> = {
     return run(db, sql(`with ranked as (
         select b.user_id, b.finished_on, row_number() over (partition by b.user_id order by b.finished_on) as n
         from books b join sharing s on s.user_id = b.user_id and s.counts = 1
-        where b.status = 'finished' and b.finished_on >= ? and ${f.sql})
+        where b.status = 'finished' and b.hidden = 0 and b.finished_on >= ? and ${f.sql})
       select r.user_id, p.display_name as name, max(r.n) as books
       from ranked r join profiles p on p.id = r.user_id
       where r.n in (1, 5, 12, 50) and r.finished_on > ?
@@ -411,7 +416,7 @@ const calls: Record<string, Call> = {
   async known_isbn(db, me, { p_isbn }) {
     if (!/^97[89]\d{10}$/.test(p_isbn)) return [];
     return run(db, sql(`select b.title, b.author from books b join users u on u.id = b.user_id
-      where b.isbn = ? and b.user_id <> ? and json_extract(u.meta, '$.guest') is not 1
+      where b.isbn = ? and b.hidden = 0 and b.user_id <> ? and json_extract(u.meta, '$.guest') is not 1
       group by b.title, b.author order by count(*) desc, max(b.created_at) desc limit 1`, p_isbn, me));
   },
   // The other side of a talk. Nothing for anyone who is not one of its two people.
@@ -428,7 +433,7 @@ const calls: Record<string, Call> = {
     const f = friends(me, "s.user_id");
     const rows = await run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale, b.title from push_subscriptions s
       join users u on u.id = s.user_id join books b on b.user_id = s.user_id and b.status = 'planned'
-      where s.user_id <> ? and json_extract(u.meta, '$.bb_profile.country') = ? and (? = 1 or ${f.sql})`, me, o.country, o.everyone, ...f.args));
+      where s.user_id <> ? and not exists (select 1 from blocks x where (x.user_id = s.user_id and x.blocked_id = ?) or (x.blocked_id = s.user_id and x.user_id = ?)) and json_extract(u.meta, '$.bb_profile.country') = ? and (? = 1 or ${f.sql})`, me, me, me, o.country, o.everyone, ...f.args));
     const found = new Map(rows.filter((r) => same(r.title) === same(o.title)).map((r) => [r.endpoint, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth, locale: r.locale }]));
     return [...found.values()].slice(0, 200);
   },
@@ -438,6 +443,7 @@ const calls: Record<string, Call> = {
     const added = await run(db, sql(`insert into link_visits (owner_id, visitor_id)
       select u.id, ?1 from users u where u.id = ?2 and u.id <> ?1 and json_extract(u.meta, '$.guest') is not 1
       and not exists (select 1 from friendships f where (f.requester_id = ?1 and f.addressee_id = u.id) or (f.requester_id = u.id and f.addressee_id = ?1))
+      and not exists (select 1 from blocks x where (x.user_id = ?1 and x.blocked_id = u.id) or (x.user_id = u.id and x.blocked_id = ?1))
       on conflict do nothing returning 1 as ok`, me, p_owner));
     return added.length > 0;
   },
@@ -447,7 +453,25 @@ const calls: Record<string, Call> = {
       from link_visits v join profiles p on p.id = case when v.owner_id = ?1 then v.visitor_id else v.owner_id end
       where ((v.owner_id = ?1 and v.owner_hidden = 0) or (v.visitor_id = ?1 and v.visitor_hidden = 0))
       and not exists (select 1 from friendships f where (f.requester_id = ?1 and f.addressee_id = p.id) or (f.requester_id = p.id and f.addressee_id = ?1))
+      and not exists (select 1 from blocks x where (x.user_id = ?1 and x.blocked_id = p.id) or (x.user_id = p.id and x.blocked_id = ?1))
       group by p.id order by max(v.created_at) desc limit 50`, me));
+  },
+  // Blocking also ends what already connects the two: friendship, recommendations, requests for books.
+  async block_reader(db, me, { p_other }) {
+    if (p_other === me) throw new Error("not allowed");
+    await run(db, sql("insert into blocks (user_id, blocked_id) select ?, id from users where id = ? on conflict do nothing", me, p_other));
+    await run(db, sql("delete from friendships where (requester_id = ?1 and addressee_id = ?2) or (requester_id = ?2 and addressee_id = ?1)", me, p_other));
+    await run(db, sql("delete from recommendations where (from_id = ?1 and to_id = ?2) or (from_id = ?2 and to_id = ?1)", me, p_other));
+    await run(db, sql(`delete from offer_requests where (from_id = ?2 and book_id in (select book_id from offers where user_id = ?1))
+      or (from_id = ?1 and book_id in (select book_id from offers where user_id = ?2))`, me, p_other));
+    return null;
+  },
+  async unblock_reader(db, me, { p_other }) {
+    await run(db, sql("delete from blocks where user_id = ? and blocked_id = ?", me, p_other));
+    return null;
+  },
+  async blocked_readers(db, me) {
+    return run(db, sql("select x.blocked_id as id, coalesce(p.display_name, '—') as name from blocks x left join profiles p on p.id = x.blocked_id where x.user_id = ? order by x.created_at desc", me));
   },
   async hide_visit(db, me, { p_other }) {
     await run(db, sql("update link_visits set owner_hidden = 1 where owner_id = ? and visitor_id = ?", me, p_other));
@@ -472,6 +496,7 @@ const calls: Record<string, Call> = {
       posts: await of("club_posts", "user_id = ?", me),
       sharing: (await of("sharing", "user_id = ?", me))[0] ?? null,
       reviews: await of("reviews", "user_id = ?", me),
+      blocked: await run(db, sql("select blocked_id, created_at from blocks where user_id = ?", me)),
       cover_photos: await of("book_photos", "user_id = ?", me),
       reading_log: await of("reading_log", "user_id = ?", me),
       offers: await of("offers", "user_id = ?", me),
@@ -495,7 +520,7 @@ const calls: Record<string, Call> = {
 
 // A guest keeps a private diary: nothing other readers could see or receive.
 const closedToGuests = ["friendships", "recommendations", "clubs", "club_members", "club_posts", "sharing", "reviews", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "wishes", "gifts", "feedback"];
-const closedCalls = ["join_club", "opened_link"];
+const closedCalls = ["join_club", "opened_link", "block_reader"];
 
 export function dataClient(db: Database, me: string | null, guest = false) {
   return {

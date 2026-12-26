@@ -28,7 +28,8 @@ import { recommend } from "../../friends/actions";
 import { wish } from "@/lib/wish";
 import { wishBook } from "../../wishes/actions";
 import { genreName, genres, sortWords } from "@/lib/genres";
-import { addNote, deleteBook, deleteNote, logReading, savePhoto, updateBook } from "../actions";
+import { addNote, deleteBook, deleteNote, logReading, savePhoto, setHidden, updateBook } from "../actions";
+import { block } from "@/lib/block";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
 
@@ -161,6 +162,14 @@ export default async function Book({ params, searchParams }: Props) {
           </label>
           <button className="button">{w.reviewSave}</button>
           {mine && <button className="button quiet" name="remove" value="yes">{w.reviewRemove}</button>}
+        </form>
+      )}
+
+      {"hidden" in book && (
+        <form action={setHidden}>
+          {hidden}
+          {book.hidden ? <p className="muted">{block[locale].hidden}</p> : <input type="hidden" name="hidden" value="yes" />}
+          <button className="button quiet">{book.hidden ? block[locale].show : block[locale].hide}</button>
         </form>
       )}
 

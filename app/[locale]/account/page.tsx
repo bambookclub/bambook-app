@@ -1,3 +1,5 @@
+import { block } from "@/lib/block";
+import { unblockReader } from "../block/actions";
 import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
@@ -23,6 +25,7 @@ export default async function Account({ params, searchParams }: Props) {
   const { user, supabase, locale } = await requireUser((await params).locale, true);
   const t = account[locale];
   const d = diary[locale];
+  const blocked = await supabase.rpc("blocked_readers");
   const [books, notes] = await Promise.all([
     supabase.from("books").select("title, author, status, rating").neq("status", "owned").order("rating", { ascending: false, nullsFirst: false }).limit(1000),
     supabase.from("notes").select("id", { count: "exact", head: true }),
@@ -107,6 +110,22 @@ export default async function Account({ params, searchParams }: Props) {
           <button className="button">{t.remove}</button>
         </form>
       </details>
+      {(blocked.data as { id: string; name: string }[] | null)?.length ? (
+        <details>
+          <summary>{block[locale].list}</summary>
+          <ul className="cards">
+            {(blocked.data as { id: string; name: string }[]).map((b) => (
+              <li key={b.id}>
+                <form action={unblockReader}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="other" value={b.id} />
+                  <span>{b.name}</span> <button className="button quiet">{block[locale].unblock}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       <p><Link href={`/${locale}/privacy`}>{t.privacy}</Link></p>
       <NavBar locale={locale} supabase={supabase} user={user} />
     </main>

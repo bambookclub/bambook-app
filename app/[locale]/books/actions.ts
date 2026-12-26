@@ -8,7 +8,7 @@ import { coverUrl, legalUrl } from "@/lib/books";
 import { lookUp } from "@/lib/lookup";
 import { sameBook } from "@/lib/same";
 import { markEnd, marks } from "@/lib/marks";
-import { theDay, hundredths } from "@/lib/pace";
+import { logDay, hundredths } from "@/lib/pace";
 import { requireUser } from "@/lib/session";
 
 // Row Level Security limits every query below to the signed-in user's own rows.
@@ -153,7 +153,7 @@ export async function logReading(form: FormData) {
   const unit = field(form, "unit", 7) === "percent" ? "percent" : "page";
   const before = (await marks(supabase, id)) ?? [];
   const last = before.at(-1);
-  const day = theDay(field(form, "day", 10));
+  const day = logDay(field(form, "day", 10));
   const total = unit === "percent" ? 100 : Math.round(Number(form.get("total")) || (last?.unit === "page" ? last.total : 0));
   const stop = Number(String(form.get("pos") ?? "").replace(",", "."));
   const pos = unit === "percent" ? hundredths(stop) : Math.round(stop);
@@ -222,6 +222,15 @@ export async function deleteNote(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "id", 36);
   const { error } = await supabase.from("notes").delete().eq("id", field(form, "note", 36));
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books/${id}`);
+}
+
+/** One book kept from everyone: friends' view, shared counts, ratings and reviews. */
+export async function setHidden(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const { error } = await supabase.from("books").update({ hidden: form.get("hidden") === "yes" }).eq("id", id);
   if (error) redirect(`/${locale}/books/${id}?error=1`);
   revalidatePath(`/${locale}/books/${id}`);
 }

@@ -11,6 +11,7 @@ raw.exec(readFileSync("d1/migrations/0002_wishlist.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0003_link_visits.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0004_reading_log.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0005_reading_start.sql", "utf8"));
+raw.exec(readFileSync("d1/migrations/0006_block_hide.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
 const db = {
@@ -300,4 +301,61 @@ console.log("D1 access rules and GDPR checks passed");
   assert.equal(raw.prepare("select count(*) n from users where id = ?").get(other).n, 1);
   assert.deepEqual(raw.prepare("pragma foreign_key_check").all(), []);
   console.log("guest takeover: ok");
+}
+
+// ---- A hidden book and a blocked reader ----
+{
+  const [x, y] = ["8", "9"].map((n) => `${n.repeat(8)}-0000-0000-0000-000000000000`);
+  for (const id of [x, y]) {
+    raw.prepare("insert into users (id, email) values (?, ?)").run(id, `${id[0]}@z`);
+    raw.prepare("insert into profiles (id, display_name) values (?, ?)").run(id, `n${id[0]}`);
+  }
+  const [me, them] = [x, y].map((id) => dataClient(db, id));
+  const today = new Date().toISOString().slice(0, 10);
+  await ok(me.from("sharing").insert({ counts: true, ratings: true, shelf: "all" }));
+  await ok(me.from("friendships").insert({ addressee_id: y }));
+  await ok(them.from("friendships").update({ accepted: true }).eq("requester_id", x));
+  const b = await ok(me.from("books").insert({ title: "Quiet", isbn: "9799999999990", status: "finished", rating: 5, finished_on: today }).select("id").single());
+  await ok(me.from("reviews").insert({ book_id: b.id, title: "Quiet", body: "shh" }));
+  const shown = async () => ({
+    shelf: (await them.rpc("shelf_of", { reader: x })).data?.books.length ?? null,
+    count: (await ok(them.rpc("reading_counts"))).find((r) => r.user_id === x)?.this_year ?? null,
+    review: await size(them.from("reviews").select("*")),
+    barcode: (await ok(them.rpc("known_isbn", { p_isbn: "9799999999990" }))).length,
+  });
+  assert.deepEqual(await shown(), { shelf: 1, count: 1, review: 1, barcode: 1 });
+  await ok(me.from("books").update({ hidden: true }).eq("id", b.id));
+  assert.deepEqual(await shown(), { shelf: 0, count: 0, review: 0, barcode: 0 });
+  assert.equal((await ok(me.rpc("shelf_of", { reader: x }))).books.length, 1);
+  assert.equal((await ok(me.from("books").select("hidden").eq("id", b.id).single())).hidden, true);
+  await ok(me.from("books").update({ hidden: false }).eq("id", b.id));
+
+  const club = await ok(me.from("clubs").insert({ name: "Two" }).select("id").single());
+  const { invite_code } = await ok(me.from("clubs").select("invite_code").eq("id", club.id).single());
+  await ok(them.rpc("join_club", { code: invite_code }));
+  await ok(them.from("club_posts").insert({ club_id: club.id, body: "rude", is_spoiler: false }));
+  await ok(me.from("offers").insert({ book_id: b.id, kind: "give", title: "Quiet", name: "x", lang: "pl", country: "PL", everyone: true }));
+  await ok(them.from("offer_requests").insert({ book_id: b.id, name: "y" }));
+  await ok(me.rpc("block_reader", { p_other: y }));
+  assert.equal(await size(me.from("club_posts").select("*")), 0);
+  assert.equal(await size(them.from("club_posts").select("*")), 1);
+  assert.equal(await size(me.from("friendships").select("*")), 0);
+  assert.equal(await size(them.from("offers").select("*")), 0);
+  assert.equal(await size(me.from("offer_requests").select("*")), 0);
+  await no(them.from("offer_requests").insert({ book_id: b.id, name: "y" }));
+  await no(them.from("friendships").insert({ addressee_id: x }));
+  await no(me.from("friendships").insert({ addressee_id: y }));
+  assert.equal(await shelf(them, x), null);
+  assert.equal((await them.rpc("opened_link", { p_owner: x })).data, false);
+  assert.throws(() => them.from("blocks"));
+  assert.deepEqual(await ok(me.rpc("blocked_readers")), [{ id: y, name: "n9" }]);
+  assert.equal((await ok(me.rpc("export_my_data"))).blocked.length, 1);
+  await ok(them.rpc("unblock_reader", { p_other: y }));
+  assert.equal((await ok(me.rpc("blocked_readers"))).length, 1);
+  await ok(me.rpc("unblock_reader", { p_other: y }));
+  assert.equal(await size(me.from("club_posts").select("*")), 1);
+  await ok(me.rpc("block_reader", { p_other: y }));
+  await ok(them.rpc("delete_my_account"));
+  assert.equal(raw.prepare("select count(*) n from blocks").get().n, 0);
+  console.log("hidden books and blocking: ok");
 }

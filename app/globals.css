@@ -496,3 +496,6 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
 /* Big enough for a finger. */
 input[type="checkbox"], .check input { width: 1.5rem; height: 1.5rem; flex: none; }
 footer.legal a { display: inline-block; padding: .35rem .25rem; }
+
+/* Report and block: out of the way until wanted. */
+details.block summary { color: var(--muted); font-size: .85rem; }

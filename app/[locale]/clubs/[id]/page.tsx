@@ -1,4 +1,6 @@
 import Back from "@/components/Back";
+import Block from "@/components/Block";
+import { block } from "@/lib/block";
 import NavBar from "@/components/NavBar";
 import { notFound } from "next/navigation";
 import ClubNow from "@/components/ClubNow";
@@ -23,7 +25,7 @@ export default async function Club({ params, searchParams }: Props) {
   if (!club) notFound();
   const [members, posts] = await Promise.all([
     supabase.from("club_members").select("user_id").eq("club_id", id).order("joined_at"),
-    supabase.from("club_posts").select("id, user_id, body, is_spoiler").eq("club_id", id).order("created_at", { ascending: false }).limit(200),
+    supabase.from("club_posts").select("*").eq("club_id", id).order("created_at", { ascending: false }).limit(200),
   ]);
   // Separate queries: the club still opens while migration 0004 is not applied.
   const [now, progress] = await Promise.all([
@@ -33,6 +35,7 @@ export default async function Club({ params, searchParams }: Props) {
   const ids = [...new Set([...(members.data ?? []).map((m) => m.user_id), ...(posts.data ?? []).map((p) => p.user_id)])];
   const who = await names(supabase, ids);
   const owner = club.owner_id === user.id;
+  const reached = progress.data?.find((p) => p.user_id === user.id)?.progress ?? 0;
   const hidden = (
     <>
       <input type="hidden" name="locale" value={locale} />
@@ -64,9 +67,11 @@ export default async function Club({ params, searchParams }: Props) {
         {posts.data?.map((p) => (
           <li key={p.id}>
             <small>{who.get(p.user_id) ?? t.reader}</small>
-            {p.is_spoiler
-              ? <Spoiler label={t.spoiler}>{p.body}</Spoiler>
+            {/* Read that far already: nothing left to spoil. */}
+            {p.is_spoiler && p.user_id !== user.id && !(p.at > 0 && reached >= p.at)
+              ? <Spoiler label={p.at > 0 ? block[locale].spoiler.replace("{n}", String(p.at)) : t.spoiler}>{p.body}</Spoiler>
               : <p className="note">{p.body}</p>}
+            {p.user_id !== user.id && <Block locale={locale} other={p.user_id} about={`Club ${club.id} post ${p.id}`} />}
             {(owner || p.user_id === user.id) && (
               <form action={deletePost}>
                 {hidden}

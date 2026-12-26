@@ -29,6 +29,12 @@ export function theDay(value: string, now = Date.now()) {
   return near.includes(value) ? value : near[1];
 }
 
+/** The day a mark is for: today or any day of the past year, never later than "today" anywhere. */
+export function logDay(value: string, now = Date.now()) {
+  const at = (d: number) => new Date(now + d * 86400000).toISOString().slice(0, 10);
+  return /^\d{4}-\d\d-\d\d$/.test(value) && value >= at(-366) && value <= at(1) ? value : at(0);
+}
+
 const keys = "title mark pages percent where total save at stopped today plus left days monthDays first open empty begun".split(" ");
 type Words = Record<"title" | "mark" | "pages" | "percent" | "where" | "total" | "save" | "at" | "stopped" | "today" | "plus" | "left" | "days" | "monthDays" | "first" | "open" | "empty" | "begun", string>;
 const words = (v: string) => Object.fromEntries(v.split("|").map((s, i) => [keys[i], s])) as Words;

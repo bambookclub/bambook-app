@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { block } from "@/lib/block";
+import type { Locale } from "@/lib/i18n";
 import { daysLeft, hundredths, pace, steps, type Mark } from "@/lib/pace";
 
 /** On the page of a book being read: how far, and a box for where the reader stopped now. */
@@ -11,6 +13,8 @@ export default function Progress({ locale, id, marks, action }: { locale: string
   const [unit, setUnit] = useState(last?.unit ?? "page");
   // The date on the reader's own clock: the server's may still be on yesterday.
   const [day, setDay] = useState("");
+  // Another day can be chosen: yesterday's pages keep the run of days.
+  const [when, setWhen] = useState("");
   useEffect(() => {
     const d = new Date();
     setDay([d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-"));
@@ -33,7 +37,7 @@ export default function Progress({ locale, id, marks, action }: { locale: string
       <form action={action} className="stack" key={`${last?.day}-${last?.pos}-${last?.unit}`}>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="day" value={day} />
+        <input type="hidden" name="day" value={when || day} />
         <div className="units">
           <label><input type="radio" name="unit" value="page" checked={unit === "page"} onChange={() => setUnit("page")} />{w.pages}</label>
           <label><input type="radio" name="unit" value="percent" checked={unit === "percent"} onChange={() => setUnit("percent")} />{w.percent}</label>
@@ -46,6 +50,7 @@ export default function Progress({ locale, id, marks, action }: { locale: string
         {(!last || (marks.length === 1 && (!day || last.day >= day))) && (
           <label className="begun"><input type="checkbox" name="fresh" defaultChecked={Boolean(last?.fresh)} />{w.begun}</label>
         )}
+        <label>{block[locale as Locale].day}<input type="date" value={when || day} max={day || undefined} onChange={(e) => setWhen(e.target.value)} /></label>
         <button className="button">{w.save}</button>
       </form>
       <p className="center"><Link href={`/${locale}/reading`}>{w.open} →</Link></p>

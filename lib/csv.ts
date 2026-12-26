@@ -24,9 +24,9 @@ export function parseCsv(text: string) {
 const names = {
   title: ["title", "book title", "название", "назва", "tytuł", "titel", "titre"],
   author: ["author", "authors", "автор", "autor", "auteur"],
-  rating: ["my rating", "rating", "оценка", "оцінка", "ocena", "bewertung", "note"],
-  shelf: ["exclusive shelf", "status", "shelf", "статус"],
-  date: ["date read", "finished", "end date", "date finished", "дата прочтения"],
+  rating: ["my rating", "star rating", "rating", "оценка", "оцінка", "ocena", "bewertung", "note"],
+  shelf: ["exclusive shelf", "read status", "status", "shelf", "статус"],
+  date: ["date read", "last date read", "finished", "end date", "date finished", "дата прочтения"],
 };
 
 /** Books from a Goodreads export or any table with a title column; null when there is no such column. */
@@ -39,7 +39,7 @@ export function readBooks(text: string): Imported[] | null {
   return rows.map((r) => {
     const value = (i: number) => (i < 0 ? "" : (r[i] ?? "").trim());
     const where = value(shelf).toLowerCase();
-    const status = /to.?read|want|planned|wish/.test(where) ? "planned" : /currently|reading/.test(where) ? "reading" : /dnf|dropped|abandon/.test(where) ? "dropped" : "finished";
+    const status = /to.?read|want|planned|wish/.test(where) ? "planned" : /currently|reading/.test(where) ? "reading" : /dnf|did.not.finish|dropped|abandon/.test(where) ? "dropped" : "finished";
     const stars = Math.round(Number(value(rating).replace(",", ".")) * 2) / 2;
     const day = /^(\d{4})[-/.](\d\d)[-/.](\d\d)/.exec(value(date));
     return {

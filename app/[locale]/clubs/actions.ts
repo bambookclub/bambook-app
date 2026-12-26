@@ -36,7 +36,10 @@ export async function addPost(form: FormData) {
   if (!(await allowed("WRITES", user.id))) redirect(`${back}?error=1`);
   const body = field(form, "body", 5000);
   if (!body) redirect(back);
-  const { error } = await supabase.from("club_posts").insert({ club_id: club, body, is_spoiler: form.get("spoiler") === "yes" });
+  const spoiler = form.get("spoiler") === "yes";
+  // How far the writer had read: whoever gets there sees it without a tap.
+  const { data: mine } = await supabase.from("club_members").select("progress").eq("club_id", club).eq("user_id", user.id).maybeSingle();
+  const { error } = await supabase.from("club_posts").insert({ club_id: club, body, is_spoiler: spoiler, ...(spoiler && mine?.progress > 0 && { at: mine!.progress }) });
   if (error) redirect(`${back}?error=1`);
   revalidatePath(back);
 }

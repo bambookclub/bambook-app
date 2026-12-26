@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { daysLeft, steps, theDay } from "../lib/pace.ts";
+import { daysLeft, logDay, steps, theDay } from "../lib/pace.ts";
 
 const m = (day, pos, book_id = "a", unit = "page") => ({ book_id, day, pos, total: 100, unit });
 // The first mark is the starting point; going back counts as nothing.
@@ -16,4 +16,8 @@ const now = Date.parse("2026-12-26T23:30:00Z");
 assert.equal(theDay("2026-12-27", now), "2026-12-27");
 assert.equal(theDay("2030-01-01", now), "2026-12-26");
 assert.equal(theDay("", now), "2026-12-26");
+// A mark may be for a past day, never a coming one.
+assert.equal(logDay("2026-12-25", now), "2026-12-25");
+assert.equal(logDay("2027-01-05", now), "2026-12-26");
+assert.equal(logDay("2020-01-01", now), "2026-12-26");
 console.log("pace: ok");
