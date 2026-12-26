@@ -65,7 +65,7 @@ try {
 
   const reader = await browser.newContext(phone);
   await reader.addCookies([{ name: "bb_session", value: "t1", url: base }]);
-  const pages = ["", "/books", "/books/add", "/books/b0", "/books/b0/card", "/books/notes", "/books/top", "/swap", "/swap?tab=mine", "/friends",
+  const pages = ["", "/books", "/books/add", "/books/add?q=9786178691547", "/books/b0", "/books/b1", "/reading", "/books/b0/card", "/books/notes", "/books/top", "/swap", "/swap?tab=mine", "/friends",
     "/friends/00000000-0000-4000-8000-000000000002", "/friends/00000000-0000-4000-8000-000000000002/wishes", "/wishes", "/clubs",
     "/clubs/00000000-0000-4000-8000-000000000300", "/profile", "/account", "/feedback", "/year", "/rules", "/privacy"];
   const p = await reader.newPage();

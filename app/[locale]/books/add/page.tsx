@@ -15,33 +15,39 @@ import { complete } from "@/lib/suggest";
 import { shelf } from "@/lib/shelf";
 import { addBook } from "../actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; code?: string }> };
 
 export default async function Add({ params, searchParams }: Props) {
   const { user, supabase, locale } = await requireUser((await params).locale);
   const t = diary[locale];
   const w = shelf[locale];
-  const q = String((await searchParams).q ?? "").trim().slice(0, 200);
+  const asked = await searchParams;
+  const q = String(asked.q ?? "").trim().slice(0, 200);
   const search = q ? await searchBooks(q) : null;
   // Digits from a barcode: never a title, and there is nothing to complete.
   const isbn = toIsbn(q);
   // A book the catalogues lack may be one another reader has already typed in.
   const known = isbn && search && !search.results.length ? (await supabase.rpc("known_isbn", { p_isbn: isbn })).data?.[0] : null;
   const words = search && !isbn && !search.results.length && !search.failed ? await complete(q, locale) : [];
+  // A barcode nobody knew stays in the address while the reader types the title, and goes with the book.
+  const missed = isbn && search && !search.results.length && !known ? isbn : "";
+  const code = isbn ? "" : toIsbn(String(asked.code ?? ""));
   const { data: mine } = search ? await supabase.from("books").select("id, title, author") : { data: null };
 
   return (
     <main>
       <p><Back href={`/${locale}/books`} close={w.close} /></p>
       <h1>{w.addBook}</h1>
-      <LiveSearch path={`/${locale}/books/add`} q={q} label={t.search} button={t.find} />
+      {missed && <p role="status">{w.noBarcode}</p>}
+      {code && <p className="muted">{w.barcode}: {code}</p>}
+      <LiveSearch path={`/${locale}/books/add`} q={missed ? "" : q} label={t.search} button={t.find} code={missed || code} />
       {words.length > 0 && (
         <nav className="suggest" aria-label={w.maybe}>
           <span>{w.maybe}</span>
-          {words.map((word) => <Link key={word} href={`/${locale}/books/add?q=${encodeURIComponent(word)}`} replace>{word}</Link>)}
+          {words.map((word) => <Link key={word} href={`/${locale}/books/add?q=${encodeURIComponent(word)}${code && `&code=${code}`}`} replace>{word}</Link>)}
         </nav>
       )}
-      {search && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} isbn={isbn} known={known ?? null} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
+      {search && !missed && <AddBook key={q} action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} isbn={isbn} code={code} known={known ?? null} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
       <Scanner path={`/${locale}/books/add`} {...scan[locale]} button={w.barcode} />
       <ImportBooks action={importBooks} locale={locale} w={extra[locale]} />
       <NavBar locale={locale} supabase={supabase} user={user} />

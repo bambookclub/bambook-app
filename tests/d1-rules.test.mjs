@@ -8,6 +8,7 @@ const raw = new DatabaseSync(":memory:");
 raw.exec(readFileSync("d1/migrations/0001_init.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0002_wishlist.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0003_link_visits.sql", "utf8"));
+raw.exec(readFileSync("d1/migrations/0004_reading_log.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
 const db = { prepare: (text) => statement(text) };
@@ -47,6 +48,16 @@ await ok(a.from("book_photos").upsert(photo));
 await no(b.from("book_photos").upsert(photo));
 assert.equal(await size(b.from("book_photos").select("*")), 0);
 assert.equal((await ok(a.rpc("export_my_data"))).cover_photos.length, 1);
+
+// The reading counter is its owner's alone.
+const mark = { book_id: book.id, day: "2026-12-01", pos: 10, total: 300, unit: "page" };
+await no(b.from("reading_log").insert(mark));
+await ok(a.from("reading_log").upsert(mark, { onConflict: "book_id,day" }));
+await ok(a.from("reading_log").upsert({ ...mark, pos: 34 }, { onConflict: "book_id,day" }));
+await no(b.from("reading_log").upsert(mark, { onConflict: "book_id,day" }));
+await no(a.from("reading_log").insert({ ...mark, day: "2026-12-02", pos: 301 }));
+assert.equal(await size(b.from("reading_log").select("*")), 0);
+assert.deepEqual((await ok(a.rpc("export_my_data"))).reading_log.map((r) => r.pos), [34]);
 
 await no(a.from("recommendations").insert({ to_id: B, title: "T" }));
 await no(a.from("friendships").insert({ addressee_id: B, accepted: true }));

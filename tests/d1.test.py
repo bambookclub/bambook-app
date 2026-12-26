@@ -1,7 +1,8 @@
 # Deleting a person must leave no row of theirs in any table of the D1 schema.
 import pathlib, sqlite3
 db = sqlite3.connect(":memory:")
-db.executescript(pathlib.Path(__file__).parent.parent.joinpath("d1/migrations/0001_init.sql").read_text())
+for f in ("0001_init.sql", "0004_reading_log.sql"):
+    db.executescript(pathlib.Path(__file__).parent.parent.joinpath("d1/migrations", f).read_text())
 db.execute("pragma foreign_keys = on")
 q = db.execute
 for u in ("a", "b"):
@@ -12,6 +13,7 @@ for u in ("a", "b"):
     q("insert into notes (user_id, book_id, body) values (?, ?, 'n')", (u, "bk" + u))
     q("insert into book_photos (book_id, user_id, data) values (?, ?, 'data:image/jpeg;base64,AA')", ("bk" + u, u))
     q("insert into sharing (user_id) values (?)", (u,))
+    q("insert into reading_log (book_id, user_id, day, pos, total) values (?, ?, '2026-12-01', 1, 2)", ("bk" + u, u))
     q("insert into reviews (book_id, user_id, title, body) values (?, ?, 'T', 'r')", ("bk" + u, u))
     q("insert into offers (book_id, user_id, kind, title, name, lang, country) values (?, ?, 'give', 'T', 'n', 'ru', 'PL')", ("bk" + u, u))
     q("insert into offer_contacts values (?, ?, 'c')", ("bk" + u, u))

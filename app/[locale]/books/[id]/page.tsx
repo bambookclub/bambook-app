@@ -20,13 +20,15 @@ import { shelf } from "@/lib/shelf";
 import { social } from "@/lib/social";
 import { swap } from "@/lib/swap";
 import Cover from "@/components/Cover";
+import Progress from "@/components/Progress";
+import { marks } from "@/lib/marks";
 import { mySharing, together } from "@/lib/together";
 import { saveReview } from "../../together/actions";
 import { recommend } from "../../friends/actions";
 import { wish } from "@/lib/wish";
 import { wishBook } from "../../wishes/actions";
 import { genreName, genres, sortWords } from "@/lib/genres";
-import { addNote, deleteBook, deleteNote, savePhoto, updateBook } from "../actions";
+import { addNote, deleteBook, deleteNote, logReading, savePhoto, updateBook } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
 
@@ -44,6 +46,8 @@ export default async function Book({ params, searchParams }: Props) {
   const [book] = await withPhotos(supabase, locale, [row]);
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
   const { error, sent, rate, tab } = await searchParams;
+  // Null until the table is there: the page then simply has no counter.
+  const read = book.status === "reading" ? await marks(supabase, book.id) : null;
   const sw = shelf[locale];
   const rating = Number(book.rating ?? 0);
   const r = review[locale];
@@ -79,6 +83,8 @@ export default async function Book({ params, searchParams }: Props) {
       {failed && <p role="alert">{t.error}</p>}
       {(!row.cover || book.ownPhoto) && <PhotoCover action={savePhoto} locale={locale} id={book.id} label={sw.photo} error={t.error} />}
       {book.status === "finished" && <Story supabase={supabase} locale={locale} book={book} />}
+
+      {read && <Progress locale={locale} id={book.id} marks={read} action={logReading} />}
 
       <p className="center"><Link href={`/${locale}/swap?book=${book.id}`}>{swap[locale].offerThis}</Link></p>
       {user.app_metadata?.provider === "guest" ? null : wished ? (

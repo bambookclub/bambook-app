@@ -16,6 +16,7 @@ import RateSheet from "@/components/RateSheet";
 import Reader from "@/components/Reader";
 import ShelfSearch from "@/components/ShelfSearch";
 import { extra } from "@/lib/extra";
+import { pace } from "@/lib/pace";
 import { diary } from "@/lib/diary";
 import { noteCounts } from "@/lib/notes";
 import { avatars, names } from "@/lib/people";
@@ -87,10 +88,12 @@ export default async function Books({ params, searchParams }: Props) {
               <input type="hidden" name="id" value={b.id} />
               <RateSheet open={w.finish} title={b.title} author={b.author ?? undefined} cover={b.cover ?? undefined} hint={w.five} done={w.done} close={w.close} star={w.star} />
             </form>
+            <p><Link href={`/${locale}/books/${b.id}`}>{pace[locale].mark}</Link></p>
           </div>
         </section>
       ))}
 
+      {books.length > 0 && <p><Link href={`/${locale}/reading`}>{pace[locale].open} →</Link></p>}
       {books.length > 0 && <Goal locale={locale} goal={Number(user.user_metadata?.bb_goal) || 0} done={thisYear} action={saveGoal} />}
 
       {/* Offered around New Year, when people look back. */}

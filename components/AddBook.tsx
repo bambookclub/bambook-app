@@ -12,7 +12,7 @@ import RateSheet from "./RateSheet";
 
 type Props = {
   action: (form: FormData) => void; locale: string; q: string; results: Found[];
-  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean; isbn: string; known: { title: string; author: string | null } | null;
+  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean; isbn: string; code: string; known: { title: string; author: string | null } | null;
 };
 
 type Pick = { key: number; title: string; author: string; isbn: string; url: string; cover: string; rating: number };
@@ -35,7 +35,7 @@ function Where({ books, t, w, rate }: { books: Pick[]; t: Props["t"]; w: Props["
 }
 
 /** Tick one book or several (a whole series), then say once where they go. */
-export default function AddBook({ action, locale, q, results, t, w, mine, hint, isbn, known }: Props) {
+export default function AddBook({ action, locale, q, results, t, w, mine, hint, isbn, code, known }: Props) {
   // -1 is "not in the list".
   // A remembered book comes ticked, with its words open to correction.
   const [picked, setPicked] = useState<number[]>(known ? [-1] : []);
@@ -49,7 +49,8 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
   const books = picked
     .map((i) => ({ ...(i < 0 ? manual : results[i]), key: i }))
     .filter((b) => b.title && !owned(b))
-    .map(({ key, title, author, isbn, url, cover }) => ({ key, title, author, isbn, url, cover, rating: stars[key] ?? 0 }));
+    // The scanned number belongs to one book: with several ticked there is no telling which.
+    .map(({ key, title, author, isbn, url, cover }, _, all) => ({ key, title, author, isbn: code && all.length === 1 ? code : isbn, url, cover, rating: stars[key] ?? 0 }));
   const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
   return (
     <form action={action} className="stack">

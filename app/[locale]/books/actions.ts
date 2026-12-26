@@ -7,6 +7,8 @@ import { ratings, statuses, type Status } from "@/lib/diary";
 import { coverUrl, legalUrl } from "@/lib/books";
 import { lookUp } from "@/lib/lookup";
 import { sameBook } from "@/lib/same";
+import { markEnd, marks } from "@/lib/marks";
+import { theDay } from "@/lib/pace";
 import { requireUser } from "@/lib/session";
 
 // Row Level Security limits every query below to the signed-in user's own rows.
@@ -86,6 +88,7 @@ export async function finishBook(form: FormData) {
     .update({ status: "finished", rating, finished_on: new Date().toISOString().slice(0, 10) })
     .eq("id", id);
   if (error) redirect(`/${locale}/books?error=1`);
+  await markEnd(supabase, id, new Date().toISOString().slice(0, 10));
   redirect(`/${locale}/books/${id}/card`);
 }
 
@@ -139,7 +142,23 @@ export async function updateBook(form: FormData) {
     })
     .eq("id", id);
   if (error) redirect(`/${locale}/books/${id}?error=1`);
+  if (status === "finished" && book.status === "reading") await markEnd(supabase, id, today);
   redirect(`/${locale}/books/${id}`);
+}
+
+/** Where the reader stopped today. A second mark on the same day replaces the first. */
+export async function logReading(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const unit = field(form, "unit", 7) === "percent" ? "percent" : "page";
+  const last = (await marks(supabase, id))?.at(-1);
+  const total = unit === "percent" ? 100 : Math.round(Number(form.get("total")) || (last?.unit === "page" ? last.total : 0));
+  const pos = Math.round(Number(form.get("pos")));
+  if (!(total >= 1 && total <= 10000 && pos >= 0 && pos <= total)) redirect(`/${locale}/books/${id}?error=1`);
+  const { error } = await supabase.from("reading_log")
+    .upsert({ book_id: id, day: theDay(field(form, "day", 10)), pos, total, unit }, { onConflict: "book_id,day" });
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books/${id}`);
 }
 
 /** One year or genre for all the ticked books. */

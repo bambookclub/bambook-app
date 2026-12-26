@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 /** Search while typing: after a short pause the page reloads its results for the typed words. */
-export default function LiveSearch({ path, q, label, button }: { path: string; q: string; label: string; button: string }) {
+export default function LiveSearch({ path, q, label, button, code = "" }: { path: string; q: string; label: string; button: string; code?: string }) {
   const router = useRouter();
   const [text, setText] = useState(q);
   const [pending, start] = useTransition();
@@ -31,14 +31,15 @@ export default function LiveSearch({ path, q, label, button }: { path: string; q
     if (next === sent.current || next.length < 3) return;
     const timer = setTimeout(() => {
       sent.current = next;
-      start(() => router.replace(`${path}?q=${encodeURIComponent(next)}`, { scroll: false }));
+      start(() => router.replace(`${path}?q=${encodeURIComponent(next)}${code && `&code=${code}`}`, { scroll: false }));
     }, 500);
     return () => clearTimeout(timer);
-  }, [text, path, router]);
+  }, [text, path, router, code]);
 
   return (
     <form className="search" action={path} aria-busy={pending}>
       <input name="q" type="search" required maxLength={200} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} placeholder={label} aria-label={label} />
+      {code && <input type="hidden" name="code" value={code} />}
       <button className="button">{button}</button>
     </form>
   );

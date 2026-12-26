@@ -34,3 +34,4 @@ insert into offer_messages(book_id,from_id,author_id,body) values('00000000-0000
 insert into offer_messages(book_id,from_id,author_id,body) values('00000000-0000-4000-8000-000000000200','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','Отлично, буду в 12:00. Оченьдлинноесловобезпробеловчтобыпроверитьпереносвсообщенииипузырькечата');
 insert into books(id,user_id,title,author,status,rating,finished_on,genre) values('00000000-0000-4000-8000-000000000400','u1','Властелин колец: Возвращение короля','Дж. Р. Р. Толкин','finished',4.5,'2026-12-01','fantasy');
 insert into notes(user_id,book_id,kind,body) values('u1','00000000-0000-4000-8000-000000000400','quote','Пример длинной цитаты для проверки того, как она переносится на разных экранах.');
+insert into reading_log(book_id,user_id,day,pos,total) values('b1','u1','2026-12-20',80,320),('b1','u1','2026-12-22',98,320),('b7','u1','2026-12-24',10,100),('b1','u1','2026-12-26',122,320);
