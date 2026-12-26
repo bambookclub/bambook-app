@@ -70,6 +70,7 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
     if (last && last[0] === name) last[1].push(book);
     else groups.push([name, [book]]);
   }
+  if (!books.length) return <p><Link className="button wide" href={add.href}>+ {add.label}</Link></p>;
   return (
     <>
       <div className="shelf-bar">

@@ -53,9 +53,12 @@ export default async function Books({ params, searchParams }: Props) {
   const current = books.filter((b) => b.status === "reading");
   const rows = (["finished", "planned", "dropped"] as const)
     .map((status) => ({ status, list: books.filter((b) => b.status === status) }))
-    .filter((row) => row.list.length);
+    // "Finished" and "want to read" are always there, also on a new, empty shelf.
+    .filter((row) => row.list.length || row.status !== "dropped");
   // Right after adding, open the group the book went to.
   const asked = rows.findIndex((row) => row.status === tab);
+  // Otherwise "finished" first, unless only "want to read" has books.
+  const start = asked >= 0 ? asked : !rows[0].list.length && rows[1].list.length ? 1 : undefined;
 
   return (
     <main className="library">
@@ -86,10 +89,6 @@ export default async function Books({ params, searchParams }: Props) {
         </section>
       ))}
 
-      {!error && books.length === 0 && (
-        <p><Link className="button" href={`/${locale}/books/add`}>{w.addBook}</Link></p>
-      )}
-
       {books.length > 0 && <Goal locale={locale} goal={Number(user.user_metadata?.bb_goal) || 0} done={thisYear} action={saveGoal} />}
 
       {/* Offered around New Year, when people look back. */}
@@ -99,15 +98,15 @@ export default async function Books({ params, searchParams }: Props) {
 
       <ShelfSearch books={books.map(({ id, title, author, cover }) => ({ id, title, author, cover, notes: notes.get(id) }))} locale={locale} label={extra[locale].find} nothing={extra[locale].nothing}>
       {/* One group at a time, so a long "finished" shelf never pushes "want to read" off the screen. */}
-      {rows.length > 0 && (
+      {!error && (
         <BookTabs
           remember="bb-shelf"
-          start={asked >= 0 ? asked : undefined}
+          start={start}
           labels={rows.map(({ status, list }) => `${t.statuses[status]} · ${list.length}`)}
           panels={rows.map(({ status, list }) => (
-            <FinishedShelf key={status} bulk={{ words: bulkWords[locale], save: editMany, genres: "genre" in list[0] ? genres.map((g): [string, string] => [g, genreName(locale, g)]) : undefined }} unread={status !== "finished"} locale={locale} words={sortWords[locale]} add={{ href: `/${locale}/books/add`, label: w.addBook }}
+            <FinishedShelf key={status} bulk={{ words: bulkWords[locale], save: editMany, genres: books.some((b) => "genre" in b) ? genres.map((g): [string, string] => [g, genreName(locale, g)]) : undefined }} unread={status !== "finished"} locale={locale} words={sortWords[locale]} add={{ href: `/${locale}/books/add`, label: w.addBook }}
               // Genres need the database column and the AI, which only the Cloudflare site has.
-              detect={aiReady() && "genre" in list[0] ? detectGenres : undefined}
+              detect={aiReady() && books.some((b) => "genre" in b) ? detectGenres : undefined}
               books={list.map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, notes: notes.get(b.id), year: b.finished_on?.slice(0, 4) ?? "", genre: isGenre(b.genre) ? genreName(locale, b.genre) : "", rating: status === "finished" ? Number(b.rating ?? 0) : 0 }))} />
           ))}
         />

@@ -14,7 +14,7 @@ export default function ShelfSearch({ books, locale, label, nothing, children }:
   const found = words.length ? books.filter((b) => words.every((word) => plain(`${b.title} ${b.author ?? ""}`).includes(word))) : [];
   return (
     <>
-      <input type="search" className="shelf-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={label} aria-label={label} />
+      {books.length > 0 && <input type="search" className="shelf-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={label} aria-label={label} />}
       {words.length > 0 && (found.length === 0 ? <p className="muted">{nothing}</p> : (
         <ul className="bookcase">
           {found.map((b) => <li key={b.id}><Link href={`/${locale}/books/${b.id}`}><Cover title={b.title} author={b.author} src={b.cover} notes={b.notes} lazy /></Link></li>)}
