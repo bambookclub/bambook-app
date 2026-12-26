@@ -48,7 +48,7 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
   const tables = [
     ["Страны", count(filled.map((p) => names.of(p.country) ?? p.country))],
     ["Города", count(filled.map((p) => (p.city ? `${p.city.trim()} (${p.country})` : "не указан")))],
-    ["Возраст", count(filled.map((p) => p.age))],
+    ["Возраст", count(filled.map((p) => p.age || "не указан"))],
   ] as const;
 
   return (

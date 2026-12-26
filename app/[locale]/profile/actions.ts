@@ -14,7 +14,7 @@ export async function saveProfile(form: FormData) {
   const name = field(form, "name", 60);
   const country = field(form, "country", 2);
   const age = field(form, "age", 5);
-  if (!name || !countries.includes(country) || !(ages as readonly string[]).includes(age) || form.get("adult") !== "yes" || form.get("rules") !== "yes") {
+  if (!name || !countries.includes(country) || (age !== "" && !(ages as readonly string[]).includes(age)) || form.get("adult") !== "yes" || form.get("rules") !== "yes") {
     redirect(`/${locale}/profile?error=1`);
   }
   const old = about(user.user_metadata);

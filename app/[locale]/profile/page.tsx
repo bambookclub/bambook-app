@@ -102,9 +102,9 @@ export default async function Profile({ params, searchParams }: Props) {
         <p className="muted"><small>{t.nicknameHint}</small></p>
         <CountryPicker label={t.country} list={list} initial={mine?.country ?? ""}
           city={{ label: `${t.city} (${t.optional})`, locale, initial: mine?.city ?? "" }} />
-        <label>{t.age}
-          <select name="age" required defaultValue={mine?.age ?? ""}>
-            <option value="" disabled>—</option>
+        <label>{`${t.age} (${t.optional})`}
+          <select name="age" defaultValue={mine?.age ?? ""}>
+            <option value="">—</option>
             {ages.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
