@@ -34,7 +34,7 @@ export default function Stars({ label, start = 0, onPick }: { label: string; sta
       {star > 0 && (
         <span className="pair">
           {choices.map((n) => (
-            <button key={n} type="button" aria-pressed={value === n} onClick={() => pick(value === n ? 0 : n)}>{n.toLocaleString(locale)}</button>
+            <button key={n} type="button" aria-pressed={value === n} onClick={() => pick(n)}>{n.toLocaleString(locale)}</button>
           ))}
         </span>
       )}

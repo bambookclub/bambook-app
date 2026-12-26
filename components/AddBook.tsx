@@ -15,10 +15,10 @@ type Props = {
   t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean;
 };
 
-type Pick = { title: string; author: string; isbn: string; url: string; cover: string };
+type Pick = { key: number; title: string; author: string; isbn: string; url: string; cover: string; rating: number };
 
 /** The three places books can go. Finished ones ask for stars first. */
-function Where({ books, t, w }: { books: Pick[]; t: Props["t"]; w: Props["w"] }) {
+function Where({ books, t, w, rate }: { books: Pick[]; t: Props["t"]; w: Props["w"]; rate: (key: number, stars: number) => void }) {
   const { pending } = useFormStatus();
   const [first] = books;
   return (
@@ -28,7 +28,8 @@ function Where({ books, t, w }: { books: Pick[]; t: Props["t"]; w: Props["w"] })
       ))}
       <RateSheet key={books.length} status="finished" open={t.statuses.finished} title={first.title} author={first.author} cover={first.cover}
         heading={books.length > 1 ? w.picked.replace("{n}", String(books.length)) : undefined}
-        hint={books.length > 1 ? w.oneRating : w.five} done={w.done} skip={w.skip} close={w.close} star={w.star} />
+        many={books.length > 1 ? books.map((b) => ({ key: b.key, title: b.title, author: b.author, cover: b.cover, stars: b.rating, onPick: (v: number) => rate(b.key, v) })) : undefined}
+        hint={books.length > 1 ? w.eachRating : w.five} done={w.done} close={w.close} star={w.star} />
     </div>
   );
 }
@@ -39,13 +40,15 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint }
   const [picked, setPicked] = useState<number[]>([]);
   const [title, setTitle] = useState(q);
   const [author, setAuthor] = useState("");
+  // Each of several books keeps its own stars, by its place in the list.
+  const [stars, setStars] = useState<Record<number, number>>({});
   // A book already on the shelf is opened instead of being added twice.
   const owned = (b: { title: string; author: string }) => mine.find((m) => sameBook(m, b));
   const manual = { title: title.trim(), author: author.trim(), isbn: "", url: "", cover: "" };
   const books = picked
-    .map((i) => (i < 0 ? manual : results[i]))
+    .map((i) => ({ ...(i < 0 ? manual : results[i]), key: i }))
     .filter((b) => b.title && !owned(b))
-    .map(({ title, author, isbn, url, cover }) => ({ title, author, isbn, url, cover }));
+    .map(({ key, title, author, isbn, url, cover }) => ({ key, title, author, isbn, url, cover, rating: stars[key] ?? 0 }));
   const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
   return (
     <form action={action} className="stack">
@@ -93,7 +96,7 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint }
       {books.length > 0 && (
         <div className="chosen">
           <p aria-live="polite">{w.picked.replace("{n}", String(books.length))}</p>
-          <Where books={books} t={t} w={w} />
+          <Where books={books} t={t} w={w} rate={(key, v) => setStars((s) => ({ ...s, [key]: v }))} />
         </div>
       )}
     </form>

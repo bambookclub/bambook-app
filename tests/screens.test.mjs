@@ -63,7 +63,7 @@ try {
   await g.locator('input[name="adult"]').check();
   await g.locator('input[name="rules"]').check();
   await g.locator("details.edit form button.button").last().click();
-  await g.waitForURL(/books/);
+  await g.waitForURL((u) => u.pathname.endsWith("/books"));
 
   // A search left unfinished is gone when the window is opened again, however it was left.
   const plus = () => g.locator("nav.tabs a.plus").click();
@@ -81,12 +81,17 @@ try {
   await field.fill("Ив");
   await plus(); await empty("the plus button after two letters");
 
-  // A finished book does not need stars.
-  await field.fill("Книга без оценки"); await g.waitForURL(/q=/); await g.waitForTimeout(3000);
+  // A finished book is saved only with stars, and a second tap on them keeps them.
+  await field.fill("Книга с оценкой"); await g.waitForURL(/q=/); await g.waitForTimeout(3000);
   await g.locator(".choices li:last-child button.pick").click();
   await g.locator(".where > button").last().click();
-  await g.locator("dialog[open] button.button").click();
-  await g.waitForURL(/\/card$/, { timeout: 15000 }).catch(() => problems.push("finishing a book without stars did not save it"));
+  const done = g.locator("dialog[open] > button.button");
+  check(await done.isDisabled(), "a finished book could be saved without stars");
+  await g.locator("dialog[open] .rate > span > button").nth(4).click();
+  await g.locator("dialog[open] .rate .pair button").last().click();
+  check((await g.locator('dialog[open] input[name="rating"]').inputValue()) === "5", "a second tap on five stars lost the rating");
+  await done.click();
+  await g.waitForURL(/\/card$/, { timeout: 15000 }).catch(() => problems.push("finishing a book with stars did not save it"));
 } catch (e) {
   problems.push(e.message.split("\n")[0]);
 } finally {

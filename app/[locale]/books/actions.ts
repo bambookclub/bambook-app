@@ -19,7 +19,7 @@ function ticked(value: FormDataEntryValue | null) {
   try { list = JSON.parse(String(value ?? "[]")); } catch {}
   const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
   return (Array.isArray(list) ? list : []).slice(0, 13).map((b) => ({
-    title: text(b?.title, 300), author: text(b?.author, 200), isbn: text(b?.isbn, 13), url: text(b?.url, 1000), cover: text(b?.cover, 1000),
+    title: text(b?.title, 300), author: text(b?.author, 200), isbn: text(b?.isbn, 13), url: text(b?.url, 1000), cover: text(b?.cover, 1000), rating: Number(b?.rating),
   })).filter((b) => b.title);
 }
 
@@ -37,14 +37,17 @@ export async function addBook(form: FormData) {
   if (!chosen.length) redirect(`/${locale}/books/add`);
   const status = toStatus(field(form, "status", 10));
   const rating = Number(form.get("rating"));
-  // Stars are the reader's choice: a finished book may have none.
-  const stars = status === "finished" && ratings.includes(rating) ? rating : null;
+  // A finished book always comes with a rating: one from the form, or each of several with its own.
+  const given = (b: { rating: number }) => (chosen.length > 1 ? b.rating : rating);
+  if (status === "finished" && !chosen.every((b) => ratings.includes(given(b)))) redirect(`/${locale}/books?error=1`);
+  const starsFor = (b: { rating: number }) => (status === "finished" ? given(b) : null);
   // The same book twice only splits its rating and notes: leave out what is already there.
   const { data: mine } = await supabase.from("books").select("id, title, author, status");
   // A book that was only offered in "Swap" moves into the diary instead of being listed twice.
   for (const m of mine?.filter((m) => m.status === "owned" && chosen.some((b) => sameBook(m, b))) ?? []) {
+    const stars = starsFor(chosen.find((b) => sameBook(m, b))!);
     const day = new Date().toISOString().slice(0, 10);
-    const { error } = await supabase.from("books").update({ status, ...(stars && { rating: stars }), started_on: status === "reading" ? day : null, finished_on: status === "finished" ? day : null }).eq("id", m.id);
+    const { error } = await supabase.from("books").update({ status, rating: stars, started_on: status === "reading" ? day : null, finished_on: status === "finished" ? day : null }).eq("id", m.id);
     if (error) redirect(`/${locale}/books?error=1`);
     m.status = status;
     if (chosen.length === 1) redirect(status === "finished" ? `/${locale}/books/${m.id}/card` : `/${locale}/books?tab=${status}`);
@@ -62,7 +65,7 @@ export async function addBook(form: FormData) {
       legal_url: legalUrl(b.url),
       cover,
       status,
-      rating: stars,
+      rating: starsFor(b),
       started_on: status === "reading" ? today : null,
       finished_on: status === "finished" ? today : null,
     };
@@ -77,9 +80,10 @@ export async function finishBook(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "id", 36);
   const rating = Number(form.get("rating"));
+  if (!ratings.includes(rating)) redirect(`/${locale}/books?error=1`);
   const { error } = await supabase
     .from("books")
-    .update({ status: "finished", ...(ratings.includes(rating) && { rating }), finished_on: new Date().toISOString().slice(0, 10) })
+    .update({ status: "finished", rating, finished_on: new Date().toISOString().slice(0, 10) })
     .eq("id", id);
   if (error) redirect(`/${locale}/books?error=1`);
   redirect(`/${locale}/books/${id}/card`);
@@ -122,6 +126,7 @@ export async function updateBook(form: FormData) {
   const today = new Date().toISOString().slice(0, 10);
   const { data: book } = await supabase.from("books").select("*").eq("id", id).single();
   if (!book) redirect(`/${locale}/books`);
+  if (status === "finished" && !ratings.includes(rating)) redirect(`/${locale}/books/${id}?rate=1`);
   const { error } = await supabase
     .from("books")
     .update({
