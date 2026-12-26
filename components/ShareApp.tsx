@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react";
 import { myLink } from "@/app/[locale]/my-link";
+import { installText } from "@/lib/install";
 
 /** The icon at the top of every page: a QR code for someone nearby, and a link to send. */
 export default function ShareApp({ label, copied }: { label: string; copied: string }) {
   const [done, setDone] = useState(false);
   const [url, setUrl] = useState("");
+  const [text, setText] = useState("");
   const box = useRef<HTMLDialogElement>(null);
   const code = useRef<HTMLDivElement>(null);
 
@@ -17,6 +19,7 @@ export default function ShareApp({ label, copied }: { label: string; copied: str
     const own = await myLink(locale).catch(() => null);
     const here = window.location.origin + (own ?? "");
     setUrl(here);
+    setText(installText(locale));
     box.current?.showModal();
     const [{ BrowserQRCodeSvgWriter }, { EncodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
     const svg = new BrowserQRCodeSvgWriter().write(here, 320, 320, new Map([[EncodeHintType.MARGIN, 3]]));
@@ -26,8 +29,8 @@ export default function ShareApp({ label, copied }: { label: string; copied: str
 
   async function share() {
     try {
-      if (navigator.share) return await navigator.share({ title: "BamBookClub", url });
-      await navigator.clipboard.writeText(url);
+      if (navigator.share) return await navigator.share({ title: "BamBookClub", text, url });
+      await navigator.clipboard.writeText(`${url}\n\n${text}`);
       setDone(true);
       setTimeout(() => setDone(false), 2500);
     } catch {

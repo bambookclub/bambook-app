@@ -9,6 +9,7 @@ import { avatars, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
 import { requireUser } from "@/lib/session";
 import { social } from "@/lib/social";
+import { installText } from "@/lib/install";
 import { wish } from "@/lib/wish";
 import { mySharing, together } from "@/lib/together";
 import { setSharing, setShelf } from "../together/actions";
@@ -57,7 +58,7 @@ export default async function Friends({ params, searchParams }: Props) {
       <p><Back href={`/${locale}/books`} /></p>
       <h1>{t.friends}</h1>
       {(links.error || recs.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
-      <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} />
+      <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} text={installText(locale)} />
 
       <MaybeFriends locale={locale} supabase={supabase} />
 

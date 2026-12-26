@@ -6,6 +6,7 @@ import { dictionaries, isLocale } from "@/lib/i18n";
 import { about } from "@/lib/profile";
 import { social } from "@/lib/social";
 import { maybe } from "@/lib/maybe";
+import { install } from "@/lib/install";
 import { notify } from "@/lib/push";
 import { mySharing, together } from "@/lib/together";
 import { createClient, googleEnabled } from "@/lib/supabase/server";
@@ -54,6 +55,13 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
           <button className="button">{t.addFriend}</button>
         </form>
       )}
+      <section>
+        <h2>{install[locale].title}</h2>
+        <ul className="cards">
+          <li><strong>Android</strong><p>{install[locale].android}</p></li>
+          <li><strong>iPhone</strong><p>{install[locale].iphone}</p></li>
+        </ul>
+      </section>
     </main>
   );
 }
