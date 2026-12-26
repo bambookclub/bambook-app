@@ -12,6 +12,16 @@ import Shelf from "@/components/Shelf";
 import { dictionaries, isLocale, locales } from "@/lib/i18n";
 import { createClient, googleEnabled } from "@/lib/supabase/server";
 
+// Shown under the sign-in button: what Google passes to the app (GDPR, information at collection).
+const signNote = {
+  uk: "Під час входу застосунок отримує від Google ваше ім'я, пошту та фото.",
+  pl: "Przy logowaniu aplikacja otrzymuje od Google Twoje imię, e-mail i zdjęcie.",
+  en: "When you sign in, the app receives your name, email and photo from Google.",
+  ru: "При входе приложение получает из Google ваше имя, почту и фото.",
+  de: "Bei der Anmeldung erhält die App von Google deinen Namen, deine E-Mail und dein Foto.",
+  fr: "À la connexion, l'application reçoit de Google votre nom, votre e-mail et votre photo.",
+};
+
 type Props = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ auth?: string }>;
@@ -43,6 +53,7 @@ export default async function Home({ params, searchParams }: Props) {
           {user && <p>{t.hello}, {String(user.user_metadata?.full_name ?? user.email)}</p>}
           {user?.email && <p className="muted">{user.email}</p>}
           <button className={user ? "button quiet" : "button"}>{user ? t.signOut : t.signIn}</button>
+          {!user && <p className="muted signnote">{signNote[locale]} <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></p>}
         </form>
       )}
       </div>
