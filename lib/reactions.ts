@@ -1,6 +1,8 @@
 import type { Locale } from "./i18n";
 
-export const marks = ["❤️", "👏", "🔥", "😢", "🤔"];
+// Stored by name, so the pictures can change without touching the database.
+export const faces: Record<string, string> = { love: "❤️", bravo: "👏", fire: "🔥", tears: "😢", think: "🤔" };
+export const marks = Object.keys(faces);
 
 type Words = Record<"answer" | "word" | "send" | "remove" | "yours", string>;
 

@@ -12,7 +12,7 @@ export async function react(form: FormData) {
   const { supabase, user, locale } = await requireMember(field(form, "locale", 2));
   const book = field(form, "book", 36), friend = field(form, "friend", 36);
   const back = `/${locale}/friends/${friend}`;
-  const picked = field(form, "mark", 4);
+  const picked = field(form, "mark", 5);
   const mark = marks.includes(picked) ? picked : null;
   const body = field(form, "body", 300) || null;
   if (!isId(book) || !isId(friend) || (!mark && !body)) redirect(back);

@@ -370,7 +370,7 @@ console.log("D1 access rules and GDPR checks passed");
   await ok(friend.from("friendships").update({ accepted: true }).eq("requester_id", x));
   await ok(owner.from("sharing").insert({ shelf: "all" }));
   const b = await ok(owner.from("books").insert({ title: "Done", status: "finished" }).select("id").single());
-  const say = (who, from, more = {}) => who.from("reactions").upsert({ book_id: b.id, from_id: from, mark: "👏", ...more }, { onConflict: "book_id,from_id" });
+  const say = (who, from, more = {}) => who.from("reactions").upsert({ book_id: b.id, from_id: from, mark: "bravo", ...more }, { onConflict: "book_id,from_id" });
   await no(say(stranger, z));
   await no(say(owner, x));
   await no(say(friend, z));

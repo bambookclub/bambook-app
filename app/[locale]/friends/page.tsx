@@ -7,7 +7,7 @@ import Reader from "@/components/Reader";
 import MaybeFriends from "@/components/MaybeFriends";
 import { avatars, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
-import { reactionWords } from "@/lib/reactions";
+import { faces, reactionWords } from "@/lib/reactions";
 import { removeReaction } from "../reactions/actions";
 import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
@@ -73,7 +73,7 @@ export default async function Friends({ params, searchParams }: Props) {
           <ul className="cards">
             {got.map((x) => (
               <li key={`${x.book_id}${x.from_id}`}>
-                <p><strong>{fans.get(x.from_id) ?? t.reader}</strong> {x.mark} <Link href={`/${locale}/books/${x.book_id}`}>{answered.find((b) => b.id === x.book_id)?.title}</Link></p>
+                <p><strong>{fans.get(x.from_id) ?? t.reader}</strong> {faces[x.mark]} <Link href={`/${locale}/books/${x.book_id}`}>{answered.find((b) => b.id === x.book_id)?.title}</Link></p>
                 {x.body && <p className="note">{x.body}</p>}
                 <form action={removeReaction}>
                   <input type="hidden" name="locale" value={locale} />
