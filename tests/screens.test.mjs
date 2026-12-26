@@ -129,6 +129,33 @@ try {
   check((await g.locator('dialog[open] input[name="rating"]').inputValue()) === "5", "a second tap on five stars lost the rating");
   await done.click();
   await g.waitForURL(/\/card$/, { timeout: 15000 }).catch(() => problems.push("finishing a book with stars did not save it"));
+  // A double tap saves once.
+  await p.goto(`${base}/ru/clubs`, { waitUntil: "networkidle" });
+  await p.fill('input[name="name"]', "Один клуб");
+  await p.getByRole("button", { name: "Создать" }).dblclick();
+  await p.waitForTimeout(2500);
+  await p.goto(`${base}/ru/clubs`, { waitUntil: "networkidle" });
+  check((await p.locator("main").getByText("Один клуб").count()) === 1, "a double tap made two clubs");
+
+  // One very long word stays on the screen.
+  await p.goto(`${base}/ru/wishes`, { waitUntil: "networkidle" });
+  await p.fill('input[name="title"]', "Ы".repeat(120));
+  await p.getByRole("button", { name: "Добавить", exact: true }).click();
+  await p.waitForTimeout(2000);
+  await look(p, "/ru/wishes");
+
+  // A wrong address answers in the reader's language, with a way home.
+  await p.goto(`${base}/uk/nothing-here`, { waitUntil: "networkidle" });
+  check((await p.locator('main a[href="/uk"]').count()) === 1, "no way home from a wrong address");
+
+  // Without internet the app's own page appears.
+  await p.goto(`${base}/ru`, { waitUntil: "networkidle" });
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.waitForTimeout(1000);
+  await reader.setOffline(true);
+  await p.reload().catch(() => {});
+  check((await p.locator("body").innerText().catch(() => "")).includes("Нет интернета"), "no offline page without internet");
+  await reader.setOffline(false);
 } catch (e) {
   problems.push(e.message.split("\n")[0]);
 } finally {

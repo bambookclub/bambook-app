@@ -14,7 +14,7 @@ export default async function Privacy({ params }: { params: Promise<{ locale: st
       <h1>{account[locale].privacy}</h1>
       {text.slice(0, -1).map((p) => <p key={p}>{p}</p>)}
       <p>{text.at(-1)} <a href={`mailto:${contact}`}>{contact}</a></p>
-      <p className="muted"><small>2026-12-25</small></p>
+      <p className="muted"><small>2026-12-26</small></p>
     </main>
   );
 }
