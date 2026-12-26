@@ -2,10 +2,10 @@ import Reader from "@/components/Reader";
 import type { Locale } from "@/lib/i18n";
 import { reading, readingYear } from "@/lib/reading";
 
-export type FriendBook = { title: string; author: string | null; rating: number | null; finished_on: string | null };
+export type FriendBook = { id: string; title: string; author: string | null; rating: number | null; finished_on: string | null };
 
 /** `books` is null when the friend has not switched titles on; `count` comes from the shared numbers. */
-export default function FriendView({ locale, name, photo, books, count }: { locale: Locale; name: string; photo?: string; books: FriendBook[] | null; count?: number }) {
+export default function FriendView({ locale, name, photo, books, count, answer }: { locale: Locale; name: string; photo?: string; books: FriendBook[] | null; count?: number; answer?: (book: FriendBook) => React.ReactNode }) {
   const t = reading[locale];
   const mine = books ? readingYear(books.map((b) => b.finished_on)) : null;
   const total = mine?.total ?? count;
@@ -34,6 +34,7 @@ export default function FriendView({ locale, name, photo, books, count }: { loca
                   {b.finished_on && date.format(new Date(b.finished_on))}
                   {b.rating && <span className="stars">★ {Number(b.rating)}</span>}
                 </p>
+                {answer?.(b)}
               </li>
             ))}
           </ul>

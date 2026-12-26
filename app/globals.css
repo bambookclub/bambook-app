@@ -499,3 +499,12 @@ footer.legal a { display: inline-block; padding: .35rem .25rem; }
 
 /* Report and block: out of the way until wanted. */
 details.block summary { color: var(--muted); font-size: .85rem; }
+
+/* An answer to a friend's book. */
+details.answer summary { color: var(--bamboo); overflow-wrap: anywhere; }
+.marks { display: flex; justify-content: space-between; }
+.marks input { position: absolute; opacity: 0; }
+.marks span { display: block; min-width: 3rem; padding: .5rem 0; text-align: center; font-size: 1.5rem; border: 2px solid transparent; border-radius: .8rem; }
+.marks input:checked + span { border-color: var(--bamboo); }
+.marks input:focus-visible + span { outline: 2px solid var(--bamboo); }
+.marks label { position: relative; }

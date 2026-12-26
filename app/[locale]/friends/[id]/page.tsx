@@ -6,6 +6,8 @@ import FriendView, { type FriendBook } from "@/components/FriendView";
 import { isId } from "@/lib/forms";
 import { avatars, friendIds, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
+import { marks, reactionWords } from "@/lib/reactions";
+import { react, removeReaction } from "../../reactions/actions";
 import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
 
@@ -20,10 +22,40 @@ export default async function Friend({ params }: { params: Promise<{ locale: str
   if (!open && !friends.includes(id)) notFound();
   const [who, photos, counts] = await Promise.all([names(supabase, [id]), avatars(supabase, [id]), supabase.rpc("reading_counts")]);
   const count = ((counts.data ?? []) as { user_id: string; this_year: number }[]).find((r) => r.user_id === id)?.this_year;
+  // Answers are for friends: a stranger who opened a public shelf only reads it.
+  const mine = id !== user.id && friends.includes(id);
+  const said = mine ? (await supabase.from("reactions").select("book_id, mark, body").eq("from_id", user.id)).data ?? [] : [];
+  const r = reactionWords[locale];
+  const answer = (b: FriendBook) => {
+    const before = said.find((x) => x.book_id === b.id);
+    return (
+      <details className="answer">
+        <summary>{before ? `${before.mark ?? ""} ${before.body ?? ""}` : r.answer}</summary>
+        <form action={react} className="stack">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="book" value={b.id} />
+          <input type="hidden" name="friend" value={id} />
+          <div className="marks">
+            {marks.map((m) => <label key={m}><input type="radio" name="mark" value={m} defaultChecked={before?.mark === m} /><span>{m}</span></label>)}
+          </div>
+          <input name="body" maxLength={300} autoComplete="off" defaultValue={before?.body ?? ""} placeholder={r.word} aria-label={r.word} />
+          <button className="button">{r.send}</button>
+        </form>
+        {before && (
+          <form action={removeReaction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="book" value={b.id} />
+            <input type="hidden" name="from" value={user.id} />
+            <button className="button quiet">{r.remove}</button>
+          </form>
+        )}
+      </details>
+    );
+  };
   return (
     <main>
       <p><Back href={`/${locale}/friends`} /></p>
-      <FriendView locale={locale} name={open?.name ?? who.get(id) ?? social[locale].reader} photo={open?.avatar ?? photos.get(id)} books={open?.books ?? null} count={count} />
+      <FriendView locale={locale} name={open?.name ?? who.get(id) ?? social[locale].reader} photo={open?.avatar ?? photos.get(id)} books={open?.books ?? null} count={count} answer={mine ? answer : undefined} />
       {id !== user.id && <Block locale={locale} other={id} about={`Reader ${id}`} />}
       <NavBar locale={locale} supabase={supabase} user={user} here="friends" />
     </main>

@@ -12,6 +12,7 @@ raw.exec(readFileSync("d1/migrations/0003_link_visits.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0004_reading_log.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0005_reading_start.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0006_block_hide.sql", "utf8"));
+raw.exec(readFileSync("d1/migrations/0007_reactions.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
 const db = {
@@ -358,4 +359,46 @@ console.log("D1 access rules and GDPR checks passed");
   await ok(them.rpc("delete_my_account"));
   assert.equal(raw.prepare("select count(*) n from blocks").get().n, 0);
   console.log("hidden books and blocking: ok");
+}
+
+// ---- Answers to a friend's finished book ----
+{
+  const [x, y, z] = ["aa", "bb", "cc"].map((n) => `${n.repeat(4)}-1111-0000-0000-000000000000`);
+  for (const [i, id] of [x, y, z].entries()) raw.prepare("insert into users (id, email) values (?, ?)").run(id, `${i}@r`);
+  const [owner, friend, stranger] = [x, y, z].map((id) => dataClient(db, id));
+  await ok(owner.from("friendships").insert({ addressee_id: y }));
+  await ok(friend.from("friendships").update({ accepted: true }).eq("requester_id", x));
+  await ok(owner.from("sharing").insert({ shelf: "all" }));
+  const b = await ok(owner.from("books").insert({ title: "Done", status: "finished" }).select("id").single());
+  const say = (who, from, more = {}) => who.from("reactions").upsert({ book_id: b.id, from_id: from, mark: "👏", ...more }, { onConflict: "book_id,from_id" });
+  await no(say(stranger, z));
+  await no(say(owner, x));
+  await no(say(friend, z));
+  await ok(say(friend, y));
+  await ok(say(friend, y, { body: "great" }));
+  await no(say(friend, y, { mark: "x" }));
+  assert.equal((await ok(owner.from("reactions").select("*")))[0].body, "great");
+  assert.equal(await size(stranger.from("reactions").select("*")), 0);
+  assert.equal((await ok(friend.rpc("export_my_data"))).reactions.length, 1);
+  await ok(stranger.from("reactions").delete().eq("book_id", b.id));
+  assert.equal(await size(friend.from("reactions").select("*")), 1);
+  await ok(owner.from("reactions").delete().eq("book_id", b.id));
+  assert.equal(await size(friend.from("reactions").select("*")), 0);
+  await ok(owner.from("books").update({ hidden: true }).eq("id", b.id));
+  await no(say(friend, y));
+  await ok(owner.from("books").update({ hidden: false }).eq("id", b.id));
+  await ok(owner.from("sharing").upsert({ shelf: "private" }, { onConflict: "user_id" }));
+  await no(say(friend, y));
+  await ok(owner.from("sharing").upsert({ shelf: "friends" }, { onConflict: "user_id" }));
+  await ok(say(friend, y));
+  await ok(owner.rpc("block_reader", { p_other: y }));
+  assert.equal(raw.prepare("select count(*) n from reactions").get().n, 0);
+  await ok(owner.rpc("unblock_reader", { p_other: y }));
+  await no(say(friend, y));
+  await ok(owner.from("friendships").insert({ addressee_id: y }));
+  await ok(friend.from("friendships").update({ accepted: true }).eq("requester_id", x));
+  await ok(say(friend, y));
+  await ok(owner.rpc("delete_my_account"));
+  assert.equal(raw.prepare("select count(*) n from reactions").get().n, 0);
+  console.log("reactions: ok");
 }

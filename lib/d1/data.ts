@@ -78,6 +78,24 @@ const tables: Record<string, Table> = {
     booleans: list("everyone reserved"),
     read: (me) => offerVisible(me, "offers"),
   }),
+  // Only a friend who can see the finished book answers it; the owner and the writer alone read it.
+  reactions: {
+    columns: list("book_id from_id mark body created_at"), key: list("book_id from_id"), owner: "from_id",
+    read: (me) => either(sql("reactions.from_id = ?", me), sql("exists (select 1 from books b where b.id = reactions.book_id and b.user_id = ?)", me)),
+    insert: {
+      columns: list("book_id from_id mark body"),
+      check: (db, me, row) => {
+        const f = friends(me, "b.user_id");
+        return holds(db, sql(`exists (select 1 from books b join sharing s on s.user_id = b.user_id and s.shelf <> 'private'
+          where b.id = ? and b.user_id <> ? and b.status = 'finished' and b.hidden = 0 and ${f.sql})`, row.book_id, me, ...f.args));
+      },
+    },
+    update: {
+      columns: ["mark", "body"],
+      where: (me) => { const f = friends(me, "b.user_id"); return both(sql("reactions.from_id = ?", me), sql(`exists (select 1 from books b where b.id = reactions.book_id and ${f.sql})`, ...f.args)); },
+    },
+    remove: (me) => either(sql("reactions.from_id = ?", me), sql("exists (select 1 from books b where b.id = reactions.book_id and b.user_id = ?)", me)),
+  },
   friendships: {
     columns: list("requester_id addressee_id accepted kind created_at"), key: list("requester_id addressee_id"), owner: "requester_id", booleans: ["accepted"],
     read: (me) => either(sql("requester_id = ?", me), sql("addressee_id = ?", me)),
@@ -388,7 +406,7 @@ const calls: Record<string, Call> = {
     const [p] = await run(db, sql("select p.display_name, p.avatar, s.shelf from profiles p join sharing s on s.user_id = p.id where p.id = ?", reader));
     if (!p || !(p.shelf === "all" || (p.shelf === "friends" && (await areFriends(db, me, reader))))) return null;
     if (await holds(db, blockedPair(me, reader))) return null;
-    const books = await run(db, sql("select title, author, rating, finished_on from books where user_id = ? and status = 'finished' and (hidden = 0 or user_id = ?) order by finished_on is null, finished_on desc, title", reader, me));
+    const books = await run(db, sql("select id, title, author, rating, finished_on from books where user_id = ? and status = 'finished' and (hidden = 0 or user_id = ?) order by finished_on is null, finished_on desc, title", reader, me));
     return { name: p.display_name, avatar: p.avatar, books };
   },
   async friend_levels(db, me) {
@@ -461,6 +479,8 @@ const calls: Record<string, Call> = {
     if (p_other === me) throw new Error("not allowed");
     await run(db, sql("insert into blocks (user_id, blocked_id) select ?, id from users where id = ? on conflict do nothing", me, p_other));
     await run(db, sql("delete from friendships where (requester_id = ?1 and addressee_id = ?2) or (requester_id = ?2 and addressee_id = ?1)", me, p_other));
+    await run(db, sql(`delete from reactions where (from_id = ?2 and book_id in (select id from books where user_id = ?1))
+      or (from_id = ?1 and book_id in (select id from books where user_id = ?2))`, me, p_other));
     await run(db, sql("delete from recommendations where (from_id = ?1 and to_id = ?2) or (from_id = ?2 and to_id = ?1)", me, p_other));
     await run(db, sql(`delete from offer_requests where (from_id = ?2 and book_id in (select book_id from offers where user_id = ?1))
       or (from_id = ?1 and book_id in (select book_id from offers where user_id = ?2))`, me, p_other));
@@ -477,6 +497,11 @@ const calls: Record<string, Call> = {
     await run(db, sql("update link_visits set owner_hidden = 1 where owner_id = ? and visitor_id = ?", me, p_other));
     await run(db, sql("update link_visits set visitor_hidden = 1 where visitor_id = ? and owner_id = ?", me, p_other));
     return null;
+  },
+  // The book owner's phones, only for someone whose answer is really there.
+  async push_targets_reaction(db, me, { p_book }) {
+    return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from reactions r join books b on b.id = r.book_id
+      join push_subscriptions s on s.user_id = b.user_id where r.book_id = ? and r.from_id = ?`, p_book, me));
   },
   // The owner's phones, only for someone who really opened the owner's link.
   async push_targets_link(db, me, { p_owner }) {
@@ -501,6 +526,7 @@ const calls: Record<string, Call> = {
       reading_log: await of("reading_log", "user_id = ?", me),
       offers: await of("offers", "user_id = ?", me),
       wishes: await of("wishes", "user_id = ?", me),
+      reactions: await of("reactions", "from_id = ?", me),
       gifts: await of("gifts", "giver_id = ?", me),
       link_visits: await run(db, sql("select owner_id, visitor_id, created_at from link_visits where owner_id = ? or visitor_id = ?", me, me)),
       offer_contacts: await of("offer_contacts", "user_id = ?", me),
@@ -519,7 +545,7 @@ const calls: Record<string, Call> = {
 };
 
 // A guest keeps a private diary: nothing other readers could see or receive.
-const closedToGuests = ["friendships", "recommendations", "clubs", "club_members", "club_posts", "sharing", "reviews", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "wishes", "gifts", "feedback"];
+const closedToGuests = ["friendships", "recommendations", "clubs", "club_members", "club_posts", "sharing", "reviews", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "wishes", "gifts", "feedback", "reactions"];
 const closedCalls = ["join_club", "opened_link", "block_reader"];
 
 export function dataClient(db: Database, me: string | null, guest = false) {

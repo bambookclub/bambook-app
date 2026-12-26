@@ -7,6 +7,8 @@ import Reader from "@/components/Reader";
 import MaybeFriends from "@/components/MaybeFriends";
 import { avatars, names } from "@/lib/people";
 import { reading } from "@/lib/reading";
+import { reactionWords } from "@/lib/reactions";
+import { removeReaction } from "../reactions/actions";
 import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
 import { installText } from "@/lib/install";
@@ -46,6 +48,9 @@ export default async function Friends({ params, searchParams }: Props) {
   const wishes = await supabase.from("wishes").select("user_id").neq("user_id", user.id);
   const wished = new Map<string, number>();
   for (const x of wishes.data ?? []) wished.set(x.user_id, (wished.get(x.user_id) ?? 0) + 1);
+  const got = (await supabase.from("reactions").select("book_id, from_id, mark, body").neq("from_id", user.id).order("created_at", { ascending: false }).limit(10)).data ?? [];
+  const answered = got.length ? (await supabase.from("books").select("id, title").in("id", got.map((x) => x.book_id))).data ?? [] : [];
+  const fans = await names(supabase, got.map((x) => x.from_id));
   const hidden = (other: string) => (
     <>
       <input type="hidden" name="locale" value={locale} />
@@ -61,6 +66,26 @@ export default async function Friends({ params, searchParams }: Props) {
       <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} text={installText(locale)} />
 
       <MaybeFriends locale={locale} supabase={supabase} />
+
+      {got.length > 0 && (
+        <section>
+          <h2>{reactionWords[locale].yours}</h2>
+          <ul className="cards">
+            {got.map((x) => (
+              <li key={`${x.book_id}${x.from_id}`}>
+                <p><strong>{fans.get(x.from_id) ?? t.reader}</strong> {x.mark} <Link href={`/${locale}/books/${x.book_id}`}>{answered.find((b) => b.id === x.book_id)?.title}</Link></p>
+                {x.body && <p className="note">{x.body}</p>}
+                <form action={removeReaction}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="book" value={x.book_id} />
+                  <input type="hidden" name="from" value={x.from_id} />
+                  <details><summary>{d.remove}</summary><button>{d.confirm}</button></details>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {!!recs.data?.length && <h2>{t.forYou}</h2>}
       <ul className="cards">
