@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import type { Found } from "@/lib/books";
 import type { diary } from "@/lib/diary";
 import type { shelf } from "@/lib/shelf";
-import { sameBook } from "@/lib/same";
+import { named, sameBook } from "@/lib/same";
 import Link from "next/link";
 import Cover from "./Cover";
 import RateSheet from "./RateSheet";
@@ -55,6 +55,7 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
   }
   // A book already on the shelf is opened instead of being added twice.
   const owned = (b: { title: string; author: string }) => mine.find((m) => sameBook(m, b));
+  const twice = (r: Found) => Boolean(r.lang) && results.some((o) => o.lang && o.lang !== r.lang && named(o.title) === named(r.title));
   const manual = { title: title.trim(), author: author.trim(), isbn, url: "", cover: "" };
   const books = picked
     .map((i) => ({ ...(i < 0 ? manual : results[i]), key: i }))
@@ -81,7 +82,7 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
           const row = (
             <>
               <Cover title={r.title} src={r.cover} />
-              <span><strong>{r.title}</strong><small>{r.author}</small>{have && <small className="have">{w.onShelf}</small>}</span>
+              <span><strong>{r.title}</strong><small>{[twice(r) && new Intl.DisplayNames([locale], { type: "language" }).of(r.lang!), r.author].filter(Boolean).join(" · ")}</small>{have && <small className="have">{w.onShelf}</small>}</span>
               <b className="mark" aria-hidden="true">{have ? "→" : on ? "✓" : "+"}</b>
             </>
           );

@@ -139,7 +139,7 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 
 /* A book: the real picture over a plain cover with the title. */
 .cover { text-decoration: none; container-type: inline-size; position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 3px 7px 7px 3px; background: var(--spine); color: #fff; text-align: center; text-shadow: 0 1px 2px rgb(0 0 0 / .6); box-shadow: inset 6px 0 0 rgb(0 0 0 / .22), 0 6px 12px rgb(0 0 0 / .45); }
-.cover b { padding: 14cqw 9cqw 0; font: 650 12cqw/1.2 var(--serif); }
+.cover b { padding: 14cqw 9cqw 0; font: 650 clamp(8cqw, 120cqw / var(--long, 1), 12cqw)/1.2 var(--serif); overflow-wrap: anywhere; }
 .cover i { padding: 0 8cqw 8cqw; font-style: normal; font-size: 8cqw; line-height: 1.3; }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
@@ -179,7 +179,7 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .choices li > .where, .choices li > input { margin: 0 .6rem; width: auto; }
 .choices li > .where { margin-bottom: .6rem; }
 .choices .pick .cover { flex: none; width: 3rem; }
-.choices .pick .cover b { font-size: 13cqw; }
+.choices .pick .cover b { font-size: clamp(8.5cqw, 125cqw / var(--long, 1), 13cqw); }
 .choices strong, .choices small { display: block; }
 .choices small { color: var(--muted); }
 .where { display: flex; gap: .5rem; }
@@ -230,7 +230,7 @@ main > .cover { width: 8rem; }
 .picker li:first-child, .picker li[aria-selected="true"] { background: var(--line); }
 .bookpage header { display: flex; gap: 1rem; align-items: center; }
 .bookpage header .cover { flex: none; width: 6rem; }
-.bookpage header .cover b { font-size: 13cqw; }
+.bookpage header .cover b { font-size: clamp(8.5cqw, 125cqw / var(--long, 1), 13cqw); }
 .bookpage h1 { margin: 0 0 .25rem; font-size: 1.25rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .bookpage header p { margin: .2rem 0; }
 .bookpage .given span { font-size: 1.25rem; }
@@ -353,7 +353,7 @@ footer.legal a { color: var(--muted); }
 .noted { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .75rem; }
 .noted a { display: flex; align-items: center; gap: .9rem; padding: .6rem; border-radius: .8rem; background: var(--surface); color: inherit; text-decoration: none; }
 .noted .cover { flex: none; width: 3.2rem; }
-.noted .cover b { font-size: 13cqw; }
+.noted .cover b { font-size: clamp(8.5cqw, 125cqw / var(--long, 1), 13cqw); }
 .noted a > span:not(.cover) { flex: 1; min-width: 0; display: grid; }
 .noted em { font-style: normal; font-weight: 700; color: var(--shoot); padding-right: .3rem; }
 label.order { display: flex; align-items: center; gap: .6rem; margin: .8rem 0; color: var(--muted); }
@@ -376,7 +376,7 @@ label.order select { flex: 1; }
 .rows li { border-bottom: 1px solid var(--line); }
 .rows a { display: flex; align-items: center; gap: .8rem; padding: .6rem 0; color: inherit; text-decoration: none; }
 .rows .cover { flex: none; width: 3.2rem; }
-.rows .cover b { font-size: 13cqw; }
+.rows .cover b { font-size: clamp(8.5cqw, 125cqw / var(--long, 1), 13cqw); }
 .rows .cover i { display: none; }
 .rows a > span:last-child { display: grid; gap: .1rem; min-width: 0; }
 .rows a > span:last-child > span { font-size: .9rem; }
@@ -492,3 +492,7 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
 .calendar a > i { position: absolute; right: 2px; bottom: 2px; padding: 0 .25rem; border-radius: 4px; background: #000a; color: #fff; }
 .reading .begun { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
 .reading .begun input { width: 1.3rem; height: 1.3rem; min-height: 0; flex: none; }
+
+/* Big enough for a finger. */
+input[type="checkbox"], .check input { width: 1.5rem; height: 1.5rem; flex: none; }
+footer.legal a { display: inline-block; padding: .35rem .25rem; }
