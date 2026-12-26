@@ -2,6 +2,8 @@
 // `opennextjs-cloudflare build`; everything runs on a throw-away local database.
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium } from "playwright";
 
 const config = "wrangler.local.jsonc";
@@ -16,6 +18,28 @@ d1("migrations", "apply", "DB");
 d1("execute", "DB", "--file", "tests/screens.seed.sql");
 const server = spawn("npx", ["wrangler", "dev", "--local", "-c", config, "--port", String(port), "--persist-to", state, "--var", "GOOGLE_CLIENT_SECRET:local-dummy"], { stdio: "ignore", detached: true });
 
+// A pretend camera: two seconds of nothing, then a book's barcode, the way a phone is aimed.
+const isbn = "9780306406157";
+const film = join(tmpdir(), "barcode.y4m");
+{
+  const L = "0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 0110111 0001011".split(" ");
+  const R = L.map((x) => [...x].map((c) => (c === "0" ? "1" : "0")).join(""));
+  const G = R.map((x) => [...x].reverse().join(""));
+  const sides = "LLLLLL LLGLGG LLGGLG LLGGGL LGLLGG LGGLLG LGGGLL LGLGLG LGLGGL LGGLGL".split(" ")[+isbn[0]];
+  const bits = "101" + [...isbn.slice(1, 7)].map((d, i) => (sides[i] === "L" ? L : G)[+d]).join("") + "01010" + [...isbn.slice(7)].map((d) => R[+d]).join("") + "101";
+  const [width, height, module] = [1280, 720, 4];
+  const frame = (code) => {
+    const luma = Buffer.alloc(width * height, 120);
+    if (code) for (let y = 260; y < 460; y++) {
+      const left = (width - bits.length * module) / 2;
+      luma.fill(235, y * width + left - 60, y * width + left + bits.length * module + 60);
+      if (y > 280 && y < 440) [...bits].forEach((b, i) => b === "1" && luma.fill(16, y * width + left + i * module, y * width + left + (i + 1) * module));
+    }
+    return Buffer.concat([Buffer.from("FRAME\n"), luma, Buffer.alloc(width * height / 2, 128)]);
+  };
+  writeFileSync(film, Buffer.concat([Buffer.from(`YUV4MPEG2 W${width} H${height} F10:1 Ip A1:1 C420jpeg\n`), ...Array(20).fill(frame(false)), ...Array(20).fill(frame(true))]));
+}
+
 const problems = [];
 const check = (ok, what) => { if (!ok) problems.push(what); };
 let browser;
@@ -23,7 +47,7 @@ try {
   for (let i = 0; ; i++) {
     try { await fetch(base); break; } catch { if (i > 60) throw new Error("the app did not start"); await new Promise((r) => setTimeout(r, 1000)); }
   }
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${film}`] });
   const phone = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
 
   /** Nothing sticks out sideways, and no field is small enough to make an iPhone zoom in. */
@@ -48,6 +72,12 @@ try {
   p.on("pageerror", (e) => problems.push(`${p.url()}: ${e.message}`));
   for (const lang of ["ru", "uk", "pl", "en", "de", "fr"]) for (const path of pages) await look(p, `/${lang}${path}`);
 
+  // The camera keeps looking until the barcode comes into view.
+  await reader.grantPermissions(["camera"]);
+  await p.goto(`${base}/ru/books/add`, { waitUntil: "networkidle" });
+  await p.locator(".scanner button").click();
+  await p.waitForURL(new RegExp(`q=${isbn}`), { timeout: 30000 }).catch(() => problems.push("the camera did not read a barcode shown after a moment"));
+
   // A newcomer: enters as a guest, types the first letters of a country and goes on.
   const fresh = await browser.newContext(phone);
   const g = await fresh.newPage();
@@ -57,6 +87,13 @@ try {
   await g.waitForURL(/profile/);
   await g.waitForLoadState("networkidle");
   const country = g.getByRole("combobox").first();
+  // An iPhone leaves the field before the tap on a country arrives.
+  await country.tap();
+  await country.fill("и");
+  await country.blur();
+  await g.waitForTimeout(100);
+  await g.getByRole("option").first().tap();
+  check((await g.locator('input[name="country"]').inputValue()) !== "", "country: a tap on the list did not fill the field");
   await country.fill("Пол");
   await country.blur();
   check((await g.locator('input[name="country"]').inputValue()) === "PL", "country: three letters did not pick Poland");
@@ -98,6 +135,7 @@ try {
   await browser?.close();
   process.kill(-server.pid);
   rmSync(config, { force: true });
+  rmSync(film, { force: true });
   rmSync(state, { recursive: true, force: true });
 }
 if (problems.length) { console.error(`${problems.length} problems:\n${problems.join("\n")}`); process.exit(1); }

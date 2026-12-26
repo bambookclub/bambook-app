@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import CityPicker from "./CityPicker";
 
 type Country = { code: string; label: string; english: string };
@@ -13,6 +13,7 @@ export default function CountryPicker({ label, list, initial, city }: { label: s
   const [text, setText] = useState(list.find((c) => c.code === initial)?.label ?? "");
   const [open, setOpen] = useState(false);
   const typed = plain(text);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Once a country is picked, focusing the field again offers the whole list.
   const matches = code || !typed ? list : list.filter((c) => [c.label, c.english].some((n) => ` ${plain(n)}`.includes(` ${typed}`)));
 
@@ -35,9 +36,13 @@ export default function CountryPicker({ label, list, initial, city }: { label: s
           aria-expanded={open}
           aria-controls="countries"
           ref={(el) => el?.setCustomValidity(code ? "" : label)}
-          onFocus={(e) => { setOpen(true); e.target.select(); }}
+          onFocus={(e) => { clearTimeout(leaving.current); setOpen(true); e.target.select(); }}
           // Leaving the field with one country left ("Pol") picks it: nobody has to finish the word.
-          onBlur={(e) => (!code && typed && matches.length === 1 ? pick(matches[0], e.currentTarget) : setOpen(false))}
+          onBlur={(e) => {
+            if (!code && typed && matches.length === 1) return pick(matches[0], e.currentTarget);
+            // An iPhone leaves the field before the tap on a country arrives: the list waits for it.
+            leaving.current = setTimeout(() => setOpen(false), 300);
+          }}
           onChange={(e) => {
             const exact = list.find((c) => plain(c.label) === plain(e.target.value));
             setText(e.target.value);
@@ -53,8 +58,8 @@ export default function CountryPicker({ label, list, initial, city }: { label: s
       {open && matches.length > 0 && (
         <ul id="countries" role="listbox">
           {matches.map((c) => (
-            // pointerdown would blur the input and close the list before the tap lands
-            <li key={c.code} role="option" aria-selected={c.code === code} onPointerDown={(e) => e.preventDefault()} onClick={(e) => { const input = e.currentTarget.closest(".picker")!.querySelector("input")!; pick(c, input); input.blur(); }}>{c.label}</li>
+            // Keeps the keyboard and the field where they are while a country is tapped.
+            <li key={c.code} role="option" aria-selected={c.code === code} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { const input = e.currentTarget.closest(".picker")!.querySelector("input")!; pick(c, input); input.blur(); }}>{c.label}</li>
           ))}
         </ul>
       )}

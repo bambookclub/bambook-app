@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { findCities } from "@/app/[locale]/profile/actions";
 
 type City = { name: string; region: string };
@@ -10,6 +10,7 @@ export default function CityPicker({ label, locale, country, initial }: { label:
   const [text, setText] = useState(initial);
   const [open, setOpen] = useState(false);
   const [cities, setCities] = useState<City[]>([]);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     setCities([]);
@@ -28,12 +29,14 @@ export default function CityPicker({ label, locale, country, initial }: { label:
       <label>{label}
         <input name="city" maxLength={60} autoComplete="off" value={text}
           onChange={(e) => { setText(e.target.value); setOpen(true); }}
-          onBlur={() => setOpen(false)} />
+          onFocus={() => clearTimeout(leaving.current)}
+          // An iPhone leaves the field before the tap on a city arrives: the list waits for it.
+          onBlur={() => { leaving.current = setTimeout(() => setOpen(false), 300); }} />
       </label>
       {open && cities.length > 0 && (
         <ul>
           {cities.map((c) => (
-            <li key={`${c.name}|${c.region}`} onPointerDown={(e) => e.preventDefault()} onClick={() => { setText(c.name); setOpen(false); }}>
+            <li key={`${c.name}|${c.region}`} onMouseDown={(e) => e.preventDefault()} onClick={() => { setText(c.name); setOpen(false); }}>
               {c.name} <small className="muted">{c.region}</small>
             </li>
           ))}

@@ -20,8 +20,9 @@ export default function Scanner({ path, button, hint, stop, noCamera }: Props) {
         // Loaded only when the camera is opened, so the page itself stays light.
         const [{ BrowserMultiFormatOneDReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
         if (closed || !video.current) return;
-        // Books carry EAN-13. Looking only for it, and harder, finds smaller and tilted codes.
-        const hints = new Map<number, unknown>([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]], [DecodeHintType.TRY_HARDER, true]]);
+        // Books carry EAN-13, so nothing else is looked for. Do not add TRY_HARDER: with a camera the
+        // library then stops at the first picture that has no code in it.
+        const hints = new Map<number, unknown>([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]]]);
         const reader = new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: 120 });
         const started = await reader.decodeFromConstraints(
           // A sharp picture is what lets the code be read from further away; the default is very coarse.
