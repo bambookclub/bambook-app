@@ -17,6 +17,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(`/${lang}${pathname === "/" ? "" : pathname}${search}`, request.url));
   }
 
+  try {
+    decodeURIComponent(pathname);
+  } catch {
+    return NextResponse.redirect(new URL(`/${pathname.split("/")[1]}/not-found`, request.url));
+  }
+
   // Keep the sign-in session fresh. Sessions in D1 need no refreshing.
   let response = NextResponse.next({ request });
   if (process.env.DB_BACKEND === "d1") return response;

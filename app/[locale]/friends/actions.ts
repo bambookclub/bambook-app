@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { field, isId } from "@/lib/forms";
+import { allowed } from "@/lib/limit";
 import { requireUser } from "@/lib/session";
 
 // Row Level Security: only the person invited can accept, and only friends can send recommendations.
@@ -15,6 +16,7 @@ async function context(form: FormData) {
 /** Sent by the person who opened an invitation link: a request that the link's owner then accepts. */
 export async function requestFriend(form: FormData) {
   const { supabase, user, other, back } = await context(form);
+  if (!(await allowed("WRITES", user.id))) redirect(`${back}?error=1`);
   if (!other || other === user.id) redirect(back);
   const { data: existing } = await supabase
     .from("friendships")
@@ -52,7 +54,8 @@ export async function removeFriend(form: FormData) {
 }
 
 export async function recommend(form: FormData) {
-  const { supabase, locale, other } = await context(form);
+  const { user, supabase, locale, other } = await context(form);
+  if (!(await allowed("WRITES", user.id))) redirect(`/${locale}/books?error=1`);
   const id = field(form, "book", 36);
   const back = `/${locale}/books/${id}`;
   const { data: book } = await supabase.from("books").select("title, author").eq("id", id).maybeSingle();

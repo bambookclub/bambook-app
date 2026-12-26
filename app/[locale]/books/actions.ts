@@ -202,6 +202,8 @@ export async function deleteBook(form: FormData) {
   const id = field(form, "id", 36);
   const { error } = await supabase.from("books").delete().eq("id", id);
   if (error) redirect(`/${locale}/books/${id}?error=1`);
+  // Forget the pages the phone remembers, so «back» does not show the book again.
+  revalidatePath("/", "layout");
   redirect(`/${locale}/books`);
 }
 

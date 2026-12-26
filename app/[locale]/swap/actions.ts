@@ -7,6 +7,7 @@ import { field, isId } from "@/lib/forms";
 import { lookUp } from "@/lib/lookup";
 import { sameBook } from "@/lib/same";
 import { notify } from "@/lib/push";
+import { allowed } from "@/lib/limit";
 import { requireUser } from "@/lib/session";
 import { countries } from "@/lib/profile";
 import { conditions, kinds, langs, type Kind } from "@/lib/swap";
@@ -14,6 +15,7 @@ import { conditions, kinds, langs, type Kind } from "@/lib/swap";
 // Row Level Security keeps every write to the signed-in person's own rows.
 export async function saveOffer(form: FormData) {
   const { supabase, user, locale } = await requireUser(field(form, "locale", 2));
+  if (!(await allowed("WRITES", user.id))) redirect(`/${locale}/swap?error=1`);
   let id = field(form, "book", 36);
   const kind = field(form, "kind", 4) as Kind;
   const back = `/${locale}/swap`;
@@ -86,6 +88,7 @@ export async function removeOffer(form: FormData) {
 /** Opens the talk about a book: the request is made once, then both people write there. */
 export async function askFor(form: FormData) {
   const { supabase, user, locale } = await requireUser(field(form, "locale", 2));
+  if (!(await allowed("WRITES", user.id))) redirect(`/${locale}/swap?error=1`);
   const id = field(form, "book", 36);
   const { data: me } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
   if (!isId(id) || !me) redirect(`/${locale}/swap?error=1`);
@@ -96,13 +99,14 @@ export async function askFor(form: FormData) {
 }
 
 export async function sendMessage(form: FormData) {
-  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const { user, supabase, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "book", 36);
   const from = field(form, "from", 36);
   const body = field(form, "body", 1000);
   if (!isId(id) || !isId(from)) redirect(`/${locale}/swap?error=1`);
   const back = `/${locale}/swap/chat/${id}/${from}`;
   if (body) {
+    if (!(await allowed("WRITES", user.id))) redirect(`${back}?error=1`);
     const { error } = await supabase.from("offer_messages").insert({ book_id: id, from_id: from, body });
     if (error) redirect(`${back}?error=1`);
     await notify(supabase, "push_targets_chat", { p_book: id, p_from: from }, "message", `/swap/chat/${id}/${from}`);

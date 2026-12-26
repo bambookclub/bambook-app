@@ -12,7 +12,12 @@ import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
 import { deleteAccount } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; ai?: string }> };
+const wrongWord = {
+  uk: "Акаунт не видалено: впишіть слово {w}.", pl: "Konto nie zostało usunięte: wpisz słowo {w}.", en: "The account was not deleted: type the word {w}.",
+  ru: "Аккаунт не удалён: впишите слово {w}.", de: "Das Konto wurde nicht gelöscht: Gib das Wort {w} ein.", fr: "Le compte n'a pas été supprimé : saisissez le mot {w}.",
+};
+
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; ai?: string; wrong?: string }> };
 
 export default async function Account({ params, searchParams }: Props) {
   const { user, supabase, locale } = await requireUser((await params).locale, true);
@@ -27,7 +32,7 @@ export default async function Account({ params, searchParams }: Props) {
   const average = rated.length ? (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) : "—";
   const chosen = picks(user.user_metadata);
   const p = pickWords[locale];
-  const { error, ai } = await searchParams;
+  const { error, ai, wrong } = await searchParams;
   const failed = books.error || notes.error || error;
 
   return (
@@ -88,8 +93,9 @@ export default async function Account({ params, searchParams }: Props) {
       <p className="muted">{t.downloadHint}</p>
       <p><a className="button quiet" href="/auth/export" download>{t.download}</a></p>
 
-      <details>
+      <details open={Boolean(wrong)}>
         <summary>{t.remove}</summary>
+        {wrong && <p role="alert">{wrongWord[locale].replace("{w}", deleteWord[locale].word)}</p>}
         <form action={deleteAccount} className="stack">
           <input type="hidden" name="locale" value={locale} />
           <p>{t.removeHint}</p>

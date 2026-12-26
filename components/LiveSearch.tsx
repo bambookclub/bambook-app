@@ -28,10 +28,12 @@ export default function LiveSearch({ path, q, label, button, code = "" }: { path
 
   useEffect(() => {
     const next = text.trim();
-    if (next === sent.current || next.length < 3) return;
+    // Wiped clean: the old results go too.
+    const wiped = !next && sent.current !== "";
+    if (next === sent.current || (next.length < 3 && !wiped)) return;
     const timer = setTimeout(() => {
       sent.current = next;
-      start(() => router.replace(`${path}?q=${encodeURIComponent(next)}${code && `&code=${code}`}`, { scroll: false }));
+      start(() => router.replace(wiped ? path : `${path}?q=${encodeURIComponent(next)}${code && `&code=${code}`}`, { scroll: false }));
     }, 500);
     return () => clearTimeout(timer);
   }, [text, path, router, code]);

@@ -7,6 +7,11 @@
   "keep_vars": true,
   // Cloudflare AI for reading suggestions and genres.
   "ai": { "binding": "AI" },
+  // Against bots: how often one address may become a guest, and one reader may write to others.
+  "ratelimits": [
+    { "name": "GUESTS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "WRITES", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+  ],
   // Database. DB_BACKEND=d1 makes the app use it.
   "d1_databases": [
     { "binding": "DB", "database_name": "bambookclub", "database_id": "2b978dde-953f-43a1-ad25-adc88ec09025", "migrations_dir": "d1/migrations" }

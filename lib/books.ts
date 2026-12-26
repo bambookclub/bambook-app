@@ -1,9 +1,16 @@
 import { parseDc } from "./dc";
 import { toIsbn } from "./isbn";
-import { plain, unique } from "./same";
+import { oneBarcode, plain, unique } from "./same";
 
 // Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
-export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa" | "Deutsche Nationalbibliothek" | "Bibliothèque nationale de France"; cover: string };
+export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa" | "Deutsche Nationalbibliothek" | "Bibliothèque nationale de France"; cover: string;
+  /** Two letters, when the catalogue says it: translations of one book are listed separately. */
+  lang?: string;
+  /** The book's original title, for matching the typed words. */
+  also?: string };
+
+const codes: Record<string, string> = { ukr: "uk", rus: "ru", pol: "pl", eng: "en", ger: "de", fre: "fr", bel: "be", cze: "cs", spa: "es", ita: "it",
+  ukraiński: "uk", rosyjski: "ru", polski: "pl", angielski: "en", niemiecki: "de", francuski: "fr", białoruski: "be", czeski: "cs", hiszpański: "es", włoski: "it" };
 
 const request = async (url: string) => {
   const res = await fetch(url, {
@@ -33,23 +40,33 @@ export function legalUrl(value: string): string | null {
   }
 }
 
-async function openLibrary(q: string): Promise<Found[]> {
-  const data = await get(`https://openlibrary.org/search.json?limit=8&fields=key,title,author_name,cover_i&q=${encodeURIComponent(q)}`);
-  return (data.docs ?? []).map((d: { key: string; title: string; author_name?: string[]; cover_i?: number }) => ({
-    title: d.title,
-    author: d.author_name?.slice(0, 3).join(", ") ?? "",
-    isbn: "",
-    url: `https://openlibrary.org${d.key}`,
-    source: "Open Library" as const,
-    cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg` : "",
-  }));
+async function openLibrary(q: string, locale?: string): Promise<Found[]> {
+  // A work carries its original (often English) title; the matching edition carries the one the reader typed.
+  const data = await get(`https://openlibrary.org/search.json?limit=20&fields=key,title,author_name,cover_i,editions,editions.title,editions.language,editions.cover_i${locale ? `&lang=${locale}` : ""}&q=${encodeURIComponent(q)}`);
+  type Edition = { title?: string; language?: string[]; cover_i?: number };
+  return (data.docs ?? []).map((d: { key: string; title: string; author_name?: string[]; cover_i?: number; editions?: { docs?: Edition[] } }) => {
+    const e = d.editions?.docs?.[0];
+    const title = e?.title ?? d.title;
+    // The work's picture is usually the original's: it only stands in when the title is the original one.
+    const picture = e?.cover_i ?? (title === d.title ? d.cover_i : undefined);
+    return {
+      title,
+      author: d.author_name?.slice(0, 3).join(", ") ?? "",
+      isbn: "",
+      url: `https://openlibrary.org${d.key}`,
+      source: "Open Library" as const,
+      cover: picture ? `https://covers.openlibrary.org/b/id/${picture}-S.jpg` : "",
+      lang: codes[e?.language?.[0] ?? ""],
+      also: d.title,
+    };
+  });
 }
 
 async function googleBooks(q: string): Promise<Found[]> {
   // Without a key Google allows no requests at all. The key is free and needs no payment card.
   const key = process.env.GOOGLE_BOOKS_API_KEY;
-  const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=8&q=${encodeURIComponent(q)}${key ? `&key=${key}` : ""}`);
-  type Volume = { volumeInfo: { title: string; authors?: string[]; infoLink?: string; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: { smallThumbnail?: string } } };
+  const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=20&q=${encodeURIComponent(q)}${key ? `&key=${key}` : ""}`);
+  type Volume = { volumeInfo: { title: string; authors?: string[]; language?: string; infoLink?: string; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: { smallThumbnail?: string } } };
   return (data.items ?? []).map(({ volumeInfo: v }: Volume) => ({
     title: v.title,
     author: v.authors?.slice(0, 3).join(", ") ?? "",
@@ -57,6 +74,7 @@ async function googleBooks(q: string): Promise<Found[]> {
     url: legalUrl(v.infoLink ?? "") ?? "",
     source: "Google Books" as const,
     cover: v.imageLinks?.smallThumbnail?.replace(/^http:/, "https:") ?? "",
+    lang: v.language?.slice(0, 2),
   }));
 }
 
@@ -69,7 +87,7 @@ async function nationalLibrary(isbn: string): Promise<Found[]> {
   if (isbn.startsWith("97883")) bibs.sort((a, b) => Number(b.language === "polski") - Number(a.language === "polski"));
   return bibs.slice(0, 2).flatMap((b) => {
     const { title, author } = parseBib(b);
-    return title ? [{ title, author, isbn, url: "", source: "Biblioteka Narodowa" as const, cover: "" }] : [];
+    return title ? [{ title, author, isbn, url: "", source: "Biblioteka Narodowa" as const, cover: "", lang: codes[b.language ?? ""] }] : [];
   });
 }
 
@@ -95,28 +113,29 @@ export function parseBib(bib: { title?: string; author?: string }) {
 /** One catalogue sends "Несб±" for "Несбё": a broken ё after a Cyrillic letter. */
 export const mend = (text: string) => text.replace(/(?<=\p{Script=Cyrillic})±/gu, "ё");
 
-export function matched(q: string, book: { title: string; author: string }) {
-  const text = plain(`${book.title} ${book.author}`);
+export function matched(q: string, book: { title: string; author: string; also?: string }) {
+  const text = plain(`${book.title} ${book.author} ${book.also ?? ""}`);
   return plain(q).split(" ").filter((word) => text.includes(word)).length;
 }
 
 /** Only the results that contain the most of the typed words; none when nothing contains any: a half-typed word brings junk. */
-export function closest(q: string, results: Found[]) {
+export function closest(q: string, results: Found[], locale?: string) {
   const best = Math.max(0, ...results.map((r) => matched(q, r)));
   if (!best) return [];
   const found = results.filter((r) => matched(q, r) === best);
-  // Editions with a picture first, and each book once.
-  return unique([...found.filter((r) => r.cover), ...found.filter((r) => !r.cover)]);
+  // The reader's language first, then editions with a picture; each book once.
+  const rank = (r: Found) => (r.cover ? 0 : 2) + (locale && r.lang === locale ? 0 : 1);
+  return unique([...found].sort((a, b) => rank(a) - rank(b)));
 }
 
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */
-export async function searchBooks(q: string) {
+export async function searchBooks(q: string, locale?: string) {
   const isbn = toIsbn(q);
   const answers = await Promise.allSettled(
     isbn
-      ? [nationalLibrary(isbn), openLibrary(isbn), googleBooks(`isbn:${isbn}`), germanOrFrench(isbn)]
+      ? [nationalLibrary(isbn), openLibrary(isbn, locale), googleBooks(`isbn:${isbn}`), germanOrFrench(isbn)]
       : // the star lets a half-typed last word match
-        [openLibrary(/\p{L}{3}$/u.test(q) ? `${q}*` : q), googleBooks(q)],
+        [openLibrary(/\p{L}{3}$/u.test(q) ? `${q}*` : q, locale), googleBooks(q)],
   );
   answers.forEach((a) => a.status === "rejected" && console.error("book search", String(a.reason)));
   const lists = answers.map((a) => (a.status === "fulfilled" ? a.value : []));
@@ -124,7 +143,7 @@ export async function searchBooks(q: string) {
   const longest = Math.max(...lists.map((l) => l.length), 0);
   const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
     .map((r) => ({ ...r, title: mend(r.title), author: mend(r.author), ...(isbn && { isbn }) }));
-  return { results: isbn ? unique(results) : closest(q, results), failed: answers.slice(0, isbn && !/^(9782|9783|97910)/.test(isbn) ? 3 : undefined).every((a) => a.status === "rejected") };
+  return { results: isbn ? oneBarcode(results) : closest(q, results, locale), failed: answers.slice(0, isbn && !/^(9782|9783|97910)/.test(isbn) ? 3 : undefined).every((a) => a.status === "rejected") };
 }
 
 /** A stable spine colour per title, so a book looks the same every visit. */

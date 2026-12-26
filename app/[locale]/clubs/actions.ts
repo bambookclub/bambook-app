@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { field, isId } from "@/lib/forms";
+import { allowed } from "@/lib/limit";
 import { requireUser } from "@/lib/session";
 
 // Who may do what is enforced by Row Level Security.
@@ -13,7 +14,8 @@ async function context(form: FormData) {
 }
 
 export async function createClub(form: FormData) {
-  const { supabase, locale } = await context(form);
+  const { user, supabase, locale } = await context(form);
+  if (!(await allowed("WRITES", user.id))) redirect(`/${locale}/clubs?error=1`);
   const name = field(form, "name", 80);
   if (!name) redirect(`/${locale}/clubs`);
   const { data, error } = await supabase.from("clubs").insert({ name }).select("id").single();
@@ -30,7 +32,8 @@ export async function joinClub(form: FormData) {
 }
 
 export async function addPost(form: FormData) {
-  const { supabase, club, back } = await context(form);
+  const { user, supabase, club, back } = await context(form);
+  if (!(await allowed("WRITES", user.id))) redirect(`${back}?error=1`);
   const body = field(form, "body", 5000);
   if (!body) redirect(back);
   const { error } = await supabase.from("club_posts").insert({ club_id: club, body, is_spoiler: form.get("spoiler") === "yes" });

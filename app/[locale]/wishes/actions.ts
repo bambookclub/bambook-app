@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { field, isId } from "@/lib/forms";
+import { allowed } from "@/lib/limit";
 import { requireUser } from "@/lib/session";
 
 // The data layer decides who may do what: wishes are the owner's, a gift mark is a friend's.
@@ -14,10 +15,11 @@ async function context(form: FormData) {
 }
 
 export async function addWish(form: FormData) {
-  const { supabase, locale } = await context(form);
+  const { user, supabase, locale } = await context(form);
   const back = `/${locale}/wishes`;
   const title = field(form, "title", 300);
   if (!title) redirect(back);
+  if (!(await allowed("WRITES", user.id))) redirect(`${back}?error=1`);
   const { error } = await supabase.from("wishes").insert({ title, author: field(form, "author", 200) || null, note: field(form, "note", 200) || null });
   if (error) redirect(`${back}?error=1`);
   revalidatePath(back);
