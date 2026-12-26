@@ -7,3 +7,5 @@ next-env.d.ts
 .vercel
 .open-next
 .wrangler
+# copied from node_modules before each build
+public/zxing_reader.wasm

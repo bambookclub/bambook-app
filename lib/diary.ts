@@ -46,11 +46,11 @@ export const arrows: Record<Locale, { up: string; down: string }> = {
   fr: { up: "Monter", down: "Descendre" },
 };
 
-export const scan: Record<Locale, { button: string; hint: string; stop: string; noCamera: string }> = {
-  uk: { button: "Сканувати штрихкод", hint: "Наведіть камеру на штрихкод на звороті книги.", stop: "Закрити камеру", noCamera: "Камера недоступна. Введіть цифри під штрихкодом у пошук." },
-  pl: { button: "Zeskanuj kod kreskowy", hint: "Skieruj aparat na kod z tyłu książki.", stop: "Zamknij aparat", noCamera: "Aparat niedostępny. Wpisz cyfry spod kodu w wyszukiwarkę." },
-  en: { button: "Scan barcode", hint: "Point the camera at the barcode on the back cover.", stop: "Close camera", noCamera: "Camera unavailable. Type the digits under the barcode into search." },
-  ru: { button: "Сканировать штрихкод", hint: "Наведите камеру на штрихкод на задней обложке.", stop: "Закрыть камеру", noCamera: "Камера недоступна. Введите цифры под штрихкодом в поиск." },
-  de: { button: "Strichcode scannen", hint: "Richte die Kamera auf den Strichcode auf der Rückseite.", stop: "Kamera schließen", noCamera: "Kamera nicht verfügbar. Gib die Ziffern unter dem Strichcode in die Suche ein." },
-  fr: { button: "Scanner le code-barres", hint: "Visez le code-barres au dos du livre.", stop: "Fermer la caméra", noCamera: "Caméra indisponible. Saisissez les chiffres sous le code-barres dans la recherche." },
+export const scan: Record<Locale, { button: string; hint: string; slow: string; stop: string; noCamera: string }> = {
+  uk: { button: "Сканувати штрихкод", hint: "Наведіть камеру на штрихкод на звороті книги.", slow: "Не читається? Відсуньте книгу трохи далі, увімкніть світло або впишіть цифри під штрихкодом у пошук.", stop: "Закрити камеру", noCamera: "Камера недоступна. Введіть цифри під штрихкодом у пошук." },
+  pl: { button: "Zeskanuj kod kreskowy", hint: "Skieruj aparat na kod z tyłu książki.", slow: "Nie czyta? Odsuń trochę książkę, zapal światło albo wpisz cyfry spod kodu w wyszukiwarkę.", stop: "Zamknij aparat", noCamera: "Aparat niedostępny. Wpisz cyfry spod kodu w wyszukiwarkę." },
+  en: { button: "Scan barcode", hint: "Point the camera at the barcode on the back cover.", slow: "Not reading? Move the book a bit further, add light, or type the digits under the barcode into the search.", stop: "Close camera", noCamera: "Camera unavailable. Type the digits under the barcode into search." },
+  ru: { button: "Сканировать штрихкод", hint: "Наведите камеру на штрихкод на задней обложке.", slow: "Не читается? Отодвиньте книгу чуть дальше, включите свет или впишите цифры под штрихкодом в поиск.", stop: "Закрыть камеру", noCamera: "Камера недоступна. Введите цифры под штрихкодом в поиск." },
+  de: { button: "Strichcode scannen", hint: "Richte die Kamera auf den Strichcode auf der Rückseite.", slow: "Wird nicht gelesen? Halte das Buch etwas weiter weg, mach Licht oder gib die Ziffern unter dem Strichcode in die Suche ein.", stop: "Kamera schließen", noCamera: "Kamera nicht verfügbar. Gib die Ziffern unter dem Strichcode in die Suche ein." },
+  fr: { button: "Scanner le code-barres", hint: "Visez le code-barres au dos du livre.", slow: "Pas de lecture ? Éloignez un peu le livre, ajoutez de la lumière ou saisissez les chiffres sous le code dans la recherche.", stop: "Fermer la caméra", noCamera: "Caméra indisponible. Saisissez les chiffres sous le code-barres dans la recherche." },
 };
