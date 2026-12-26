@@ -1,13 +1,16 @@
 /** The reading counter: where a reader stopped, what that makes per day, and when the book would end. */
 export type Mark = { book_id: string; day: string; pos: number; total: number; unit: string; fresh?: boolean | number };
 
+/** Percent comes with up to two decimals, as e-readers show it; sums must not grow a tail. */
+export const hundredths = (n: number) => Math.round(n * 100) / 100;
+
 /** What was read on each mark's day: the step from the mark before it. A book's first mark is its starting point, unless the reader began the book that day. */
 export function steps(marks: Mark[]) {
   const last = new Map<string, Mark>();
   return [...marks].sort((a, b) => a.day.localeCompare(b.day)).map((m) => {
     const before = last.get(m.book_id);
     last.set(m.book_id, m);
-    return { ...m, read: before && before.unit === m.unit ? Math.max(0, m.pos - before.pos) : !before && m.fresh ? m.pos : 0 };
+    return { ...m, read: before && before.unit === m.unit ? Math.max(0, hundredths(m.pos - before.pos)) : !before && m.fresh ? m.pos : 0 };
   });
 }
 

@@ -7,6 +7,8 @@ assert.deepEqual(steps([m("2026-12-02", 30), m("2026-12-01", 10), m("2026-12-03"
 assert.deepEqual(steps([m("2026-12-01", 10), m("2026-12-02", 50, "b"), m("2026-12-03", 15)]).map((s) => s.read), [0, 0, 5]);
 assert.equal(daysLeft([m("2026-12-01", 10), m("2026-12-02", 30)]), 4);
 assert.equal(daysLeft([m("2026-12-01", 10)]), 0);
+// Percent with two decimals: no floating tail.
+assert.deepEqual(steps([{ ...m("2026-12-01", 24.65), unit: "percent", total: 100 }, { ...m("2026-12-02", 31.4), unit: "percent", total: 100 }]).map((s) => s.read), [0, 6.75]);
 // Begun that day: the first mark counts from zero.
 assert.deepEqual(steps([{ ...m("2026-12-01", 20), fresh: true }]).map((s) => s.read), [20]);
 assert.equal(daysLeft([{ ...m("2026-12-01", 20), fresh: true }]), 4);

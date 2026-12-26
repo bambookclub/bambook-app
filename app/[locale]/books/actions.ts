@@ -8,7 +8,7 @@ import { coverUrl, legalUrl } from "@/lib/books";
 import { lookUp } from "@/lib/lookup";
 import { sameBook } from "@/lib/same";
 import { markEnd, marks } from "@/lib/marks";
-import { theDay } from "@/lib/pace";
+import { theDay, hundredths } from "@/lib/pace";
 import { requireUser } from "@/lib/session";
 
 // Row Level Security limits every query below to the signed-in user's own rows.
@@ -155,7 +155,8 @@ export async function logReading(form: FormData) {
   const last = before.at(-1);
   const day = theDay(field(form, "day", 10));
   const total = unit === "percent" ? 100 : Math.round(Number(form.get("total")) || (last?.unit === "page" ? last.total : 0));
-  const pos = Math.round(Number(form.get("pos")));
+  const stop = Number(String(form.get("pos") ?? "").replace(",", "."));
+  const pos = unit === "percent" ? hundredths(stop) : Math.round(stop);
   if (!(total >= 1 && total <= 10000 && pos >= 0 && pos <= total)) redirect(`/${locale}/books/${id}?error=1`);
   const { error } = await supabase.from("reading_log")
     .upsert({
