@@ -18,7 +18,7 @@ import ShelfSearch from "@/components/ShelfSearch";
 import { extra } from "@/lib/extra";
 import { pace } from "@/lib/pace";
 import { diary } from "@/lib/diary";
-import { noteCounts } from "@/lib/notes";
+import { noteCounts, notesTitle } from "@/lib/notes";
 import { avatars, names } from "@/lib/people";
 import { withPhotos } from "@/lib/photos";
 import { reading, readingYear } from "@/lib/reading";
@@ -72,6 +72,7 @@ export default async function Books({ params, searchParams }: Props) {
         </Link>
       </header>
       {user.app_metadata?.provider !== "guest" && <p><Link className="button quiet wide" href={`/${locale}/wishes`}>🎁 {wish[locale].mine}</Link></p>}
+      {notes.size > 0 && <p><Link className="button quiet wide" href={`/${locale}/books/notes`}>{notesTitle[locale]} · {[...notes.values()].reduce((a, n) => a + n, 0)}</Link></p>}
       {failed && <p role="alert">{t.error}</p>}
       {/^\d+$/.test(added ?? "") && <p role="status">{extra[locale].added.replace("{n}", added!)}</p>}
       {news.matches.length > 0 && <p><Link className="news" href={`/${locale}/swap`}>{swap[locale].nearby}: {news.matches.map((o) => o.title).join(", ")}</Link></p>}
@@ -98,7 +99,7 @@ export default async function Books({ params, searchParams }: Props) {
 
       {/* Offered around New Year, when people look back. */}
       {[11, 0].includes(new Date().getMonth()) && books.some((b) => b.finished_on?.startsWith(String(recapYear()))) && (
-        <p><Link className="button wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>
+        <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>
       )}
 
       <ShelfSearch books={books.map(({ id, title, author, cover }) => ({ id, title, author, cover, notes: notes.get(id) }))} locale={locale} label={extra[locale].find} nothing={extra[locale].nothing}>
