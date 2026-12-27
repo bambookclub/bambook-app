@@ -9,6 +9,7 @@ import AppGrid from "@/components/AppGrid";
 import InstallApp from "@/components/InstallApp";
 import { extra } from "@/lib/extra";
 import LevelNews from "@/components/LevelNews";
+import NowReading from "@/components/NowReading";
 import { levelNews } from "@/lib/people";
 import LangSelect from "@/components/LangSelect";
 import Shelf from "@/components/Shelf";
@@ -47,6 +48,7 @@ export default async function Home({ params, searchParams }: Props) {
         <p className="brand">BamBookClub</p>
         <LangSelect current={locale} options={locales.map((code) => ({ code, name: dictionaries[code].names }))} />
       </header>
+      {supabase && user && <NowReading locale={locale} supabase={supabase} />}
       <div className="home-intro">
       <Shelf />
       <div className="hero">

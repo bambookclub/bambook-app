@@ -14,6 +14,7 @@ import { detectGenres } from "./genres";
 import NavBar from "@/components/NavBar";
 import RateSheet from "@/components/RateSheet";
 import Reader from "@/components/Reader";
+import ReadTimer from "@/components/ReadTimer";
 import ShelfSearch from "@/components/ShelfSearch";
 import { extra } from "@/lib/extra";
 import { pace } from "@/lib/pace";
@@ -27,7 +28,7 @@ import { about } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import { swap } from "@/lib/swap";
 import { shelf } from "@/lib/shelf";
-import { editMany, finishBook, saveGoal } from "./actions";
+import { editMany, finishBook, saveGoal, saveMinutes } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string; added?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null; rating: number | null; genre?: string | null };
@@ -84,6 +85,7 @@ export default async function Books({ params, searchParams }: Props) {
             <small>{w.now}</small>
             <h2>{b.title}</h2>
             {b.author && <p className="muted">{b.author}</p>}
+            <ReadTimer locale={locale} id={b.id} reading save={saveMinutes} />
             <form action={finishBook}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="id" value={b.id} />
