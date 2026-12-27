@@ -1,7 +1,9 @@
 "use server";
 
 import { langs } from "@/lib/swap";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { kinds } from "@/lib/notices";
 import { searchCities } from "@/lib/cities";
 import { field } from "@/lib/forms";
 import { about, ages, countries, safeNext } from "@/lib/profile";
@@ -37,6 +39,15 @@ export async function savePhoto(form: FormData) {
   const { error } = await supabase.from("profiles").update({ avatar: remove ? null : value }).eq("id", user.id);
   if (error) redirect(`/${locale}/profile?error=1`);
   redirect(`/${locale}/profile`);
+}
+
+/** Unticked kinds are remembered, so a kind added later is on for everyone. */
+export async function saveNotices(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const wanted = form.getAll("kind").map(String);
+  const { error } = await supabase.auth.updateUser({ data: { bb_quiet: kinds.filter((k) => !wanted.includes(k)) } });
+  if (error) redirect(`/${locale}/profile?error=1`);
+  revalidatePath(`/${locale}/profile`);
 }
 
 export async function findCities(locale: string, country: string, q: string) {

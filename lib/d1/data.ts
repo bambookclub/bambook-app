@@ -21,6 +21,8 @@ const owns = (me: string, column: string) => sql(`exists (select 1 from clubs c 
 const blocked = (me: string, column: string) => sql(`exists (select 1 from blocks x where (x.user_id = ? and x.blocked_id = ${column}) or (x.blocked_id = ? and x.user_id = ${column}))`, me, me);
 const unblocked = (me: string, column: string) => { const b = blocked(me, column); return sql(`not ${b.sql}`, ...b.args); };
 const blockedPair = (a: string, b: unknown) => sql("exists (select 1 from blocks where (user_id = ? and blocked_id = ?) or (user_id = ? and blocked_id = ?))", a, b, b, a);
+// The receiver has not switched this kind of notification off.
+const wants = (column: string, kind: "swap" | "wanted" | "reactions" | "friends") => `not exists (select 1 from users q, json_each(q.meta, '$.bb_quiet') j where q.id = ${column} and j.value = '${kind}')`;
 const offerOwner = (me: string, column: string) => sql(`exists (select 1 from offers o where o.book_id = ${column} and o.user_id = ?)`, me);
 const either = (...parts: Sql[]): Sql => sql(`(${parts.map((p) => p.sql).join(" or ")})`, ...parts.flatMap((p) => p.args));
 const both = (...parts: Sql[]): Sql => sql(`(${parts.map((p) => p.sql).join(" and ")})`, ...parts.flatMap((p) => p.args));
@@ -442,7 +444,7 @@ const calls: Record<string, Call> = {
     return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from offer_requests r
       join offers o on o.book_id = r.book_id
       join push_subscriptions s on s.user_id = case when ?1 = r.from_id then o.user_id else r.from_id end
-      where r.book_id = ?2 and r.from_id = ?3 and ?1 in (r.from_id, o.user_id)`, me, p_book, p_from));
+      where r.book_id = ?2 and r.from_id = ?3 and ?1 in (r.from_id, o.user_id) and ${wants("s.user_id", "swap")}`, me, p_book, p_from));
   },
   // Readers in the same country who want to read the offered book and may see the offer. No names or ids.
   async push_targets_wanted(db, me, { p_book }) {
@@ -451,7 +453,7 @@ const calls: Record<string, Call> = {
     const f = friends(me, "s.user_id");
     const rows = await run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale, b.title from push_subscriptions s
       join users u on u.id = s.user_id join books b on b.user_id = s.user_id and b.status = 'planned'
-      where s.user_id <> ? and not exists (select 1 from blocks x where (x.user_id = s.user_id and x.blocked_id = ?) or (x.blocked_id = s.user_id and x.user_id = ?)) and json_extract(u.meta, '$.bb_profile.country') = ? and (? = 1 or ${f.sql})`, me, me, me, o.country, o.everyone, ...f.args));
+      where s.user_id <> ? and ${wants("s.user_id", "wanted")} and not exists (select 1 from blocks x where (x.user_id = s.user_id and x.blocked_id = ?) or (x.blocked_id = s.user_id and x.user_id = ?)) and json_extract(u.meta, '$.bb_profile.country') = ? and (? = 1 or ${f.sql})`, me, me, me, o.country, o.everyone, ...f.args));
     const found = new Map(rows.filter((r) => same(r.title) === same(o.title)).map((r) => [r.endpoint, { endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth, locale: r.locale }]));
     return [...found.values()].slice(0, 200);
   },
@@ -501,12 +503,12 @@ const calls: Record<string, Call> = {
   // The book owner's phones, only for someone whose answer is really there.
   async push_targets_reaction(db, me, { p_book }) {
     return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from reactions r join books b on b.id = r.book_id
-      join push_subscriptions s on s.user_id = b.user_id where r.book_id = ? and r.from_id = ?`, p_book, me));
+      join push_subscriptions s on s.user_id = b.user_id where r.book_id = ? and r.from_id = ? and ${wants("s.user_id", "reactions")}`, p_book, me));
   },
   // The owner's phones, only for someone who really opened the owner's link.
   async push_targets_link(db, me, { p_owner }) {
     return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from link_visits v
-      join push_subscriptions s on s.user_id = v.owner_id where v.owner_id = ? and v.visitor_id = ?`, p_owner, me));
+      join push_subscriptions s on s.user_id = v.owner_id where v.owner_id = ? and v.visitor_id = ? and ${wants("s.user_id", "friends")}`, p_owner, me));
   },
   async export_my_data(db, me) {
     const of = async (table: string, where: string, ...args: unknown[]) => plain(table, await run(db, sql(`select * from ${table} where ${where}`, ...args)));

@@ -167,6 +167,13 @@ await no(a.from("push_subscriptions").insert({ endpoint: "https://x", p256dh: "k
 assert.equal(await size(b.from("push_subscriptions").select("*")), 0);
 const chat = (who) => ok(who.rpc("push_targets_chat", { p_book: book.id, p_from: C }));
 assert.equal((await chat(c)).length, 1);
+// The receiver's own switch silences that kind, and only that kind.
+const quiet = (kinds) => raw.prepare("update users set meta = ? where id = ?").run(JSON.stringify({ bb_quiet: kinds }), A);
+quiet(["swap"]);
+assert.equal((await chat(c)).length, 0);
+quiet(["reactions", "wanted"]);
+assert.equal((await chat(c)).length, 1);
+quiet([]);
 assert.equal((await chat(b)).length, 0);
 assert.equal((await ok(b.rpc("push_targets_wanted", { p_book: book.id }))).length, 0);
 await ok(b.from("offers").delete().eq("book_id", book.id));
