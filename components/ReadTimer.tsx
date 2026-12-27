@@ -16,7 +16,7 @@ const clock = (ms: number) => {
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
 };
 
-/** Start, pause and stop. The start is kept on this phone, so leaving the page does not stop the clock. */
+/** One button opens the clock; time runs only after "start". The start is kept on this phone, so leaving the page does not stop the clock. */
 export default function ReadTimer({ locale, id, save }: { locale: Locale; id: string; save: Save }) {
   const w = timerWords[locale];
   const key = `bb-timer-${id}`;
@@ -24,6 +24,7 @@ export default function ReadTimer({ locale, id, save }: { locale: Locale; id: st
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     try {
       const kept = JSON.parse(localStorage.getItem(key) ?? "null") as Run | null;
@@ -43,26 +44,31 @@ export default function ReadTimer({ locale, id, save }: { locale: Locale; id: st
       else localStorage.removeItem(key);
     } catch {}
   }
+  function close() {
+    setOpen(false);
+    keep(null);
+  }
   async function stop(current: Run) {
     const ms = length(current, Date.now());
     const minutes = Math.min(most, Math.round(ms / 60000));
-    if (!minutes) return keep(null);
+    if (!minutes) return close();
     const held = { since: null, before: ms };
     keep(held);
     setBusy(true);
     setFailed(false);
     const ok = await save(locale, id, minutes).catch(() => false);
     setBusy(false);
-    if (ok) keep(null);
+    if (ok) close();
     else setFailed(true);
   }
-  if (!run) return <button type="button" className="button quiet wide" onClick={() => keep({ since: Date.now(), before: 0 })}>{w.start}</button>;
+  if (!run && !open) return <button type="button" className="button quiet wide" onClick={() => setOpen(true)}>{w.title}</button>;
   return (
     <div className="timer">
-      <p className="clock" role="timer">{clock(length(run, now))}</p>
+      <p className="clock" role="timer">{clock(run ? length(run, now) : 0)}</p>
       <div>
-        <button type="button" className="button quiet" disabled={busy} onClick={() => keep(run.since ? { since: null, before: length(run, Date.now()) } : { since: Date.now(), before: run.before })}>{run.since ? w.pause : w.resume}</button>
-        <button type="button" className="button quiet" disabled={busy} onClick={() => stop(run)}>{w.stop}</button>
+        <button type="button" className="button quiet" disabled={busy || Boolean(run?.since)} onClick={() => keep({ since: Date.now(), before: run?.before ?? 0 })}>{w.start}</button>
+        <button type="button" className="button quiet" disabled={busy || !run?.since} onClick={() => run && keep({ since: null, before: length(run, Date.now()) })}>{w.pause}</button>
+        <button type="button" className="button quiet" disabled={busy} onClick={() => (run ? stop(run) : setOpen(false))}>{w.stop}</button>
       </div>
       {failed && <p role="alert">{w.failed}</p>}
     </div>

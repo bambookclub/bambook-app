@@ -517,4 +517,6 @@ img.face { display: inline-block; vertical-align: middle; border-radius: 50%; }
 .timer { display: grid; gap: .5rem; margin: 1rem 0; }
 .timer p { margin: 0; text-align: center; }
 .timer .clock { font-size: 2.5rem; font-variant-numeric: tabular-nums; }
-.timer > div { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.timer > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.timer > div > .button { padding-inline: .25rem; }
+.timer .button:disabled { opacity: .4; cursor: default; }
