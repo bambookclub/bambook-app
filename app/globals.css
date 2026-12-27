@@ -104,6 +104,7 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .medals .got img { filter: none; opacity: 1; }
 .medals .got { color: var(--ink); }
 .medals [aria-current] { border-color: var(--bamboo); }
+.medals b { font-size: .85rem; white-space: nowrap; }
 .medals span { font-size: .7rem; line-height: 1.2; hyphens: auto; }
 .grove { display: block; width: 100%; height: auto; }
 .grove text { fill: var(--muted); font-size: 10px; }
