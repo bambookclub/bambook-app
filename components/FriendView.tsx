@@ -45,7 +45,7 @@ export default function FriendView({ locale, name, photo, books, count, answer }
                     <strong>{b.title}</strong>{b.author && `, ${b.author}`}
                     <p className="muted">
                       {b.finished_on && date.format(new Date(b.finished_on))}
-                      {b.rating && <span className="stars">★ {Number(b.rating)}</span>}
+                      {b.rating && <span className="stars">★ {Number(b.rating).toLocaleString(locale)}</span>}
                     </p>
                     {answer?.(b)}
                   </li>
