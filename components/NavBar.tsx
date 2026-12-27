@@ -7,6 +7,8 @@ import { swapNews } from "@/lib/offers";
 import { about } from "@/lib/profile";
 import { shelf } from "@/lib/shelf";
 import { social } from "@/lib/social";
+import { account } from "@/lib/account";
+import { terms } from "@/lib/terms";
 import { installText } from "@/lib/install";
 import { noticeWords } from "@/lib/notices";
 import { possibleFriends } from "@/lib/visits";
@@ -38,6 +40,8 @@ export default async function NavBar({ locale, supabase, user, here, news: known
           {user.app_metadata?.provider !== "guest" && <Link href={`/${locale}/notices`}>{noticeWords[locale].title}</Link>}
           <Link href={`/${locale}/feedback`}>{feedbackWords[locale].title}</Link>
           <ShareButton path={user.app_metadata?.provider === "guest" ? `/${locale}` : `/${locale}/friend/${user.id}`} title="BamBookClub" label={s.shareApp} copied={s.copied} text={installText(locale)} />
+          <Link href={`/${locale}/rules`}>{terms[locale].title}</Link>
+          <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link>
         </div>
       </details>
     </nav>
