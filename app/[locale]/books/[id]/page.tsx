@@ -87,7 +87,8 @@ export default async function Book({ params, searchParams }: Props) {
       {(!row.cover || book.ownPhoto) && <PhotoCover action={savePhoto} locale={locale} id={book.id} label={sw.photo} error={t.error} />}
       {book.status === "finished" && <Story supabase={supabase} locale={locale} book={book} />}
 
-      {book.status === "reading" && "minutes" in row && <ReadTimer locale={locale} id={book.id} save={saveMinutes} />}
+      {/* Stays after the book is finished, so a clock left running is not lost. */}
+      {"minutes" in row && <ReadTimer locale={locale} id={book.id} reading={book.status === "reading"} save={saveMinutes} />}
       {Number(row.minutes) > 0 && <p className="center muted">{timerWords[locale].total.replace("{t}", spent(Number(row.minutes), locale))}</p>}
       {read && <Progress locale={locale} id={book.id} marks={read} action={logReading} />}
 

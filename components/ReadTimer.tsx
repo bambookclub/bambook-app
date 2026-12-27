@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { timerWords } from "@/lib/timer";
 
@@ -17,7 +17,7 @@ const clock = (ms: number) => {
 };
 
 /** One button opens the clock; time runs only after "start". The start is kept on this phone, so leaving the page does not stop the clock. */
-export default function ReadTimer({ locale, id, save }: { locale: Locale; id: string; save: Save }) {
+export default function ReadTimer({ locale, id, reading, save }: { locale: Locale; id: string; reading: boolean; save: Save }) {
   const w = timerWords[locale];
   const key = `bb-timer-${id}`;
   const [run, setRun] = useState<Run | null>(null);
@@ -25,11 +25,23 @@ export default function ReadTimer({ locale, id, save }: { locale: Locale; id: st
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
+  const saving = useRef(false);
+  // What the phone remembers; undefined when the browser keeps nothing.
+  function kept(): Run | null | undefined {
     try {
-      const kept = JSON.parse(localStorage.getItem(key) ?? "null") as Run | null;
-      if (kept && Number.isFinite(kept.before)) { setNow(Date.now()); setRun(kept); }
-    } catch {}
+      const value = JSON.parse(localStorage.getItem(key) ?? "null") as Run | null;
+      return value && Number.isFinite(value.before) ? value : null;
+    } catch {
+      return undefined;
+    }
+  }
+  useEffect(() => {
+    // Read again when the same book is timed in another tab, or the phone wakes up.
+    const look = () => { const value = kept(); if (value !== undefined) { setNow(Date.now()); setRun(value); } };
+    look();
+    window.addEventListener("storage", look);
+    document.addEventListener("visibilitychange", look);
+    return () => { window.removeEventListener("storage", look); document.removeEventListener("visibilitychange", look); };
   }, [key]);
   useEffect(() => {
     if (!run?.since) return;
@@ -48,20 +60,27 @@ export default function ReadTimer({ locale, id, save }: { locale: Locale; id: st
     setOpen(false);
     keep(null);
   }
-  async function stop(current: Run) {
+  async function stop(shown: Run) {
+    if (saving.current) return;
+    const stored = kept();
+    // Already stopped and counted in another tab.
+    if (stored === null) return close();
+    const current = stored ?? shown;
     const ms = length(current, Date.now());
     const minutes = Math.min(most, Math.round(ms / 60000));
     if (!minutes) return close();
     const held = { since: null, before: ms };
     keep(held);
+    saving.current = true;
     setBusy(true);
     setFailed(false);
     const ok = await save(locale, id, minutes).catch(() => false);
+    saving.current = false;
     setBusy(false);
     if (ok) close();
     else setFailed(true);
   }
-  if (!run && !open) return <button type="button" className="button quiet wide" onClick={() => setOpen(true)}>{w.title}</button>;
+  if (!run && !open) return reading && <button type="button" className="button quiet wide" onClick={() => setOpen(true)}>{w.title}</button>;
   return (
     <div className="timer">
       <p className="clock" role="timer">{clock(run ? length(run, now) : 0)}</p>
