@@ -561,9 +561,12 @@ main.library.nowread > .current:only-of-type { grid-column: 1 / -1; }
   main.library > p > .button.wide { margin-block: 0; }
 }
 
-/* Our social networks: round outlined icons side by side. */
+/* Our social networks, in the colours of their own app icons. */
 .socials { display: flex; justify-content: center; gap: 1rem; margin: 1.25rem 0 0; }
-.socials a, .tabs .dots > div .socials a { display: grid; place-items: center; box-sizing: border-box; width: 3rem; height: 3rem; margin: 0; padding: 0; border: 2px solid var(--bamboo); border-radius: 50%; color: var(--bamboo); }
-.socials svg, .tabs .socials svg { width: 1.5rem; height: 1.5rem; fill: currentColor; stroke: none; }
+.socials a, .tabs .dots > div .socials a { display: grid; place-items: center; box-sizing: border-box; width: 3rem; height: 3rem; margin: 0; padding: 0; border: 0; color: #fff; }
+.socials svg, .tabs .socials svg { width: 100%; height: 100%; fill: currentColor; stroke: none; }
+.socials a.telegram { border-radius: 50%; background: radial-gradient(circle, #fff 62%, transparent 63%); color: #26a5e4; }
+.socials a.instagram { border-radius: 28%; background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.socials a.instagram svg { width: 68%; height: 68%; }
 .tabs .dots > div .socials { margin: 0; }
 .home .socials { margin-bottom: 1.25rem; }
