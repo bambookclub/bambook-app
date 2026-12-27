@@ -142,7 +142,7 @@ export default async function Profile({ params, searchParams }: Props) {
       <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
       {done && !isGuest && (
         <details className="edit">
-          <summary>{noticeWords[locale].title}</summary>
+          <summary className="button quiet wide">{noticeWords[locale].title}</summary>
           <form action={saveNotices} className="stack">
             <input type="hidden" name="locale" value={locale} />
             {kinds.map((k) => (
