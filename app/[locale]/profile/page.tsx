@@ -6,7 +6,8 @@ import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { account } from "@/lib/account";
 import { guest } from "@/lib/guest";
-import { diary } from "@/lib/diary";
+import { diary, top } from "@/lib/diary";
+import { isOwner } from "@/lib/admin";
 import { about, ages, countries, profileWords } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import CountryPicker from "@/components/CountryPicker";
@@ -16,7 +17,7 @@ import YearView from "@/components/YearView";
 import type { ReactNode } from "react";
 import { avatars, friendIds, names as people } from "@/lib/people";
 import { social } from "@/lib/social";
-import { mySharing, together } from "@/lib/together";
+import { mySharing } from "@/lib/together";
 import { rulesVersion, terms } from "@/lib/terms";
 import { reading, readingYear } from "@/lib/reading";
 import { recapWords, recapYear } from "@/lib/recap";
@@ -91,6 +92,7 @@ export default async function Profile({ params, searchParams }: Props) {
       {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={year.ranking} edit={editable} />}
       {!year && mine && <div className="who">{editable(<Reader big name={name || "?"} photo={avatar} level={-1} />)}</div>}
       {year && <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>}
+      {done && <p><Link className="button quiet wide" href={`/${locale}/books/top`}>{top[locale].title}</Link></p>}
       <details className="edit" open={!done || Boolean(error)}>
         <summary className="button quiet wide">{t.edit}</summary>
       <form action={saveProfile} className="stack">
@@ -141,6 +143,7 @@ export default async function Profile({ params, searchParams }: Props) {
         </details>
       )}
       <p><Link className="button quiet wide" href={`/${locale}/account`}>{account[locale].title}</Link></p>
+      {isOwner(user) && <p><Link className="button quiet wide" href={`/${locale}/stats`}>Статистика читателей</Link></p>}
       <NavBar locale={locale} supabase={supabase} user={user} here="profile" />
     </main>
   );

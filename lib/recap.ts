@@ -1,18 +1,18 @@
 import type { Locale } from "@/lib/i18n";
 
-type Words = { title: string; finished: string; best: string; author: string; genre: string; average: string; share: string; none: string; hint: string };
+type Words = { title: string; finished: string; best: string; author: string; genre: string; average: string; share: string; none: string };
 const w = (v: string): Words => {
-  const [title, finished, best, author, genre, average, share, none, hint] = v.split("|");
-  return { title, finished, best, author, genre, average, share, none, hint };
+  const [title, finished, best, author, genre, average, share, none] = v.split("|");
+  return { title, finished, best, author, genre, average, share, none };
 };
 /** "{y}" is the year. */
 export const recapWords: Record<Locale, Words> = {
-  uk: w("Мої підсумки {y}|Прочитано книг|Найкращі книги|Улюблений автор|Улюблений жанр|Середня оцінка|Поділитися підсумками|За {y} рік ще немає прочитаних книг.|На картинці видно назви, які ви бачите тут. Нотаток і цитат на ній немає."),
-  pl: w("Mój rok {y}|Przeczytane książki|Najlepsze książki|Ulubiony autor|Ulubiony gatunek|Średnia ocena|Udostępnij podsumowanie|W {y} roku nie ma jeszcze przeczytanych książek.|Na obrazku są tytuły, które tu widzisz. Nie ma na nim notatek ani cytatów."),
-  en: w("My {y} in books|Books finished|Best books|Favourite author|Favourite genre|Average rating|Share my recap|No books finished in {y} yet.|The picture shows the titles you see here. Your notes and quotes are not on it."),
-  ru: w("Мои итоги {y}|Прочитано книг|Лучшие книги|Любимый автор|Любимый жанр|Средняя оценка|Поделиться итогами|За {y} год пока нет прочитанных книг.|На картинке видны названия, которые вы видите здесь. Заметок и цитат на ней нет."),
-  de: w("Mein Lesejahr {y}|Gelesene Bücher|Die besten Bücher|Lieblingsautor|Lieblingsgenre|Durchschnitt|Jahresrückblick teilen|{y} noch keine gelesenen Bücher.|Das Bild zeigt die Titel, die du hier siehst. Notizen und Zitate sind nicht darauf."),
-  fr: w("Mon année {y}|Livres terminés|Les meilleurs livres|Auteur préféré|Genre préféré|Note moyenne|Partager mon bilan|Aucun livre terminé en {y} pour l'instant.|L'image montre les titres affichés ici. Vos notes et citations n'y figurent pas."),
+  uk: w("Мої підсумки {y}|Прочитано книг|Найкращі книги|Улюблений автор|Улюблений жанр|Середня оцінка|Поділитися підсумками|За {y} рік ще немає прочитаних книг."),
+  pl: w("Mój rok {y}|Przeczytane książki|Najlepsze książki|Ulubiony autor|Ulubiony gatunek|Średnia ocena|Udostępnij podsumowanie|W {y} roku nie ma jeszcze przeczytanych książek."),
+  en: w("My {y} in books|Books finished|Best books|Favourite author|Favourite genre|Average rating|Share my recap|No books finished in {y} yet."),
+  ru: w("Мои итоги {y}|Прочитано книг|Лучшие книги|Любимый автор|Любимый жанр|Средняя оценка|Поделиться итогами|За {y} год пока нет прочитанных книг."),
+  de: w("Mein Lesejahr {y}|Gelesene Bücher|Die besten Bücher|Lieblingsautor|Lieblingsgenre|Durchschnitt|Jahresrückblick teilen|{y} noch keine gelesenen Bücher."),
+  fr: w("Mon année {y}|Livres terminés|Les meilleurs livres|Auteur préféré|Genre préféré|Note moyenne|Partager mon bilan|Aucun livre terminé en {y} pour l'instant."),
 };
 
 /** In January the year that has just ended is still the one to look back on. */

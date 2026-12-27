@@ -25,7 +25,7 @@ export default async function Top({ params }: { params: Promise<{ locale: string
 
   return (
     <main>
-      <p><Back href={`/${locale}/books`} /></p>
+      <p><Back href={`/${locale}/profile`} /></p>
       <h1>{t.title}</h1>
       {error && <p role="alert">{diary[locale].error}</p>}
       {!error && books.length === 0 && <p>{t.empty}</p>}

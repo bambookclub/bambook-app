@@ -15,8 +15,10 @@ export default function Grove({ months, locale, label, unit }: { months: number[
   const name = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
   const month = (i: number) => name.format(new Date(Date.UTC(2026, i, 1))).replace(".", "").slice(0, 3);
   const base = 214;
+  // No empty sky above a short grove: the picture starts just over the highest mark.
+  const sky = Math.max(0, base - top * unitHeight - 26);
   return (
-    <svg className="grove" viewBox="0 0 394 248" role="img" aria-label={`${label}: ${months.map((n, i) => `${month(i)} ${n}`).join(", ")}`}>
+    <svg className="grove" viewBox={`0 ${sky} 394 ${248 - sky}`} role="img" aria-label={`${label}: ${months.map((n, i) => `${month(i)} ${n}`).join(", ")}`}>
       {ticks.map((v) => (
         <g key={v}>
           {v > 0 && <line x1={0} x2={370} y1={base - v * unitHeight} y2={base - v * unitHeight} />}

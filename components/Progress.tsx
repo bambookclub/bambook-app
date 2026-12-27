@@ -53,7 +53,7 @@ export default function Progress({ locale, id, marks, action }: { locale: string
         <label>{block[locale as Locale].day}<input type="date" value={when || day} max={day || undefined} onChange={(e) => setWhen(e.target.value)} /></label>
         <button className="button">{w.save}</button>
       </form>
-      <p className="center"><Link href={`/${locale}/reading`}>{w.open} →</Link></p>
+      <p><Link className="button quiet wide" href={`/${locale}/reading`}>{w.open}</Link></p>
     </section>
   );
 }

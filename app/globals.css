@@ -345,7 +345,7 @@ footer.legal a { color: var(--muted); }
 .edit button.button:not(.quiet) { background: var(--bamboo); color: var(--on-bamboo); }
 /* The camera badge on the avatar. */
 .avatar-edit { position: relative; flex: none; }
-.avatar-edit .badge { position: absolute; left: -.35rem; bottom: -.35rem; display: grid; place-items: center; width: 2rem; height: 2rem; margin: 0; padding: 0; border-radius: 50%; background: var(--bamboo); color: var(--on-bamboo); border: 2px solid var(--surface); cursor: pointer; list-style: none; }
+.avatar-edit .badge { position: absolute; left: -.35rem; bottom: -.35rem; display: grid; place-items: center; width: 2rem; height: 2rem; min-height: 0; margin: 0; padding: 0; border-radius: 50%; background: var(--bamboo); color: var(--on-bamboo); border: 2px solid var(--surface); cursor: pointer; list-style: none; }
 .avatar-edit .badge::-webkit-details-marker { display: none; }
 .avatar-edit .badge-menu > div { position: absolute; left: 0; top: calc(100% + .6rem); z-index: 5; display: grid; gap: .25rem; min-width: 11rem; padding: .5rem; background: var(--surface); border: 1px solid var(--line); border-radius: .8rem; box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
 .avatar-edit .badge-menu > div label, .avatar-edit .badge-menu > div button { display: block; margin: 0; padding: .6rem .8rem; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -406,7 +406,10 @@ section.goal { padding: .9rem 1rem; border: 1px solid var(--line); border-radius
 section.goal p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .4rem; }
 section.goal progress { width: 100%; height: .6rem; accent-color: var(--bamboo); }
 section.goal small { display: block; }
-section.goal details summary { font-size: .85rem; margin-bottom: 0; }
+.current form + p { margin: .75rem 0 0; }
+details.goal > summary { margin: 0; }
+section.goal .edit { margin-top: .7rem; }
+section.goal .edit > summary { margin: 0; }
 .goal-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
 .goal-form input[type="number"] { width: 6rem; }
 .goal-form small { flex-basis: 100%; }
@@ -466,7 +469,6 @@ section.goal details summary { font-size: .85rem; margin-bottom: 0; }
   main.library > .goal + p { grid-column: 2; align-self: center; margin: 0; }
 }
 .bookpage header { justify-content: flex-start; }
-@media (min-width: 48rem) { .grove { max-width: 30rem; } }
 /* A tablet held upright has height to spare: larger sections, spread out. */
 @media (min-width: 48rem) and (max-width: 59.99rem) and (orientation: portrait) {
   main.home h1 { font-size: 2.8rem; margin-block: 2rem 1.5rem; }

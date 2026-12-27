@@ -53,7 +53,7 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
 
   return (
     <main>
-      <p><Back href={`/${locale}/books`} /></p>
+      <p><Back href={`/${locale}/profile`} /></p>
       <h1>Откуда читатели</h1>
       <p>Всего зарегистрировались: {users.length}. Заполнили профиль: {filled.length}.</p>
       {tables.map(([title, rows]) => (

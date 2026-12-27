@@ -1,10 +1,7 @@
 import Link from "next/link";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import ShareButton from "./ShareButton";
-import { account } from "@/lib/account";
 import { feedbackWords } from "@/lib/feedback";
-import { top } from "@/lib/diary";
-import { isOwner } from "@/lib/admin";
 import type { Locale } from "@/lib/i18n";
 import { swapNews } from "@/lib/offers";
 import { about } from "@/lib/profile";
@@ -37,10 +34,7 @@ export default async function NavBar({ locale, supabase, user, here, news: known
         <summary aria-label={w.nav[3]} title={w.nav[3]}><Icon d="M12 5h.01M12 12h.01M12 19h.01" /></summary>
         <div>
           <Link href={`/${locale}/clubs`}>{s.clubs}</Link>
-          <Link href={`/${locale}/books/top`}>{top[locale].title}</Link>
-          <Link href={`/${locale}/account`}>{account[locale].title}</Link>
           <Link href={`/${locale}/feedback`}>{feedbackWords[locale].title}</Link>
-          {isOwner(user) && <Link href={`/${locale}/stats`}>Статистика читателей</Link>}
           <ShareButton path={user.app_metadata?.provider === "guest" ? `/${locale}` : `/${locale}/friend/${user.id}`} title="BamBookClub" label={s.shareApp} copied={s.copied} text={installText(locale)} />
         </div>
       </details>

@@ -19,7 +19,7 @@ export default function RateSheet({ open, title, author, cover, hint, done, clos
   const rated = many ? many.every((b) => b.stars) : rating > 0;
   return (
     <>
-      <button type="button" className="button" onClick={() => dialog.current?.showModal()}>{open}</button>
+      <button type="button" className="button quiet wide" onClick={() => dialog.current?.showModal()}>{open}</button>
       <dialog ref={dialog} className="sheet">
         <button type="button" className="x" aria-label={close} onClick={() => dialog.current?.close()}>✕</button>
         {many ? (

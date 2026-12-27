@@ -40,7 +40,7 @@ export default async function Account({ params, searchParams }: Props) {
 
   return (
     <main>
-      <p><Back href={`/${locale}/books`} /></p>
+      <p><Back href={`/${locale}/profile`} /></p>
       <h1>{t.title}</h1>
       {failed && <p role="alert">{d.error}</p>}
 

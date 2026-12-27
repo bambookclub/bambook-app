@@ -30,7 +30,7 @@ export default function FriendView({ locale, name, photo, books, count, answer }
           <h2>{t.read}</h2>
           {books.length === 0 ? <p>{t.none}</p> : (
             // As a shelf of covers or as a list, whichever the visitor likes.
-            <BookTabs remember="bb-friend-view" labels={[sortWords[locale].covers, sortWords[locale].list]} panels={[
+            <BookTabs remember="bb-friend-view" labels={[sortWords[locale].covers, sortWords[locale].list, sortWords[locale].table]} panels={[
               <ul key="covers" className="bookcase">
                 {books.map((b) => (
                   <li key={b.id}>
@@ -51,6 +51,20 @@ export default function FriendView({ locale, name, photo, books, count, answer }
                   </li>
                 ))}
               </ul>,
+              <table key="table" className="book-table">
+                <thead>
+                  <tr><th>{sortWords[locale].book}</th><th>{sortWords[locale].yearCol}</th><th>★</th></tr>
+                </thead>
+                <tbody>
+                  {books.map((b) => (
+                    <tr key={b.id}>
+                      <td>{b.title}{b.author && <span className="muted">{b.author}</span>}</td>
+                      <td>{b.finished_on?.slice(0, 4)}</td>
+                      <td>{b.rating ? Number(b.rating).toLocaleString(locale) : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>,
             ]} />
           )}
         </>

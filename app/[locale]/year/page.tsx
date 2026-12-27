@@ -57,7 +57,6 @@ export default async function Year({ params }: { params: Promise<{ locale: strin
               panda: level >= 0 ? `/art/p${level}.png` : "",
               level: level >= 0 ? reading[locale].levels[level] : "",
             }} />
-          <p className="muted"><small>{t.hint}</small></p>
         </>
       )}
       <NavBar locale={locale} supabase={supabase} user={user} />
