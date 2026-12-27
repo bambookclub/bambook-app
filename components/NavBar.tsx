@@ -13,6 +13,7 @@ import { installText } from "@/lib/install";
 import { noticeWords } from "@/lib/notices";
 import { possibleFriends } from "@/lib/visits";
 import { swap } from "@/lib/swap";
+import { telegram, telegramLabel } from "@/lib/telegram";
 
 const profileTab: Record<Locale, string> = { uk: "Профіль", pl: "Profil", en: "Profile", ru: "Профиль", de: "Profil", fr: "Profil" };
 
@@ -40,6 +41,7 @@ export default async function NavBar({ locale, supabase, user, here, news: known
           {user.app_metadata?.provider !== "guest" && <Link href={`/${locale}/notices`}>{noticeWords[locale].title}</Link>}
           <Link href={`/${locale}/feedback`}>{feedbackWords[locale].title}</Link>
           <ShareButton path={user.app_metadata?.provider === "guest" ? `/${locale}` : `/${locale}/friend/${user.id}`} title="BamBookClub" label={s.shareApp} copied={s.copied} text={installText(locale)} />
+          <a href={telegram} target="_blank" rel="noopener noreferrer">{telegramLabel[locale]}</a>
           <Link href={`/${locale}/rules`}>{terms[locale].title}</Link>
           <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link>
         </div>
