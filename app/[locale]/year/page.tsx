@@ -5,6 +5,7 @@ import Recap from "@/components/Recap";
 import { spine } from "@/lib/books";
 import { diary } from "@/lib/diary";
 import { genreName, isGenre } from "@/lib/genres";
+import { cardAuthor } from "@/lib/latin";
 import { withPhotos } from "@/lib/photos";
 import { levelFor, reading } from "@/lib/reading";
 import { recap, recapWords, recapYear } from "@/lib/recap";
@@ -24,8 +25,9 @@ export default async function Year({ params }: { params: Promise<{ locale: strin
   const mine = recap(books.map((b) => ({ ...b, rating: Number(b.rating ?? 0) })), year);
   const level = levelFor(mine.total);
   const number = (v: number) => `★ ${v.toLocaleString(locale, { maximumFractionDigits: 1 })}`;
+  const author = await cardAuthor(mine.author, locale);
   const facts: [string, string][] = [
-    [t.author, mine.author],
+    [t.author, author],
     [t.genre, isGenre(mine.genre) ? genreName(locale, mine.genre) : ""],
     [t.average, mine.average ? number(mine.average) : ""],
   ];
