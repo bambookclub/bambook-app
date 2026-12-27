@@ -530,16 +530,19 @@ img.face { display: inline-block; vertical-align: middle; border-radius: 50%; }
 .timer > div > .button { padding-inline: .25rem; }
 .timer .button:disabled { opacity: .4; cursor: default; }
 
-/* The book in hand, first thing on the start page. */
+/* One button on the start page leads to the clocks of the books in hand. */
+.to-timer { margin: 1rem 0 0; text-align: center; }
+.to-timer .button { max-width: 22rem; }
 .nowread .current > a { width: 4.5rem; }
 .nowread .current > div { flex: 1; }
 .nowread .current h2 { font-size: 1.15rem; }
 .nowread .timer, .nowread .button { margin: .6rem 0 0; }
 .nowread .timer .button { margin: 0; }
+main.library.nowread > .current { grid-column: auto; }
+main.library.nowread > .current:only-of-type { grid-column: 1 / -1; }
 .current .timer { margin: 0 0 .9rem; }
 .current > div > .button { margin: 0 0 .75rem; }
 @media (min-width: 60rem) {
-  main.home:has(.nowread) { grid-template-rows: auto auto 1fr auto; }
-  .nowread { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
-  .nowread .current { width: 24rem; }
+  main.home:has(.to-timer) { grid-template-rows: auto auto 1fr auto; }
+  .to-timer { grid-column: 1 / -1; }
 }

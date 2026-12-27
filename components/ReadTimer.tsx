@@ -17,14 +17,14 @@ const clock = (ms: number) => {
 };
 
 /** One button opens the clock; time runs only after "start". The start is kept on this phone, so leaving the page does not stop the clock. */
-export default function ReadTimer({ locale, id, reading, save }: { locale: Locale; id: string; reading: boolean; save: Save }) {
+export default function ReadTimer({ locale, id, reading, open: shownAtOnce, save }: { locale: Locale; id: string; reading: boolean; open?: boolean; save: Save }) {
   const w = timerWords[locale];
   const key = `bb-timer-${id}`;
   const [run, setRun] = useState<Run | null>(null);
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(shownAtOnce));
   const saving = useRef(false);
   // What the phone remembers; undefined when the browser keeps nothing.
   function kept(): Run | null | undefined {

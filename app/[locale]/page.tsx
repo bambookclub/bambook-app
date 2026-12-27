@@ -9,7 +9,7 @@ import AppGrid from "@/components/AppGrid";
 import InstallApp from "@/components/InstallApp";
 import { extra } from "@/lib/extra";
 import LevelNews from "@/components/LevelNews";
-import NowReading from "@/components/NowReading";
+import { timerWords } from "@/lib/timer";
 import { levelNews } from "@/lib/people";
 import LangSelect from "@/components/LangSelect";
 import Shelf from "@/components/Shelf";
@@ -42,13 +42,14 @@ export default async function Home({ params, searchParams }: Props) {
   const isGuest = user?.app_metadata?.provider === "guest";
   const news = supabase && user ? await levelNews(supabase) : [];
   const maybes = supabase && user ? (await possibleFriends(supabase)).length : 0;
+  const reading = supabase && user ? (await supabase.from("books").select("id").eq("status", "reading").limit(1)).data : null;
   return (
     <main className="home">
       <header>
         <p className="brand">BamBookClub</p>
         <LangSelect current={locale} options={locales.map((code) => ({ code, name: dictionaries[code].names }))} />
       </header>
-      {supabase && user && <NowReading locale={locale} supabase={supabase} />}
+      {Boolean(reading?.length) && <p className="to-timer"><Link className="button quiet wide" href={`/${locale}/timer`}>⏱ {timerWords[locale].title}</Link></p>}
       <div className="home-intro">
       <Shelf />
       <div className="hero">

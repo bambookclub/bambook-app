@@ -67,7 +67,7 @@ try {
   await reader.addCookies([{ name: "bb_session", value: "t1", url: base }]);
   const pages = ["", "/books", "/books/add", "/books/add?q=9786178691547", "/books/b0", "/books/b1", "/reading", "/books/b0/card", "/books/notes", "/books/top", "/swap", "/swap?tab=mine", "/friends",
     "/friends/00000000-0000-4000-8000-000000000002", "/friends/00000000-0000-4000-8000-000000000002/wishes", "/wishes", "/clubs",
-    "/clubs/00000000-0000-4000-8000-000000000300", "/profile", "/notices", "/account", "/feedback", "/year", "/rules", "/privacy"];
+    "/clubs/00000000-0000-4000-8000-000000000300", "/profile", "/notices", "/timer", "/account", "/feedback", "/year", "/rules", "/privacy"];
   const p = await reader.newPage();
   p.on("pageerror", (e) => problems.push(`${p.url()}: ${e.message}`));
   for (const lang of ["ru", "uk", "pl", "en", "de", "fr"]) for (const path of pages) await look(p, `/${lang}${path}`);
