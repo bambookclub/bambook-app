@@ -15,7 +15,8 @@ html { scroll-padding-bottom: 6rem; }
 
 .brand { font: 700 1.15rem var(--serif); margin: 0 0 .5rem; }
 header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-header .brand { margin: 0; }
+header .brand { margin: 0; white-space: nowrap; }
+header select { min-width: 0; }
 select.lang { width: auto; font-size: 1rem; padding: .45rem .7rem; }
 
 /* The shelf: a photo-like picture of books with bamboo spines. */
@@ -158,7 +159,9 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .current > a { flex: none; width: 7rem; }
 .current > div { min-width: 0; }
 .current small { color: var(--shoot); }
-.current h2 { margin: .2rem 0; }
+.current h2 { margin: .2rem 0; hyphens: auto; }
+/* Narrow phones: a smaller cover leaves room for long words in the title. */
+@media (max-width: 24rem) { .current > a { width: 5.5rem; } .current h2 { font-size: 1.2rem; } }
 .current p { margin: 0 0 .9rem; }
 .bookcase { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); row-gap: 1.1rem; }
 .bookcase li { padding: 0 .4rem; border-bottom: .65rem solid #9c7f46; box-shadow: 0 8px 10px -6px rgb(0 0 0 / .6); }
