@@ -409,3 +409,38 @@ console.log("D1 access rules and GDPR checks passed");
   assert.equal(raw.prepare("select count(*) n from reactions").get().n, 0);
   console.log("reactions: ok");
 }
+
+// Each notification switch: on, the receiver's phone is listed; off, it is not, and the other switches change nothing.
+{
+  const [D, E] = ["d", "e"].map((x) => `${x.repeat(8)}-0000-0000-0000-000000000000`);
+  for (const id of [D, E]) raw.prepare("insert into users (id, email, meta) values (?, ?, ?)").run(id, `${id[0]}@x`, '{"bb_profile":{"country":"PL"}}');
+  const [d, e] = [D, E].map((id) => dataClient(db, id));
+  for (const [who, name] of [[d, "d"], [e, "e"]]) await ok(who.rpc("save_push", { p_endpoint: `https://fcm.googleapis.com/${name}`, p_p256dh: "k", p_auth: "s", p_locale: "ru" }));
+  const offered = await ok(d.from("books").insert({ title: "Switch" }).select("id").single());
+  await ok(d.from("offers").insert({ book_id: offered.id, kind: "give", title: "Switch", name: "d", lang: "pl", country: "PL", everyone: true }));
+  await ok(e.from("books").insert({ title: "Switch", status: "planned" }));
+  await ok(e.from("offer_requests").insert({ book_id: offered.id, name: "e" }));
+  await ok(e.rpc("opened_link", { p_owner: D }));
+  await ok(d.from("friendships").insert({ addressee_id: E }));
+  await ok(e.from("friendships").update({ accepted: true }).eq("requester_id", D));
+  await ok(d.from("sharing").upsert({ user_id: D, shelf: "friends" }, { onConflict: "user_id" }));
+  const read = await ok(d.from("books").insert({ title: "Done", status: "finished", finished_on: "2026-12-01" }).select("id").single());
+  await ok(e.from("reactions").upsert({ book_id: read.id, from_id: E, mark: "love" }, { onConflict: "book_id,from_id" }));
+  const cases = {
+    swap: [D, () => e.rpc("push_targets_chat", { p_book: offered.id, p_from: E })],
+    wanted: [E, () => d.rpc("push_targets_wanted", { p_book: offered.id })],
+    reactions: [D, () => e.rpc("push_targets_reaction", { p_book: read.id })],
+    friends: [D, () => e.rpc("push_targets_link", { p_owner: D })],
+  };
+  for (const [kind, [receiver, targets]] of Object.entries(cases)) {
+    const set = (off) => raw.prepare("update users set meta = ? where id = ?").run(JSON.stringify({ bb_profile: { country: "PL" }, bb_quiet: off }), receiver);
+    set([]);
+    assert.equal((await ok(targets())).length, 1, `${kind} on`);
+    set([kind]);
+    assert.equal((await ok(targets())).length, 0, `${kind} off`);
+    set(Object.keys(cases).filter((k) => k !== kind));
+    assert.equal((await ok(targets())).length, 1, `${kind}, others off`);
+    set([]);
+  }
+  console.log("notification switches: ok");
+}

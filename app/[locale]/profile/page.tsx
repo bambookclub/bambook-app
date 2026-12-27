@@ -86,7 +86,7 @@ export default async function Profile({ params, searchParams }: Props) {
         <form method="post" action="/auth/login" className="stack">
           <p>{members ? guest[locale].locked : guest[locale].banner}</p>
           <input type="hidden" name="locale" value={locale} />
-          <button className="button">{guest[locale].save}</button>
+          <button className="button quiet wide">{guest[locale].save}</button>
         </form>
       )}
       {error && <p role="alert">{diary[locale].error}</p>}
@@ -98,10 +98,10 @@ export default async function Profile({ params, searchParams }: Props) {
           <p className="muted">{together[locale].countsHint}</p>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="what" value="counts" />
-          <button className="button quiet" name="on" value="yes">{together[locale].joinCounts}</button>
+          <button className="button quiet wide" name="on" value="yes">{together[locale].joinCounts}</button>
         </form>
       )}
-      {year && <p><Link className="button wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>}
+      {year && <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>}
       {year && year.noted > 0 && <p><Link className="button quiet wide" href={`/${locale}/books/notes`}>{notesTitle[locale]} · {year.noted}</Link></p>}
       <details className="edit" open={!done || Boolean(error)}>
         <summary className="button quiet wide">{t.edit}</summary>
@@ -136,7 +136,7 @@ export default async function Profile({ params, searchParams }: Props) {
             ))}
           </fieldset>
         )}
-        <button className="button">{t.save}</button>
+        <button className="button quiet wide">{t.save}</button>
       </form>
       </details>
       <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
@@ -148,11 +148,11 @@ export default async function Profile({ params, searchParams }: Props) {
             {kinds.map((k) => (
               <label key={k} className="check"><input type="checkbox" name="kind" value={k} defaultChecked={!(user.user_metadata?.bb_quiet as string[] | undefined)?.includes(k)} /> {noticeWords[locale][k]}</label>
             ))}
-            <button className="button">{noticeWords[locale].save}</button>
+            <button className="button quiet wide">{noticeWords[locale].save}</button>
           </form>
         </details>
       )}
-      <p><Link className="button wide" href={`/${locale}/account`}>{account[locale].title}</Link></p>
+      <p><Link className="button quiet wide" href={`/${locale}/account`}>{account[locale].title}</Link></p>
       <NavBar locale={locale} supabase={supabase} user={user} here="profile" />
     </main>
   );
