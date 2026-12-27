@@ -546,3 +546,8 @@ main.library.nowread > .current:only-of-type { grid-column: 1 / -1; }
   main.home:has(.to-timer) { grid-template-rows: auto auto 1fr auto; }
   .to-timer { grid-column: 1 / -1; }
 }
+
+/* Every item of the three-dots menu is the same outlined button. */
+.tabs .dots > div { gap: .5rem; }
+.tabs .dots > div > a, .tabs .dots > div .button { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: .6rem 1rem; border: 2px solid var(--bamboo); border-radius: 999px; background: transparent; color: var(--bamboo); font: 600 1rem/1.3 "Golos Text Variable", system-ui, sans-serif; text-align: center; text-decoration: none; }
+.tabs .dots > div .stack { gap: .5rem; margin: 0; }
