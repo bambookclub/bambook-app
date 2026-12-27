@@ -47,7 +47,8 @@ export async function saveNotices(form: FormData) {
   const wanted = form.getAll("kind").map(String);
   const { error } = await supabase.auth.updateUser({ data: { bb_quiet: kinds.filter((k) => !wanted.includes(k)) } });
   if (error) redirect(`/${locale}/profile?error=1`);
-  revalidatePath(`/${locale}/profile`);
+  revalidatePath(`/${locale}/notices`);
+  redirect(`/${locale}/notices?saved=1`);
 }
 
 export async function findCities(locale: string, country: string, q: string) {

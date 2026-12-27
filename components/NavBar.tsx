@@ -8,6 +8,7 @@ import { about } from "@/lib/profile";
 import { shelf } from "@/lib/shelf";
 import { social } from "@/lib/social";
 import { installText } from "@/lib/install";
+import { noticeWords } from "@/lib/notices";
 import { possibleFriends } from "@/lib/visits";
 import { swap } from "@/lib/swap";
 
@@ -34,6 +35,7 @@ export default async function NavBar({ locale, supabase, user, here, news: known
         <summary aria-label={w.nav[3]} title={w.nav[3]}><Icon d="M12 5h.01M12 12h.01M12 19h.01" /></summary>
         <div>
           <Link href={`/${locale}/clubs`}>{s.clubs}</Link>
+          {user.app_metadata?.provider !== "guest" && <Link href={`/${locale}/notices`}>{noticeWords[locale].title}</Link>}
           <Link href={`/${locale}/feedback`}>{feedbackWords[locale].title}</Link>
           <ShareButton path={user.app_metadata?.provider === "guest" ? `/${locale}` : `/${locale}/friend/${user.id}`} title="BamBookClub" label={s.shareApp} copied={s.copied} text={installText(locale)} />
         </div>

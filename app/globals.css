@@ -339,8 +339,6 @@ footer.legal a { color: var(--muted); }
 /* Profile editing stays folded away until asked for. */
 .edit summary { display: block; margin: 1rem 0; text-align: center; list-style: none; }
 .edit summary::-webkit-details-marker { display: none; }
-.notices > summary { margin: 0; }
-.notices[open] > summary { margin-bottom: 1rem; }
 .edit button.button.quiet, .edit button.button { padding: .75rem 1.25rem; border: 2px solid var(--bamboo); }
 .edit button.button:not(.quiet) { background: var(--bamboo); color: var(--on-bamboo); }
 /* The camera badge on the avatar. */

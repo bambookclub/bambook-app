@@ -1,7 +1,4 @@
 import Back from "@/components/Back";
-import NotifyButton from "@/components/NotifyButton";
-import { extra } from "@/lib/extra";
-import { savePush } from "../push";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { account } from "@/lib/account";
@@ -22,8 +19,7 @@ import { rulesVersion, terms } from "@/lib/terms";
 import { reading, readingYear } from "@/lib/reading";
 import { recapWords, recapYear } from "@/lib/recap";
 import { langs, swap } from "@/lib/swap";
-import { kinds, noticeWords } from "@/lib/notices";
-import { saveNotices, savePhoto, saveProfile } from "./actions";
+import { savePhoto, saveProfile } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; next?: string; members?: string }> };
 
@@ -129,19 +125,6 @@ export default async function Profile({ params, searchParams }: Props) {
         <button className="button quiet wide">{t.save}</button>
       </form>
       </details>
-      <NotifyButton publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} save={savePush} locale={locale} w={extra[locale]} />
-      {done && !isGuest && (
-        <details className="edit notices">
-          <summary className="button quiet wide">{noticeWords[locale].title}</summary>
-          <form action={saveNotices} className="stack">
-            <input type="hidden" name="locale" value={locale} />
-            {kinds.map((k) => (
-              <label key={k} className="check"><input type="checkbox" name="kind" value={k} defaultChecked={!(user.user_metadata?.bb_quiet as string[] | undefined)?.includes(k)} /> {noticeWords[locale][k]}</label>
-            ))}
-            <button className="button quiet wide">{noticeWords[locale].save}</button>
-          </form>
-        </details>
-      )}
       <p><Link className="button quiet wide" href={`/${locale}/account`}>{account[locale].title}</Link></p>
       {isOwner(user) && <p><Link className="button quiet wide" href={`/${locale}/stats`}>Статистика читателей</Link></p>}
       <NavBar locale={locale} supabase={supabase} user={user} here="profile" />
