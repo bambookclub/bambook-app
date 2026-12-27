@@ -1,3 +1,4 @@
+import { cleanRow } from "../clean.ts";
 // The data layer over Cloudflare D1. D1 has no row level security, so WHO MAY SEE OR CHANGE A ROW IS
 // DECIDED HERE AND ONLY HERE. It answers the same calls the app made to Supabase ({ data, error }),
 // and repeats the rules of supabase/migrations. No imports: tests/d1-rules.test.mjs runs this file as it is.
@@ -338,7 +339,8 @@ class Query implements PromiseLike<Result> {
     return { ...row, [owner]: me };
   }
 
-  private async change(me: string, row: Row): Promise<Result> {
+  private async change(me: string, sent: Row): Promise<Result> {
+    const row = cleanRow(this.name, sent);
     const rule = this.table.update;
     if (!rule) throw new Error("not allowed");
     const keys = Object.keys(row).filter((c) => row[c] !== undefined);
@@ -351,7 +353,8 @@ class Query implements PromiseLike<Result> {
   private async add(me: string): Promise<Result> {
     const rule = this.table.insert;
     if (!rule) throw new Error("not allowed");
-    const rows = this.rows.map((r) => this.fill(me, r));
+    // What others will read goes through the word filter, whichever page sent it.
+    const rows = this.rows.map((r) => cleanRow(this.name, this.fill(me, r)));
     const keys = [...new Set(rows.flatMap((r) => Object.keys(r).filter((c) => r[c] !== undefined)))];
     if (keys.some((c) => !rule.columns.includes(c))) throw new Error("column not allowed");
     for (const row of rows) if (rule.check && !(await rule.check(this.db, me, row))) throw new Error("not allowed");
