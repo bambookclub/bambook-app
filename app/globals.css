@@ -560,3 +560,9 @@ main.library.nowread > .current:only-of-type { grid-column: 1 / -1; }
   main.library > p { margin-block: .5rem; }
   main.library > p > .button.wide { margin-block: 0; }
 }
+
+/* Our social networks: round outlined icons side by side. */
+.socials { display: flex; justify-content: center; gap: 1rem; margin: 1.25rem 0 0; }
+.socials a, .tabs .dots > div .socials a { display: grid; place-items: center; box-sizing: border-box; width: 3rem; height: 3rem; margin: 0; padding: 0; border: 2px solid var(--bamboo); border-radius: 50%; color: var(--bamboo); }
+.socials svg, .tabs .socials svg { width: 1.5rem; height: 1.5rem; fill: currentColor; stroke: none; }
+.tabs .dots > div .socials { margin: 0; }

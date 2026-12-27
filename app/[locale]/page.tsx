@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { telegram, telegramLabel } from "@/lib/telegram";
+import Socials from "@/components/Socials";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
 import { guest } from "@/lib/guest";
@@ -80,7 +80,7 @@ export default async function Home({ params, searchParams }: Props) {
       <LevelNews locale={locale} news={news} />
       <AppGrid locale={locale} signedIn={Boolean(user)} canSignIn={canSignIn} />
       <InstallApp label={extra[locale].install} iphone={extra[locale].iphone} />
-      <p><a className="button quiet wide" href={telegram} target="_blank" rel="noopener noreferrer">{telegramLabel[locale]}</a></p>
+      <Socials />
       </div>
       <footer className="legal"><Link href={`/${locale}/rules`}>{terms[locale].title}</Link><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
     </main>
