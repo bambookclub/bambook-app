@@ -532,7 +532,7 @@ img.face { display: inline-block; vertical-align: middle; border-radius: 50%; }
 
 /* One button on the start page leads to the clocks of the books in hand. */
 .to-timer { margin: 1rem 0 0; text-align: center; }
-.to-timer .button { max-width: 22rem; }
+main.home .to-timer .button { display: block; width: 100%; max-width: none; margin: 0; }
 .nowread .current > a { width: 4.5rem; }
 .nowread .current > div { flex: 1; }
 .nowread .current h2 { font-size: 1.15rem; }
