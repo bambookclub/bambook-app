@@ -408,7 +408,7 @@ const calls: Record<string, Call> = {
     const [p] = await run(db, sql("select p.display_name, p.avatar, s.shelf from profiles p join sharing s on s.user_id = p.id where p.id = ?", reader));
     if (!p || !(p.shelf === "all" || (p.shelf === "friends" && (await areFriends(db, me, reader))))) return null;
     if (await holds(db, blockedPair(me, reader))) return null;
-    const books = await run(db, sql("select id, title, author, rating, finished_on from books where user_id = ? and status = 'finished' and (hidden = 0 or user_id = ?) order by finished_on is null, finished_on desc, title", reader, me));
+    const books = await run(db, sql("select id, title, author, cover, rating, finished_on from books where user_id = ? and status = 'finished' and (hidden = 0 or user_id = ?) order by finished_on is null, finished_on desc, title", reader, me));
     return { name: p.display_name, avatar: p.avatar, books };
   },
   async friend_levels(db, me) {

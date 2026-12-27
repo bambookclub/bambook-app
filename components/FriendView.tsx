@@ -1,8 +1,11 @@
+import BookTabs from "@/components/BookTabs";
+import Cover from "@/components/Cover";
 import Reader from "@/components/Reader";
+import { sortWords } from "@/lib/genres";
 import type { Locale } from "@/lib/i18n";
 import { reading, readingYear } from "@/lib/reading";
 
-export type FriendBook = { id: string; title: string; author: string | null; rating: number | null; finished_on: string | null };
+export type FriendBook = { id: string; title: string; author: string | null; cover?: string | null; rating: number | null; finished_on: string | null };
 
 /** `books` is null when the friend has not switched titles on; `count` comes from the shared numbers. */
 export default function FriendView({ locale, name, photo, books, count, answer }: { locale: Locale; name: string; photo?: string; books: FriendBook[] | null; count?: number; answer?: (book: FriendBook) => React.ReactNode }) {
@@ -25,19 +28,31 @@ export default function FriendView({ locale, name, photo, books, count, answer }
       {books && (
         <>
           <h2>{t.read}</h2>
-          {books.length === 0 && <p>{t.none}</p>}
-          <ul className="cards">
-            {books.map((b, i) => (
-              <li key={i}>
-                <strong>{b.title}</strong>{b.author && `, ${b.author}`}
-                <p className="muted">
-                  {b.finished_on && date.format(new Date(b.finished_on))}
-                  {b.rating && <span className="stars">★ {Number(b.rating)}</span>}
-                </p>
-                {answer?.(b)}
-              </li>
-            ))}
-          </ul>
+          {books.length === 0 ? <p>{t.none}</p> : (
+            // As a shelf of covers or as a list, whichever the visitor likes.
+            <BookTabs remember="bb-friend-view" labels={[sortWords[locale].covers, sortWords[locale].list]} panels={[
+              <ul key="covers" className="bookcase">
+                {books.map((b) => (
+                  <li key={b.id}>
+                    <Cover title={b.title} author={b.author} src={b.cover} lazy />
+                    {b.rating ? <small className="stars">★ {Number(b.rating).toLocaleString(locale)}</small> : null}
+                  </li>
+                ))}
+              </ul>,
+              <ul key="list" className="cards">
+                {books.map((b) => (
+                  <li key={b.id}>
+                    <strong>{b.title}</strong>{b.author && `, ${b.author}`}
+                    <p className="muted">
+                      {b.finished_on && date.format(new Date(b.finished_on))}
+                      {b.rating && <span className="stars">★ {Number(b.rating)}</span>}
+                    </p>
+                    {answer?.(b)}
+                  </li>
+                ))}
+              </ul>,
+            ]} />
+          )}
         </>
       )}
     </>

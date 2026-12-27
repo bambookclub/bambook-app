@@ -155,6 +155,7 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .bookcase { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); row-gap: 1.1rem; }
 .bookcase li { padding: 0 .4rem; border-bottom: .65rem solid #9c7f46; box-shadow: 0 8px 10px -6px rgb(0 0 0 / .6); }
 .bookcase a, .current > a { display: block; text-decoration: none; }
+.bookcase small.stars { display: block; margin: .2rem 0 .2rem 0; margin-inline: 0; text-align: center; }
 
 .tabs { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; align-items: center; padding: .5rem .25rem calc(.5rem + env(safe-area-inset-bottom)); background: var(--surface); font-size: .75rem; }
 .tabs > a, .tabs summary { display: flex; flex-direction: column; align-items: center; gap: .2rem; width: 4.2rem; margin: 0; list-style: none; color: var(--muted); text-decoration: none; }
