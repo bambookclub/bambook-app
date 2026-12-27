@@ -25,10 +25,16 @@ function ticked(value: FormDataEntryValue | null) {
   })).filter((b) => b.title);
 }
 
-/** The chosen year of reading: an earlier year is kept as its last day, so this year's counts stay true. */
-function readOn(year: string, was: string | null, today: string) {
-  const y = Number(year);
+/** The chosen year and month of reading. A past period is kept as its last day, so this year's counts stay true. */
+function readOn(year: string, was: string | null, today: string, month = "") {
+  const y = Number(year), m = Number(month);
   if (!Number.isInteger(y) || y < 1950 || y > Number(today.slice(0, 4))) return was ?? today;
+  if (Number.isInteger(m) && m >= 1 && m <= 12) {
+    const prefix = `${year}-${String(m).padStart(2, "0")}`;
+    if (was?.startsWith(prefix)) return was;
+    // A month still ahead cannot have been read yet: today is the latest possible.
+    return prefix >= today.slice(0, 7) ? today : `${prefix}-${new Date(Date.UTC(y, m, 0)).getUTCDate()}`;
+  }
   if (was?.startsWith(year)) return was;
   return year === today.slice(0, 4) ? today : `${year}-12-31`;
 }
@@ -136,7 +142,7 @@ export async function updateBook(form: FormData) {
       status,
       rating: ratings.includes(rating) ? rating : null,
       started_on: status === "reading" ? (book.started_on ?? today) : book.started_on,
-      finished_on: status === "finished" ? readOn(field(form, "year", 4), book.finished_on, today) : null,
+      finished_on: status === "finished" ? readOn(field(form, "year", 4), book.finished_on, today, field(form, "month", 2)) : null,
       // Only when the database has the column and the list was on the page.
       ...("genre" in book && form.has("genre") && { genre: isGenre(field(form, "genre", 12)) ? field(form, "genre", 12) : null }),
     })
@@ -187,14 +193,18 @@ export async function editMany(form: FormData) {
   if (!ids.length) return;
   const today = new Date().toISOString().slice(0, 10);
   const year = field(form, "year", 4);
+  const month = field(form, "month", 2);
   const genre = field(form, "genre", 12);
   const failed: unknown[] = [];
-  if (year) {
+  if (year || month) {
     const { data } = await supabase.from("books").select("id, finished_on").eq("status", "finished").in("id", ids);
-    const day = readOn(year, null, today);
-    // A book already read in that year keeps its exact day.
-    const moved = (data ?? []).filter((b) => !b.finished_on?.startsWith(year)).map((b) => b.id);
-    if (moved.length) failed.push((await supabase.from("books").update({ finished_on: day }).in("id", moved)).error);
+    // Books that get the same date are saved together; one already in the chosen period keeps its day.
+    const moves = new Map<string, string[]>();
+    for (const b of data ?? []) {
+      const day = readOn(year || (b.finished_on?.slice(0, 4) ?? today.slice(0, 4)), b.finished_on, today, month);
+      if (day !== b.finished_on) moves.set(day, [...(moves.get(day) ?? []), b.id]);
+    }
+    for (const [day, list] of moves) failed.push((await supabase.from("books").update({ finished_on: day }).in("id", list)).error);
   }
   if (isGenre(genre)) failed.push((await supabase.from("books").update({ genre }).in("id", ids)).error);
   if (failed.some(Boolean)) redirect(`/${locale}/books?error=1`);

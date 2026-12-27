@@ -29,6 +29,7 @@ import { saveReview } from "../../together/actions";
 import { recommend } from "../../friends/actions";
 import { wish } from "@/lib/wish";
 import { wishBook } from "../../wishes/actions";
+import { bulkWords, monthNames } from "@/lib/bulk";
 import { genreName, genres, sortWords } from "@/lib/genres";
 import { addNote, deleteBook, deleteNote, logReading, saveMinutes, savePhoto, setHidden, updateBook } from "../actions";
 import { block } from "@/lib/block";
@@ -133,6 +134,13 @@ export default async function Book({ params, searchParams }: Props) {
           </select>
         </label>
         <Stars label={t.rating} start={Number(book.rating ?? 0)} />
+        {book.status === "finished" && (
+          <label>{bulkWords[locale].monthRead}
+            <select name="month" defaultValue={row.finished_on?.slice(5, 7)}>
+              {monthNames(locale).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          </label>
+        )}
         {book.status === "finished" && (
           <label>{sortWords[locale].yearRead}
             <select name="year" defaultValue={row.finished_on?.slice(0, 4)}>

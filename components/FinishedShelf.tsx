@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Cover from "./Cover";
+import { monthNames } from "@/lib/bulk";
 import Send from "./Send";
 
 export type Shelved = { id: string; title: string; author: string | null; cover?: string | null; notes?: number; year: string; genre: string; rating: number };
@@ -22,7 +23,7 @@ function Detect({ label }: { label: string }) {
   return <button className="button quiet" disabled={pending}>{pending ? "…" : label}</button>;
 }
 
-type Bulk = { words: { many: string; cancel: string; all: string; chosen: string; year: string; genre: string; apply: string }; genres?: [string, string][]; save: (form: FormData) => Promise<void> };
+type Bulk = { words: { many: string; cancel: string; all: string; chosen: string; year: string; genre: string; apply: string; month: string }; genres?: [string, string][]; save: (form: FormData) => Promise<void> };
 type Props = { books: Shelved[]; locale: string; words: Words; add: { href: string; label: string }; detect?: (form: FormData) => Promise<void>; unread?: boolean; bulk: Bulk };
 
 /** A shelf as covers, a list or a table, in the order the reader chooses; both choices are remembered on this device. */
@@ -167,6 +168,12 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
           <input type="hidden" name="locale" value={locale} />
           {[...picked].map((id) => <input key={id} type="hidden" name="id" value={id} />)}
           <b>{bulk.words.chosen.replace("{n}", String(picked.size))}</b>
+          {!unread && (
+            <select name="month" defaultValue="" aria-label={bulk.words.month}>
+              <option value="">{bulk.words.month}</option>
+              {monthNames(locale).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          )}
           {!unread && (
             <select name="year" defaultValue="" aria-label={words.yearCol}>
               <option value="">{bulk.words.year}</option>
