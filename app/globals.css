@@ -566,3 +566,4 @@ main.library.nowread > .current:only-of-type { grid-column: 1 / -1; }
 .socials a, .tabs .dots > div .socials a { display: grid; place-items: center; box-sizing: border-box; width: 3rem; height: 3rem; margin: 0; padding: 0; border: 2px solid var(--bamboo); border-radius: 50%; color: var(--bamboo); }
 .socials svg, .tabs .socials svg { width: 1.5rem; height: 1.5rem; fill: currentColor; stroke: none; }
 .tabs .dots > div .socials { margin: 0; }
+.home .socials { margin-bottom: 1.25rem; }
