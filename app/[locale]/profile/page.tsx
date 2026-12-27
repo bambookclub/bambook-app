@@ -17,7 +17,6 @@ import type { ReactNode } from "react";
 import { avatars, friendIds, names as people } from "@/lib/people";
 import { social } from "@/lib/social";
 import { mySharing, together } from "@/lib/together";
-import { setSharing } from "../together/actions";
 import { rulesVersion, terms } from "@/lib/terms";
 import { reading, readingYear } from "@/lib/reading";
 import { recapWords, recapYear } from "@/lib/recap";
@@ -62,7 +61,7 @@ export default async function Profile({ params, searchParams }: Props) {
     const ranking = ((counts ?? []) as { user_id: string; this_year: number }[])
       .map((r) => ({ id: r.user_id, name: who.get(r.user_id) ?? social[locale].reader, photo: photos.get(r.user_id), books: r.this_year, me: r.user_id === user.id, href: r.user_id === user.id ? undefined : `/${locale}/friends/${r.user_id}` }))
       .sort((a, b) => b.books - a.books);
-    year = { ...readingYear((books.data ?? []).map((b) => b.finished_on)), ranking, failed: Boolean(books.error), join: Boolean(sharing && !sharing.counts) };
+    year = { ...readingYear((books.data ?? []).map((b) => b.finished_on)), ranking, failed: Boolean(books.error) };
   }
 
   // The camera badge sits on the avatar; hidden until the database has the photo column.
@@ -91,14 +90,6 @@ export default async function Profile({ params, searchParams }: Props) {
       {year?.failed && <p role="alert">{diary[locale].error}</p>}
       {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={year.ranking} edit={editable} />}
       {!year && mine && <div className="who">{editable(<Reader big name={name || "?"} photo={avatar} level={-1} />)}</div>}
-      {year?.join && (
-        <form action={setSharing}>
-          <p className="muted">{together[locale].countsHint}</p>
-          <input type="hidden" name="locale" value={locale} />
-          <input type="hidden" name="what" value="counts" />
-          <button className="button quiet wide" name="on" value="yes">{together[locale].joinCounts}</button>
-        </form>
-      )}
       {year && <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>}
       <details className="edit" open={!done || Boolean(error)}>
         <summary className="button quiet wide">{t.edit}</summary>
