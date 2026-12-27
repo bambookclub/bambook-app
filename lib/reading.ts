@@ -37,3 +37,13 @@ export const reading: Record<Locale, Words> = {
   de: { year: "Mein Jahr in Büchern", levels: ["Knirps", "Schüler", "Kenner", "Kung-Fu-Meister", "Großmeister"], books: "Bücher in diesem Jahr: {n}", toNext: "Noch {n} bis „{level}“", first: "Lies dein erstes Buch zu Ende, dann kommt dein Panda", rating: "Rangliste der Freunde", you: "Du", photo: "Dein Foto", choose: "Foto wählen", remove: "Foto entfernen", read: "Gelesen", none: "Noch keine gelesenen Bücher.", hidden: "Diese Person zeigt keine Buchtitel.", who: "Wer sieht meine Bücher", all: "Alle", friends: "Freunde", onlyMe: "Nur ich", titlesHint: "Sichtbar sind die Titel gelesener Bücher und deine Bewertungen. „Alle“ heißt jede Person bei BamBookClub, die den Link hat. Notizen und Zitate sieht niemand.", myLink: "Mein Regal teilen", levelUp: "{name} hat ein neues Level erreicht: {level}", unit: "Bücher", back: "Freunde" },
   fr: { year: "Mon année en livres", levels: ["Bébé panda", "Élève", "Connaisseur", "Maître kung-fu", "Grand maître"], books: "Livres cette année : {n}", toNext: "Encore {n} pour devenir « {level} »", first: "Terminez votre premier livre pour avoir un panda", rating: "Classement des amis", you: "Vous", photo: "Votre photo", choose: "Choisir une photo", remove: "Retirer la photo", read: "Terminés", none: "Aucun livre terminé pour le moment.", hidden: "Cette personne ne montre pas ses titres.", who: "Qui voit mes livres", all: "Tout le monde", friends: "Amis", onlyMe: "Moi seulement", titlesHint: "On voit les titres terminés et vos notes. « Tout le monde » désigne tout lecteur de BamBookClub qui a le lien. Personne ne voit vos notes personnelles ni vos citations.", myLink: "Partager mon étagère", levelUp: "{name} passe au niveau « {level} »", unit: "livres", back: "Amis" },
 };
+
+/** Under the row of medals: what earns them. */
+export const medalHint: Record<Locale, string> = {
+  uk: "Медаль дається за кількість книг, прочитаних за рік. «Великий майстер»: 50 і більше три роки поспіль.",
+  ru: "Медаль даётся за число книг, прочитанных за год. «Великий мастер»: 50 и больше три года подряд.",
+  pl: "Medal jest za liczbę książek przeczytanych w roku. „Wielki mistrz”: co najmniej 50 przez trzy lata z rzędu.",
+  en: "Medals are for the number of books finished in a year. “Grand master”: 50 or more three years in a row.",
+  de: "Medaillen gibt es für die Zahl der Bücher im Jahr. „Großmeister“: 50 oder mehr drei Jahre in Folge.",
+  fr: "Les médailles récompensent le nombre de livres lus dans l'année. « Grand maître » : 50 ou plus trois ans de suite.",
+};

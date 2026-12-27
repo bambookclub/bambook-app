@@ -3,7 +3,7 @@ import Reader from "@/components/Reader";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
-import { levelFor, nextAt, reading } from "@/lib/reading";
+import { levelFor, medalHint, nextAt, reading } from "@/lib/reading";
 
 export type Ranked = { id: string; name: string; photo?: string; books: number; me: boolean; href?: string };
 
@@ -24,6 +24,17 @@ export default function YearView({ locale, name, photo, months, total, level, ra
         </div>
       </div>
       <h2>{t.year}</h2>
+      {/* All five medals: the ones earned in colour, the rest still pale. */}
+      <ol className="medals">
+        {t.levels.map((title, i) => (
+          <li key={title} className={i <= level ? "got" : undefined} aria-current={i === level ? "true" : undefined}>
+            <img src={`/art/p${i}.png`} alt="" width={185} height={220} />
+            <b>{i < 4 ? `${nextAt[i]}+` : "50+ ×3"}</b>
+            <span>{title}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="muted"><small>{medalHint[locale]}</small></p>
       <Grove months={months} locale={locale} label={t.year} unit={t.unit} />
       {ranking.length > 1 && (
         <section>
