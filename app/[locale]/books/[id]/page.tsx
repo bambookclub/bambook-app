@@ -21,6 +21,8 @@ import { social } from "@/lib/social";
 import { swap } from "@/lib/swap";
 import Cover from "@/components/Cover";
 import Progress from "@/components/Progress";
+import ReadTimer from "@/components/ReadTimer";
+import { spent, timerWords } from "@/lib/timer";
 import { marks } from "@/lib/marks";
 import { mySharing, together } from "@/lib/together";
 import { saveReview } from "../../together/actions";
@@ -28,7 +30,7 @@ import { recommend } from "../../friends/actions";
 import { wish } from "@/lib/wish";
 import { wishBook } from "../../wishes/actions";
 import { genreName, genres, sortWords } from "@/lib/genres";
-import { addNote, deleteBook, deleteNote, logReading, savePhoto, setHidden, updateBook } from "../actions";
+import { addNote, deleteBook, deleteNote, logReading, saveMinutes, savePhoto, setHidden, updateBook } from "../actions";
 import { block } from "@/lib/block";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
@@ -85,6 +87,8 @@ export default async function Book({ params, searchParams }: Props) {
       {(!row.cover || book.ownPhoto) && <PhotoCover action={savePhoto} locale={locale} id={book.id} label={sw.photo} error={t.error} />}
       {book.status === "finished" && <Story supabase={supabase} locale={locale} book={book} />}
 
+      {book.status === "reading" && "minutes" in row && <ReadTimer locale={locale} id={book.id} save={saveMinutes} />}
+      {Number(row.minutes) > 0 && <p className="center muted">{timerWords[locale].total.replace("{t}", spent(Number(row.minutes), locale))}</p>}
       {read && <Progress locale={locale} id={book.id} marks={read} action={logReading} />}
 
       {user.app_metadata?.provider !== "guest" && <p className="center"><Link href={`/${locale}/swap?book=${book.id}`}>{swap[locale].offerThis}</Link></p>}

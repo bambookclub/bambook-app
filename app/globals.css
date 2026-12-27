@@ -514,3 +514,7 @@ img.face { display: inline-block; vertical-align: middle; border-radius: 50%; }
 .marks input:checked + span { border-color: var(--bamboo); }
 .marks input:focus-visible + span { outline: 2px solid var(--bamboo); }
 .marks label { position: relative; }
+.timer { display: grid; gap: .5rem; margin: 1rem 0; }
+.timer p { margin: 0; text-align: center; }
+.timer .clock { font-size: 2.5rem; font-variant-numeric: tabular-nums; }
+.timer > div { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }

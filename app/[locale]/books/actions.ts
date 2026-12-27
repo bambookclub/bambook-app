@@ -168,6 +168,18 @@ export async function logReading(form: FormData) {
   revalidatePath(`/${locale}/books/${id}`);
 }
 
+/** Adds what the reading timer counted to the book. */
+export async function saveMinutes(lang: string, id: string, minutes: number) {
+  const { supabase } = await requireUser(String(lang).slice(0, 2));
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 240) return false;
+  const book = (await supabase.from("books").select("minutes").eq("id", String(id).slice(0, 36)).maybeSingle()).data;
+  if (!book) return false;
+  const { error } = await supabase.from("books").update({ minutes: Number(book.minutes) + minutes }).eq("id", String(id).slice(0, 36));
+  if (error) return false;
+  revalidatePath(`/${lang}/books/${id}`);
+  return true;
+}
+
 /** One year or genre for all the ticked books. */
 export async function editMany(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));

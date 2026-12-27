@@ -13,6 +13,7 @@ raw.exec(readFileSync("d1/migrations/0004_reading_log.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0005_reading_start.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0006_block_hide.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0007_reactions.sql", "utf8"));
+raw.exec(readFileSync("d1/migrations/0008_reading_time.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
 const db = {
@@ -55,6 +56,12 @@ await ok(a.from("book_photos").upsert(photo));
 await no(b.from("book_photos").upsert(photo));
 assert.equal(await size(b.from("book_photos").select("*")), 0);
 assert.equal((await ok(a.rpc("export_my_data"))).cover_photos.length, 1);
+
+// Timed minutes: the owner's to add, never negative, part of the download.
+await ok(a.from("books").update({ minutes: 25 }).eq("id", book.id));
+await ok(b.from("books").update({ minutes: 999 }).eq("id", book.id));
+await no(a.from("books").update({ minutes: -1 }).eq("id", book.id));
+assert.equal((await ok(a.rpc("export_my_data"))).books.find((x) => x.id === book.id).minutes, 25);
 
 // The reading counter is its owner's alone.
 const mark = { book_id: book.id, day: "2026-12-01", pos: 10, total: 300, unit: "page" };

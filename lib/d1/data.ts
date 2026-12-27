@@ -69,7 +69,7 @@ const tables: Record<string, Table> = {
     update: { columns: list("display_name locale avatar"), where: mine("id") },
     remove: mine("id"),
   },
-  books: own("id user_id title author isbn legal_url cover genre status rating started_on finished_on created_at hidden", "id", { booleans: ["hidden"] }),
+  books: own("id user_id title author isbn legal_url cover genre status rating started_on finished_on created_at hidden minutes", "id", { booleans: ["hidden"] }),
   // The database refuses a note, photo or review on somebody else's book (book_id and user_id together).
   notes: own("id user_id book_id kind body created_at", "id"),
   book_photos: own("book_id user_id data updated_at", "book_id"),
