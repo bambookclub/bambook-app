@@ -16,6 +16,7 @@ const icons: Record<View, string> = {
   table: "M3 5h18v14H3zM3 10h18M3 14.5h18M13 5v14",
 };
 const orders = ["added", "year", "author", "genre", "rating", "title"] as const;
+const everyOne: Record<string, string> = { uk: "Усі", pl: "Wszystkie", en: "All", ru: "Все", de: "Alle", fr: "Tous" };
 
 type Bulk = { words: { many: string; cancel: string; all: string; chosen: string; year: string; genre: string; apply: string; month: string }; genres?: [string, string][]; save: (form: FormData) => Promise<void> };
 type Props = { books: Shelved[]; locale: string; words: Words; add: { href: string; label: string }; unread?: boolean; bulk: Bulk };
@@ -52,14 +53,23 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
   const sorted = [...books].sort((a, b) =>
     order === "year" ? by(b.year, a.year) : order === "author" ? by(surname(a.author ?? "") || "яяя", surname(b.author ?? "") || "яяя") || by(a.author ?? "", b.author ?? "") || by(a.title, b.title)
     : order === "genre" ? by(a.genre || "яяя", b.genre || "яяя") : order === "rating" ? b.rating - a.rating : order === "title" ? by(a.title, b.title) : 0);
-  const change = (next: (typeof orders)[number]) => { setOrder(next); localStorage.setItem("bb-order", next); };
+  const change = (next: (typeof orders)[number]) => { narrow(""); setOrder(next); localStorage.setItem("bb-order", next); };
+  // Ordering by genre, year, rating or author also offers one of them alone.
+  const [only, setOnly] = useState("");
+  const narrows = order === "year" || order === "author" || order === "genre" || order === "rating";
+  const counts = new Map<string, number>();
+  if (narrows) for (const b of sorted) counts.set(key(b) || words.none, (counts.get(key(b) || words.none) ?? 0) + 1);
+  const one = counts.has(only) ? only : "";
+  const shown = one ? sorted.filter((b) => (key(b) || words.none) === one) : sorted;
+  // Ticks never stay on books that are no longer on the screen.
+  const narrow = (value: string) => { setOnly(value); setPicked((old) => (old ? new Set() : null)); };
   const stars = (b: Shelved) => (b.rating ? `★ ${b.rating.toLocaleString(locale)}` : "");
   const href = (b: Shelved) => `/${locale}/books/${b.id}`;
   const head = (o: (typeof orders)[number], label: string, className?: string) => (
     <th className={className} aria-sort={order === o ? "other" : undefined}><button type="button" onClick={() => change(o)}>{label}</button></th>
   );
   const groups: [string, Shelved[]][] = [];
-  for (const book of sorted) {
+  for (const book of shown) {
     const name = order === "added" || order === "title" ? "" : key(book) || words.none;
     const last = groups[groups.length - 1];
     if (last && last[0] === name) last[1].push(book);
@@ -74,6 +84,14 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
             {offered.map((o) => <option key={o} value={o}>{words[o]}</option>)}
           </select>
         </label>
+        {narrows && (
+          <label className="order only">
+            <select aria-label={words[order]} value={one} onChange={(e) => narrow(e.target.value)}>
+              <option value="">{everyOne[locale] ?? everyOne.en} · {books.length}</option>
+              {[...counts].map(([name, n]) => <option key={name} value={name}>{name} · {n}</option>)}
+            </select>
+          </label>
+        )}
         <div className="views" role="group">
           {views.map((v) => (
             <button key={v} type="button" aria-pressed={view === v} aria-label={words[v]} title={words[v]} onClick={() => choose(v)}>
@@ -116,7 +134,7 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
       {view === "table" && editable && (
         <p className="bulk-switch">
           <button type="button" className="button quiet" onClick={() => setPicked(picked ? null : new Set())}>{picked ? bulk.words.cancel : bulk.words.many}</button>
-          {picked && <label><input type="checkbox" checked={picked.size === books.length} onChange={(e) => setPicked(new Set(e.target.checked ? books.map((b) => b.id) : []))} /> {bulk.words.all}</label>}
+          {picked && <label><input type="checkbox" checked={picked.size === shown.length} onChange={(e) => setPicked(new Set(e.target.checked ? shown.map((b) => b.id) : []))} /> {bulk.words.all}</label>}
         </p>
       )}
       {view === "table" && (

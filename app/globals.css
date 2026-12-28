@@ -382,6 +382,9 @@ label.order select { flex: 1; }
 /* The shelf as covers, a list or a table */
 .shelf-bar { display: flex; align-items: center; gap: .6rem; margin: .75rem 0; }
 .shelf-bar .order { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; margin: 0; }
+.shelf-bar { flex-wrap: wrap; }
+.shelf-bar .order.only { order: 1; flex-basis: 100%; }
+.order select { min-width: 0; width: 100%; }
 .views { display: flex; gap: .25rem; margin-left: auto; }
 .views button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--line); border-radius: .6rem; background: transparent; color: var(--muted); cursor: pointer; }
 .views button[aria-pressed="true"] { border-color: var(--bamboo); background: var(--surface); color: var(--bamboo); }
