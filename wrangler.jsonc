@@ -9,7 +9,8 @@
   "ai": { "binding": "AI" },
   // Against bots: how often one reader may write to others.
   "ratelimits": [
-    { "name": "WRITES", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+    { "name": "WRITES", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "SEARCH", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
   ],
   // Database. DB_BACKEND=d1 makes the app use it.
   "d1_databases": [

@@ -5,6 +5,7 @@ import NavBar from "@/components/NavBar";
 import { notFound } from "next/navigation";
 import ClubNow from "@/components/ClubNow";
 import ShareButton from "@/components/ShareButton";
+import { invite } from "@/lib/invite";
 import Spoiler from "@/components/Spoiler";
 import { diary } from "@/lib/diary";
 import { isId } from "@/lib/forms";
@@ -49,7 +50,7 @@ export default async function Club({ params, searchParams }: Props) {
       <h1>{club.name}</h1>
       {(members.error || posts.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
       <p className="muted">{t.members}: {members.data?.map((m) => who.get(m.user_id) ?? t.reader).join(", ")}</p>
-      <ShareButton path={`/${locale}/join/${club.invite_code}`} title={club.name} label={t.invite} copied={t.copied} />
+      <ShareButton path={`/${locale}/join/${club.invite_code}`} title={club.name} label={t.invite} copied={t.copied} text={invite[locale].club.replace("{n}", club.name)} />
 
       {now.data && !progress.error && (
         <ClubNow t={t} locale={locale} now={now.data} me={user.id} owner={owner} hidden={hidden} setNow={setNow} setProgress={setProgress}

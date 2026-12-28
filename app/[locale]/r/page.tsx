@@ -22,7 +22,7 @@ async function read({ params, searchParams }: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale, title, author } = await read(props);
   const heading = `${share[locale].heading}: ${title}`;
-  return { title: heading, description: author || undefined, robots: { index: false }, openGraph: { title: heading, description: author || undefined } };
+  return { title: heading, description: author || undefined, robots: { index: false }, openGraph: { title: heading, description: author || undefined, images: ["/og.png"] } };
 }
 
 export default async function Recommendation(props: Props) {

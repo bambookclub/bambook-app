@@ -93,7 +93,7 @@ async function draw(card: RecapCard): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
 
-export default function Recap({ card, label, copied }: { card: RecapCard; label: string; copied: string }) {
+export default function Recap({ card, label, copied, note }: { card: RecapCard; label: string; copied: string; note: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [link, setLink] = useState("");
@@ -115,7 +115,7 @@ export default function Recap({ card, label, copied }: { card: RecapCard; label:
   return (
     <div className="stack recap">
       {preview ? <img src={preview} alt={card.title} /> : <p className="muted">…</p>}
-      <button type="button" className="button" disabled={!file} onClick={async () => { const url = await sendPicture(file, card.title); if (url) setLink(url); }}>{label}</button>
+      <button type="button" className="button" disabled={!file} onClick={async () => { const url = await sendPicture(file, card.title, note); if (url) setLink(url); }}>{label}</button>
       {link && (
         <label role="status">{copied}
           <input readOnly value={link} onFocus={(e) => e.target.select()} />

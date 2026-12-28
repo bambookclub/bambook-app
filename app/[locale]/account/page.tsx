@@ -9,6 +9,7 @@ import { aiReady } from "@/lib/ai";
 import { nextPickAt, pickWords, picks } from "@/lib/picks";
 import { sameBook } from "@/lib/same";
 import { makePicks, wantPick } from "./picks";
+import { invite } from "@/lib/invite";
 import { account, deleteWord } from "@/lib/account";
 import { diary, statuses } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
@@ -94,7 +95,8 @@ export default async function Account({ params, searchParams }: Props) {
 
       <h2>{t.download}</h2>
       <p className="muted">{t.downloadHint}</p>
-      <p><a className="button quiet" href="/auth/export" download>{t.download}</a></p>
+      <p><a className="button quiet wide" href={`/auth/export?read=${locale}`} download>{invite[locale].readable}</a></p>
+      <p><a className="button quiet wide" href="/auth/export" download>{invite[locale].full}</a></p>
 
       <details open={Boolean(wrong)}>
         <summary>{t.remove}</summary>

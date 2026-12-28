@@ -1,4 +1,5 @@
 import { wish } from "@/lib/wish";
+import { invite } from "@/lib/invite";
 import Back from "@/components/Back";
 import Link from "next/link";
 import AutoCovers from "@/components/AutoCovers";
@@ -77,7 +78,16 @@ export default async function Books({ params, searchParams }: Props) {
       {/^\d+$/.test(added ?? "") && <p role="status">{extra[locale].added.replace("{n}", added!)}</p>}
       {news.matches.length > 0 && <p><Link className="news" href={`/${locale}/swap`}>{swap[locale].nearby}: {news.matches.map((o) => o.title).join(", ")}</Link></p>}
 
-      {current.map((b) => (
+      {current.length > 1 && (
+        <section className="current many">
+          <small>{invite[locale].now}</small>
+          <div className="covers">
+            {current.map((b) => <Link key={b.id} href={`/${locale}/books/${b.id}`}><Cover title={b.title} author={b.author} src={b.cover} notes={notes.get(b.id)} /></Link>)}
+          </div>
+          <p><Link className="button quiet wide" href={`/${locale}/timer`}>{timerWords[locale].title} · {current.length}</Link></p>
+        </section>
+      )}
+      {current.length === 1 && current.map((b) => (
         <section key={b.id} className="current">
           <Link href={`/${locale}/books/${b.id}`}><Cover title={b.title} author={b.author} src={b.cover} notes={notes.get(b.id)} /></Link>
           <div>

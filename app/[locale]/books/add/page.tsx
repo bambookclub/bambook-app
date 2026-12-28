@@ -8,6 +8,7 @@ import AddBook from "@/components/AddBook";
 import LiveSearch from "@/components/LiveSearch";
 import Scanner from "@/components/Scanner";
 import { searchBooks } from "@/lib/books";
+import { allowed } from "@/lib/limit";
 import { toIsbn } from "@/lib/isbn";
 import { diary, scan } from "@/lib/diary";
 import { requireUser } from "@/lib/session";
@@ -23,7 +24,8 @@ export default async function Add({ params, searchParams }: Props) {
   const w = shelf[locale];
   const asked = await searchParams;
   const q = String(asked.q ?? "").trim().slice(0, 200);
-  const search = q ? await searchBooks(q, locale) : null;
+  // The catalogues count our requests: one reader may not spend them all.
+  const search = !q ? null : (await allowed("SEARCH", user.id)) ? await searchBooks(q, locale) : { results: [], failed: true };
   // Digits from a barcode: never a title, and there is nothing to complete.
   const isbn = toIsbn(q);
   // A book the catalogues lack may be one another reader has already typed in.

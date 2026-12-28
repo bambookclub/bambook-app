@@ -12,19 +12,28 @@ import { reactionWords } from "@/lib/reactions";
 import { removeReaction } from "../reactions/actions";
 import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
-import { installText } from "@/lib/install";
+import CodeCard from "@/components/CodeCard";
+import { invite, inviteText, readerCode } from "@/lib/invite";
+import { allowed } from "@/lib/limit";
 import { wish } from "@/lib/wish";
 import { mySharing, together } from "@/lib/together";
 import { setSharing, setShelf } from "../together/actions";
 import { similar } from "@/lib/similar";
-import { acceptFriend, removeFriend, takeRecommendation } from "./actions";
+import { acceptFriend, removeFriend, requestFriend, takeRecommendation } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; code?: string }> };
 
 export default async function Friends({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireMember((await params).locale);
   const t = social[locale];
   const d = diary[locale];
+  const asked = await searchParams;
+  const v = invite[locale];
+  // A friend's code typed into the box. Limited, so codes cannot be tried one after another.
+  const code = String(asked.code ?? "").toLowerCase().replace(/[^0-9a-f]/g, "").slice(0, 8);
+  const found = asked.code !== undefined && (await allowed("WRITES", `code:${user.id}`))
+    ? ((await supabase.rpc("find_code", { p_code: code })).data as { id: string; name: string; avatar: string | null }[] | null)?.[0]
+    : undefined;
   const [links, recs] = await Promise.all([
     supabase.from("friendships").select("requester_id, addressee_id, accepted").order("created_at"),
     supabase.from("recommendations").select("id, from_id, title, author, message").eq("to_id", user.id).order("created_at", { ascending: false }),
@@ -64,9 +73,28 @@ export default async function Friends({ params, searchParams }: Props) {
     <main>
       <p><Back href={`/${locale}/books`} /></p>
       <h1>{t.friends}</h1>
-      {(links.error || recs.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
-      <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} text={installText(locale)} />
+      {(links.error || recs.error || asked.error) && <p role="alert">{d.error}</p>}
+      <p><Link className="button quiet wide" href={`/${locale}/clubs`}>{t.clubs}</Link></p>
       <p><Link className="button quiet wide" href={`/${locale}/similar`}>{similar[locale].title}</Link></p>
+
+      <section className="add-friend">
+        <h2>{t.addFriend}</h2>
+        <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} text={inviteText(locale, "friend")} />
+        <CodeCard label={v.code} code={readerCode(user.id)} text={v.codeShare.replace("{n}", readerCode(user.id))} send={v.codeSend} copied={t.copied} />
+        <form method="get" className="row find-code">
+          <input name="code" required maxLength={9} autoCapitalize="characters" autoComplete="off" placeholder={v.codeAsk} aria-label={v.codeAsk} />
+          <button className="button quiet">{v.find}</button>
+        </form>
+        {asked.code !== undefined && !found && <p role="status">{v.nobody}</p>}
+        {found && !list.some((f) => f.other === found.id) && (
+          <form action={requestFriend} className="stack">
+            {hidden(found.id)}
+            <p className="person"><Reader name={found.name} photo={found.avatar ?? undefined} level={-1} /><strong>{found.name}</strong></p>
+            <button className="button quiet wide">{t.addFriend}</button>
+          </form>
+        )}
+        {found && list.some((f) => f.other === found.id) && <p role="status">{found.name} ✓</p>}
+      </section>
 
       <MaybeFriends locale={locale} supabase={supabase} />
 
@@ -175,7 +203,7 @@ export default async function Friends({ params, searchParams }: Props) {
           </form>
           <p className="muted">{reading[locale].titlesHint}</p>
           {sharing.shelf === "all" && (
-            <ShareButton path={`/${locale}/friends/${user.id}`} title="BamBookClub" label={reading[locale].myLink} copied={t.copied} />
+            <ShareButton path={`/${locale}/friends/${user.id}`} title="BamBookClub" label={reading[locale].myLink} copied={t.copied} text={v.shelf} />
           )}
         </section>
       )}

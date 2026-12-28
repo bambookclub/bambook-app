@@ -138,7 +138,7 @@ export async function sendPicture(file: File | null, title: string, note = "") {
   const url = window.location.origin;
   try {
     if (file && navigator.canShare?.({ files: [file] })) return void (await navigator.share({ files: [file], text: note ? `${note}\n${url}` : url }));
-    if (navigator.share) return void (await navigator.share({ title, url }));
+    if (navigator.share) return void (await navigator.share({ title, url, text: note || undefined }));
     // A computer without a share menu: keep the picture and copy the link.
     if (file) {
       const a = document.createElement("a");
@@ -147,7 +147,7 @@ export async function sendPicture(file: File | null, title: string, note = "") {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(note ? `${note}\n${url}` : url);
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") return;
   }

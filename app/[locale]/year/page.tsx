@@ -11,6 +11,7 @@ import { levelFor, reading } from "@/lib/reading";
 import { recap, recapWords, recapYear } from "@/lib/recap";
 import { requireUser } from "@/lib/session";
 import { share } from "@/lib/share";
+import { invite } from "@/lib/invite";
 import { shelf } from "@/lib/shelf";
 
 type Book = { id: string; title: string; author: string | null; rating: number | string | null; cover: string | null; finished_on: string | null; genre?: string | null };
@@ -45,7 +46,7 @@ export default async function Year({ params }: { params: Promise<{ locale: strin
         </>
       ) : (
         <>
-          <Recap label={t.share} copied={share[locale].copied}
+          <Recap label={t.share} copied={share[locale].copied} note={invite[locale].year}
             card={{
               title, total: mine.total, finished: t.finished, bestLabel: t.best,
               best: mine.best.map((b) => ({

@@ -15,7 +15,7 @@ export default async function Clubs({ params, searchParams }: Props) {
   const { data: clubs, error } = await supabase.from("clubs").select("id, name").order("created_at");
   return (
     <main>
-      <p><Back href={`/${locale}/books`} /></p>
+      <p><Back href={`/${locale}/friends`} /></p>
       <h1>{t.clubs}</h1>
       {(error || (await searchParams).error) && <p role="alert">{diary[locale].error}</p>}
       {clubs?.length === 0 && <p>{t.noClubs}</p>}
@@ -32,7 +32,7 @@ export default async function Clubs({ params, searchParams }: Props) {
         <input name="name" required maxLength={80} placeholder={t.clubName} aria-label={t.clubName} />
         <button className="button">{t.create}</button>
       </form>
-      <NavBar locale={locale} supabase={supabase} user={user} />
+      <NavBar locale={locale} supabase={supabase} user={user} here="friends" />
     </main>
   );
 }

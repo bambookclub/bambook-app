@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { myLink } from "@/app/[locale]/my-link";
-import { installText } from "@/lib/install";
+import { inviteText } from "@/lib/invite";
 
 /** The icon at the top of every page: a QR code for someone nearby, and a link to send. */
 export default function ShareApp({ label, copied }: { label: string; copied: string }) {
@@ -19,7 +19,7 @@ export default function ShareApp({ label, copied }: { label: string; copied: str
     const own = await myLink(locale).catch(() => null);
     const here = window.location.origin + (own ?? "");
     setUrl(here);
-    setText(installText(locale));
+    setText(inviteText(locale, own?.includes("/friend/") ? "friend" : "app"));
     box.current?.showModal();
     const [{ BrowserQRCodeSvgWriter }, { EncodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
     const svg = new BrowserQRCodeSvgWriter().write(here, 320, 320, new Map([[EncodeHintType.MARGIN, 3]]));

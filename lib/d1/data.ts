@@ -415,6 +415,14 @@ const calls: Record<string, Call> = {
     const books = await run(db, sql("select id, title, author, cover, rating, finished_on from books where user_id = ? and status = 'finished' and (hidden = 0 or user_id = ?) order by finished_on is null, finished_on desc, title", reader, me));
     return { name: p.display_name, avatar: p.avatar, books };
   },
+  // The reader behind a short code: the first eight letters of the account number. Nothing when unsure.
+  async find_code(db, me, { p_code }) {
+    if (!/^[0-9a-f]{8}$/.test(p_code)) return [];
+    const not = unblocked(me, "u.id");
+    const rows = await run(db, sql(`select u.id, p.display_name as name, p.avatar from users u join profiles p on p.id = u.id
+      where u.id like ? and u.id <> ? and json_extract(u.meta, '$.guest') is not 1 and ${not.sql} limit 2`, `${p_code}-%`, me, ...not.args));
+    return rows.length === 1 ? rows : [];
+  },
   // Readers who answered yes and finished a book the caller has too. Nickname, titles, authors and covers
   // only: no ratings, dates, photos or notes, and never a book its owner hid.
   async similar_readers(db, me) {
@@ -582,7 +590,7 @@ const calls: Record<string, Call> = {
 
 // A guest keeps a private diary: nothing other readers could see or receive.
 const closedToGuests = ["friendships", "recommendations", "clubs", "club_members", "club_posts", "sharing", "reviews", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "wishes", "gifts", "feedback", "reactions"];
-const closedCalls = ["join_club", "opened_link", "block_reader", "similar_readers"];
+const closedCalls = ["join_club", "opened_link", "block_reader", "similar_readers", "find_code"];
 
 export function dataClient(db: Database, me: string | null, guest = false) {
   return {

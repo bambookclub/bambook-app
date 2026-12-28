@@ -3,6 +3,7 @@ import NavBar from "@/components/NavBar";
 import TopList from "@/components/TopList";
 import { mend, spine } from "@/lib/books";
 import { arrows, diary, top } from "@/lib/diary";
+import { invite } from "@/lib/invite";
 import { requireUser } from "@/lib/session";
 import { mySharing, together } from "@/lib/together";
 import { topTen } from "@/lib/top";
@@ -11,13 +12,16 @@ import { setSharing } from "../../together/actions";
 export default async function Top({ params }: { params: Promise<{ locale: string }> }) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const t = top[locale];
-  const { data: rated, error } = await supabase
+  // Every finished book may be put in the top by hand, also one without stars.
+  const { data: finished, error } = await supabase
     .from("books")
     .select("id, title, author, rating")
-    .not("rating", "is", null)
+    .eq("status", "finished")
     .order("rating", { ascending: false })
     .order("created_at", { ascending: false });
-  const books = topTen(rated ?? [], user.user_metadata?.bb_top);
+  const books = topTen(finished ?? [], user.user_metadata?.bb_top, user.user_metadata?.bb_top_fixed === true);
+  const item = (b: (typeof books)[number]) => ({ id: b.id, title: b.title, author: mend(b.author ?? ""), rating: Number(b.rating ?? 0), spine: spine(b.title) });
+  const v = invite[locale];
 
   const w = { ...together[locale], ...arrows[locale] };
   const sharing = await mySharing(supabase, user.id);
@@ -34,7 +38,9 @@ export default async function Top({ params }: { params: Promise<{ locale: string
         up={w.up}
         down={w.down}
         failed={diary[locale].error}
-        books={books.map((b) => ({ id: b.id, title: b.title, author: mend(b.author ?? ""), rating: Number(b.rating), spine: spine(b.title) }))}
+        books={books.map(item)}
+        rest={(finished ?? []).filter((b) => !books.includes(b)).map(item)}
+        words={{ add: v.outOfTop, put: v.toTop, hint: v.topHint }}
       />
 
       {sharing && (

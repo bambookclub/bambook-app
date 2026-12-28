@@ -6,12 +6,14 @@ import ShareButton from "./ShareButton";
 import StoryShare, { type StoryData } from "./StoryShare";
 
 type Words = { share: string; close: string; friends: string; message: string; invite: string; outside: string; copied: string };
-type Props = { locale: string; book: string; title: string; path: string; friends: [string, string][]; story?: StoryData; words: Words; send: (form: FormData) => void };
+type Props = { locale: string; book: string; title: string; path: string; friends: [string, string][]; story?: StoryData; note: string; words: Words; send: (form: FormData) => void };
 
 /** One "share" button: to a friend inside the app (one tap on the name), or out through the phone's own menu. */
-export default function ShareSheet({ locale, book, title, path, friends, story, words: w, send }: Props) {
+export default function ShareSheet({ locale, book, title, path, friends, story, note, words: w, send }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState("");
+  // Sent outside the app, the link says what it is; the reader's own words go first.
+  const outgoing = [text.trim(), note].filter(Boolean).join("\n");
   return (
     <>
       <button type="button" className="button quiet wide" onClick={() => dialog.current?.showModal()}>{w.share}</button>
@@ -31,8 +33,8 @@ export default function ShareSheet({ locale, book, title, path, friends, story, 
           <Link className="button wide" href={`/${locale}/friends`}>{w.invite}</Link>
         )}
         {story
-          ? <StoryShare {...story} label={w.outside} copied={w.copied} text={text.trim()} />
-          : <ShareButton path={path} title={title} text={text.trim()} label={w.outside} copied={w.copied} />}
+          ? <StoryShare {...story} label={w.outside} copied={w.copied} text={outgoing} />
+          : <ShareButton path={path} title={title} text={outgoing} label={w.outside} copied={w.copied} />}
       </dialog>
     </>
   );

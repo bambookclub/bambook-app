@@ -5,6 +5,8 @@ import { account } from "@/lib/account";
 import { guest } from "@/lib/guest";
 import { diary, top } from "@/lib/diary";
 import { isOwner } from "@/lib/admin";
+import CodeCard from "@/components/CodeCard";
+import { invite, readerCode } from "@/lib/invite";
 import { about, ages, countries, profileWords } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import CountryPicker from "@/components/CountryPicker";
@@ -88,6 +90,7 @@ export default async function Profile({ params, searchParams }: Props) {
       {year?.failed && <p role="alert">{diary[locale].error}</p>}
       {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={year.ranking} edit={editable} />}
       {!year && mine && <div className="who">{editable(<Reader big name={name || "?"} photo={avatar} level={-1} />)}</div>}
+      {done && !isGuest && <CodeCard label={invite[locale].code} code={readerCode(user.id)} text={invite[locale].codeShare.replace("{n}", readerCode(user.id))} send={invite[locale].codeSend} copied={social[locale].copied} />}
       {year && <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>}
       {done && <p><Link className="button quiet wide" href={`/${locale}/books/top`}>{top[locale].title}</Link></p>}
       <details className="edit" open={!done || Boolean(error)}>

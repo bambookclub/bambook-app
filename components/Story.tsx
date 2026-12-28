@@ -4,6 +4,7 @@ import { spine } from "@/lib/books";
 import type { Locale } from "@/lib/i18n";
 import { friendIds, names } from "@/lib/people";
 import { levelFor, reading } from "@/lib/reading";
+import { invite } from "@/lib/invite";
 import { share, sharePath } from "@/lib/share";
 import { shelf } from "@/lib/shelf";
 import { social } from "@/lib/social";
@@ -30,6 +31,7 @@ export default async function Story({ supabase, locale, user, book }: { supabase
       path={sharePath(locale, book)}
       friends={friends}
       send={recommend}
+      note={`${invite[locale].book.replace("{n}", book.title)}${book.author ? ` — ${book.author}` : ""}`}
       words={{ share: shelf[locale].share, close: shelf[locale].close, friends: s.recommend, message: s.message, invite: s.inviteFriend, outside: outside[locale], copied: share[locale].copied }}
       story={finished ? {
         title: book.title,
