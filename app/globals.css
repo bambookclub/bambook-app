@@ -130,7 +130,7 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .icon.swap { --from: #d8ab45; --to: #8f6518; }
 .icon.friends { --from: #3f9a7a; --to: #1d5a47; }
 .icon.clubs { --from: #b0764a; --to: #6b3f22; }
-.icon.top { --from: #e2bc3a; --to: #a67c0c; }
+.icon.days { --from: #e2bc3a; --to: #a67c0c; }
 .icon.profile { --from: #6d8b7c; --to: #3a5347; }
 
 .news { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .5rem; }
