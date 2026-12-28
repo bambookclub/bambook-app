@@ -65,7 +65,7 @@ try {
 
   const reader = await browser.newContext(phone);
   await reader.addCookies([{ name: "bb_session", value: "t1", url: base }]);
-  const pages = ["", "/books", "/books/add", "/books/add?q=9786178691547", "/books/b0", "/books/b1", "/reading", "/books/b0/card", "/books/notes", "/books/top", "/swap", "/swap?tab=mine", "/friends",
+  const pages = ["", "/books", "/books/add", "/books/add?q=9786178691547", "/books/b0", "/books/b1", "/reading", "/books/b0/card", "/books/notes", "/books/top", "/similar", "/swap", "/swap?tab=mine", "/friends",
     "/friends/00000000-0000-4000-8000-000000000002", "/friends/00000000-0000-4000-8000-000000000002/wishes", "/wishes", "/clubs",
     "/clubs/00000000-0000-4000-8000-000000000300", "/profile", "/notices", "/timer", "/account", "/feedback", "/year", "/rules", "/privacy", "/delete-account"];
   const p = await reader.newPage();
@@ -78,14 +78,14 @@ try {
   await p.locator(".scanner button").click();
   await p.waitForURL(new RegExp(`q=${isbn}`), { timeout: 30000 }).catch(() => problems.push("the camera did not read a barcode shown after a moment"));
 
-  // A newcomer: enters as a guest, types the first letters of a country and goes on.
+  // A newcomer: signed in for the first time, types the first letters of a country and goes on.
   const fresh = await browser.newContext(phone);
   const g = await fresh.newPage();
   g.on("pageerror", (e) => problems.push(`${g.url()}: ${e.message}`));
   await look(g, "/ru");
-  await g.locator('form[action="/auth/guest"] button').click();
-  await g.waitForURL(/profile/);
-  await g.waitForLoadState("networkidle");
+  check((await g.locator('form[action="/auth/guest"]').count()) === 0, "the guest entry is still offered");
+  await fresh.addCookies([{ name: "bb_session", value: "t9", url: base }]);
+  await look(g, "/ru/profile?next=%2Fru%2Fbooks");
   const country = g.getByRole("combobox").first();
   // An iPhone leaves the field before the tap on a country arrives.
   await country.tap();
@@ -99,6 +99,8 @@ try {
   check((await g.locator('input[name="country"]').inputValue()) === "PL", "country: three letters did not pick Poland");
   await g.locator('input[name="adult"]').check();
   await g.locator('input[name="rules"]').check();
+  check((await g.locator('input[name="similar"]:checked').count()) === 0, "the answer about similar readers is chosen in advance");
+  await g.locator('input[name="similar"][value="no"]').check();
   await g.locator("details.edit form button.button").last().click();
   await g.waitForURL((u) => u.pathname.endsWith("/books"));
 

@@ -14,6 +14,7 @@ raw.exec(readFileSync("d1/migrations/0005_reading_start.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0006_block_hide.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0007_reactions.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0008_reading_time.sql", "utf8"));
+raw.exec(readFileSync("d1/migrations/0009_similar.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
 const db = {
@@ -450,4 +451,31 @@ console.log("D1 access rules and GDPR checks passed");
     set([]);
   }
   console.log("notification switches: ok");
+}
+
+// Readers with a similar taste: nobody until they say yes; titles only, never hidden books, never blocked people.
+{
+  const [F, G, H] = ["f", "g", "h"].map((x) => `${x.repeat(8)}-1111-4111-a111-000000000000`);
+  const about = JSON.stringify({ bb_profile: { country: "PL" } });
+  for (const [id, name] of [[F, "eff"], [G, "gee"], [H, "aitch"]]) {
+    raw.prepare("insert into users (id, email, meta) values (?, ?, ?)").run(id, `${name}@x`, about);
+    raw.prepare("insert into profiles (id, display_name, locale) values (?, ?, 'en')").run(id, name);
+  }
+  const [f, g] = [F, G].map((id) => dataClient(db, id));
+  await ok(f.from("books").insert({ title: "Мандрівка", author: "Автор", status: "finished" }));
+  await ok(g.from("books").insert([{ title: "Мандрівка", author: "Автор", status: "finished", rating: 5, hidden: false }, { title: "Other", author: "Writer", status: "finished", rating: 4, hidden: false }, { title: "Secret", status: "finished", hidden: true }, { title: "Later", status: "planned", hidden: false }]));
+  const seen = async () => ok(f.rpc("similar_readers"));
+  assert.deepEqual(await seen(), [], "not asked");
+  await ok(g.from("sharing").upsert({ similar: false }, { onConflict: "user_id" }));
+  assert.deepEqual(await seen(), [], "said no");
+  await ok(g.from("sharing").upsert({ similar: true }, { onConflict: "user_id" }));
+  assert.deepEqual(await seen(), [{ id: G, name: "gee", shared: 1, books: [{ title: "Other", author: "Writer", cover: null }] }]);
+  assert.equal((await ok(g.rpc("similar_readers"))).length, 0, "F said nothing, so G does not see F");
+  assert.ok((await dataClient(db, F, true).rpc("similar_readers")).error, "guests are kept out");
+  raw.prepare("update users set meta = '{}' where id = ?").run(G);
+  assert.deepEqual(await seen(), [], "no nickname chosen");
+  raw.prepare("update users set meta = ? where id = ?").run(about, G);
+  await ok(f.rpc("block_reader", { p_other: G }));
+  assert.deepEqual(await seen(), [], "blocked");
+  console.log("similar readers: ok");
 }

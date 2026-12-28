@@ -18,6 +18,28 @@ export async function setSharing(form: FormData) {
   revalidatePath(`/${locale}/profile`);
 }
 
+export async function setSimilar(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const answer = field(form, "answer", 3);
+  const back = `/${locale}/similar`;
+  if (answer !== "yes" && answer !== "no") redirect(back);
+  const { error } = await supabase.from("sharing").upsert({ similar: answer === "yes" }, { onConflict: "user_id" });
+  if (error) redirect(`/${locale}/similar?error=1`);
+  revalidatePath(back);
+}
+
+/** A title seen on another reader's list goes to the caller's own "want to read". */
+export async function wantBook(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const back = `/${locale}/similar`;
+  const title = field(form, "title", 300);
+  if (!title) redirect(back);
+  const cover = field(form, "cover", 1000);
+  const { error } = await supabase.from("books").insert({ title, author: field(form, "author", 300) || null, cover: /^https:\/\/(covers\.openlibrary\.org|books\.google\.com)\//.test(cover) ? cover : null });
+  if (error) redirect(`${back}?error=1`);
+  revalidatePath(back);
+}
+
 export async function setShelf(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const shelf = field(form, "shelf", 7);

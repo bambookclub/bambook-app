@@ -571,3 +571,10 @@ main.library.nowread > .current:only-of-type { grid-column: 1 / -1; }
 .socials a.instagram svg { width: 68%; height: 68%; }
 .tabs .dots > div .socials { margin: 0; }
 .home .socials { margin-bottom: 1.25rem; }
+
+/* Readers with a similar taste */
+.cards li.found:has(> .cover) > .cover { flex: none; width: 4rem; }
+.cards li.found > div { min-width: 0; overflow-wrap: anywhere; }
+.ask .row .button { flex: 1; max-width: 12rem; }
+.consent { border: 0; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.consent legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }

@@ -35,3 +35,15 @@ insert into offer_messages(book_id,from_id,author_id,body) values('00000000-0000
 insert into books(id,user_id,title,author,status,rating,finished_on,genre) values('00000000-0000-4000-8000-000000000400','u1','Властелин колец: Возвращение короля','Дж. Р. Р. Толкин','finished',4.5,'2026-12-01','fantasy');
 insert into notes(user_id,book_id,kind,body) values('u1','00000000-0000-4000-8000-000000000400','quote','Пример длинной цитаты для проверки того, как она переносится на разных экранах.');
 insert into reading_log(book_id,user_id,day,pos,total) values('b1','u1','2026-12-20',80,320),('b1','u1','2026-12-22',98,320),('b7','u1','2026-12-24',10,100),('b1','u1','2026-12-26',122,320);
+insert into users(id,google_id,email,meta) values('00000000-0000-4000-8000-000000000009','g9','sim@example.com','{"bb_profile":{"country":"PL","city":"Warszawa","age":""}}');
+insert into profiles(id,display_name,locale) values('00000000-0000-4000-8000-000000000009','Книжный_кот','ru');
+insert into sharing(user_id,similar) values('00000000-0000-4000-8000-000000000009',1);
+insert into books(id,user_id,title,author,status,rating,finished_on) values
+ ('sim1','00000000-0000-4000-8000-000000000009','Мастер и Маргарита','Автор книги','finished',5,'2026-02-01'),
+ ('sim2','00000000-0000-4000-8000-000000000009','Дюна','Автор книги','finished',5,'2026-03-01'),
+ ('sim3','00000000-0000-4000-8000-000000000009','Цветы для Элджернона','Дэниел Киз','finished',5,'2026-04-01'),
+ ('sim4','00000000-0000-4000-8000-000000000009','Над пропастью во ржи','Джером Сэлинджер','finished',4.5,'2026-05-01'),
+ ('sim5','00000000-0000-4000-8000-000000000009','Очень длинное название книги, чтобы проверить перенос строк на узком экране','Автор с очень длинной фамилией Константинопольский','finished',4,'2026-06-01');
+insert into users(id,google_id,email,meta) values('00000000-0000-4000-8000-000000000019','g19','new@example.com','{"full_name":"Нина Новая"}');
+insert into profiles(id,display_name,locale) values('00000000-0000-4000-8000-000000000019','Нина Новая','ru');
+insert into sessions values('70aiMM-wwIf92Ig7yYmj6qJTQo-fYDMzXgzucXPEKpI','00000000-0000-4000-8000-000000000019','2030-01-01T00:00:00Z');

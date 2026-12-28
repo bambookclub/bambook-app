@@ -16,6 +16,7 @@ import { installText } from "@/lib/install";
 import { wish } from "@/lib/wish";
 import { mySharing, together } from "@/lib/together";
 import { setSharing, setShelf } from "../together/actions";
+import { similar } from "@/lib/similar";
 import { acceptFriend, removeFriend, takeRecommendation } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
@@ -65,6 +66,7 @@ export default async function Friends({ params, searchParams }: Props) {
       <h1>{t.friends}</h1>
       {(links.error || recs.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
       <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} text={installText(locale)} />
+      <p><Link className="button quiet wide" href={`/${locale}/similar`}>{similar[locale].title}</Link></p>
 
       <MaybeFriends locale={locale} supabase={supabase} />
 

@@ -156,17 +156,12 @@ try {
     equal(books("Назад после добавления").length, 1, "books");
   });
 
-  await task("a guest sees «sign in with Google», not «save»", async () => {
-    const guest = await browser.newContext(phone);
-    const p = await guest.newPage();
+  await task("a visitor is offered Google sign-in only, no guest entry", async () => {
+    const visitor = await browser.newContext(phone);
+    const p = await visitor.newPage();
     await p.goto(`${base}/ru`, { waitUntil: "networkidle" });
-    const enter = p.locator('form[action="/auth/guest"]');
-    for (const box of await enter.locator("input[type=checkbox]").all()) await box.check();
-    for (const list of await enter.locator("select[required]").all()) await list.selectOption({ index: 1 });
-    const [answer] = await Promise.all([p.waitForResponse((r) => r.url().endsWith("/auth/guest")), enter.getByRole("button").click()]);
-    // Over plain http WebKit drops the cookie, so the rest of this task is only for the others.
-    if (engine === "webkit") return equal(answer.status() < 400, true, "answered");
     await p.getByRole("button", { name: "Войти через Google" }).waitFor();
+    equal(await p.locator('form[action="/auth/guest"]').count(), 0, "guest forms");
   });
 } finally {
   await browser?.close();

@@ -66,13 +66,6 @@ export default async function Home({ params, searchParams }: Props) {
           {!user && <p className="muted signnote">{signNote[locale]} <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></p>}
         </form>
       )}
-      {canSignIn && !user && (
-        <form className="account" method="post" action="/auth/guest">
-          <input type="hidden" name="locale" value={locale} />
-          <button className="button quiet">{guest[locale].enter}</button>
-          <p className="muted signnote">{guest[locale].note}</p>
-        </form>
-      )}
       </div>
       </div>
       <div className="home-menu">

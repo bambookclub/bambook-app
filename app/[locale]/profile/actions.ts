@@ -25,7 +25,12 @@ export async function saveProfile(form: FormData) {
   const reads = form.get("langsShown") === "yes" ? { bb_langs: picked.length ? picked : [locale] } : {};
   const saved = await supabase.from("profiles").upsert({ id: user.id, display_name: name, locale }, { onConflict: "id" });
   const meta = await supabase.auth.updateUser({ data: { ...reads, bb_profile: { country, city: field(form, "city", 60), age, rules: rulesVersion, rulesAt: old?.rules === rulesVersion && old.rulesAt ? old.rulesAt : new Date().toISOString() } } });
-  if (saved.error || meta.error) redirect(`/${locale}/profile?error=1`);
+  // The registration form also asks whether readers with a similar taste may see this person.
+  const answer = form.get("similar");
+  const shared = !old && user.app_metadata?.provider !== "guest" && (answer === "yes" || answer === "no")
+    ? await supabase.from("sharing").upsert({ similar: answer === "yes" }, { onConflict: "user_id" })
+    : null;
+  if (saved.error || meta.error || shared?.error) redirect(`/${locale}/profile?error=1`);
   // An edit stays on the profile; the first registration goes on to where the person was heading.
   redirect(!asked && old?.rules === rulesVersion ? `/${locale}/profile` : safeNext(asked, locale));
 }

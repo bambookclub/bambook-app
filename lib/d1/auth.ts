@@ -77,6 +77,7 @@ export async function finishGoogle(db: Database, store: Store, request: { code: 
   const claims = JSON.parse(Buffer.from(id_token.split(".")[1], "base64url").toString()) as Claims;
   if (claims.aud !== process.env.GOOGLE_CLIENT_ID || !["https://accounts.google.com", "accounts.google.com"].includes(claims.iss)
     || claims.exp * 1000 < Date.now() || !claims.email_verified) throw new Error("google claims refused");
+  await clearGuests(db);
   const before = await currentUser(db, store);
   const user = await signedUp(db, claims, before?.app_metadata.provider === "guest" ? before.id : undefined);
   await openSession(db, store, user.id, DAYS);
@@ -91,21 +92,9 @@ async function openSession(db: Database, store: Store, id: string, days: number)
   store.set(SESSION, token, cookie(days * 86400));
 }
 
-// A browser keeps a cookie for 400 days at most. A guest has no other way back.
-const GUEST_DAYS = 400, GUESTS_A_DAY = 200;
-
-/** An account without Google: no email, one browser. False when too many were made today. */
-export async function startGuest(db: Database, store: Store, name: string, locale: string) {
-  // Guests nobody can return to any more are removed, with everything they had.
-  await run(db, "delete from users where google_id is null and json_extract(meta, '$.guest') = 1 and not exists (select 1 from sessions s where s.user_id = users.id and s.expires_at > ?)", new Date().toISOString());
-  const [{ n }] = await run(db, "select count(*) as n from users where json_extract(meta, '$.guest') = 1 and created_at > ?", new Date(Date.now() - 86400000).toISOString());
-  if (Number(n) >= GUESTS_A_DAY) return false;
-  const id = crypto.randomUUID();
-  await run(db, "insert into users (id, email, meta) values (?, ?, ?)", id, `${id}@guest.invalid`, JSON.stringify({ guest: true }));
-  await run(db, "insert into profiles (id, display_name, locale) values (?, ?, ?)", id, name, locale);
-  await openSession(db, store, id, GUEST_DAYS);
-  return true;
-}
+/** Guests nobody can return to any more are removed, with everything they had. */
+const clearGuests = (db: Database) =>
+  run(db, "delete from users where google_id is null and json_extract(meta, '$.guest') = 1 and not exists (select 1 from sessions s where s.user_id = users.id and s.expires_at > ?)", new Date().toISOString());
 
 /** What a guest added on this device follows them into the account they already had; the emptied guest goes. */
 async function takeOver(db: Database, guestId: string, id: string) {

@@ -19,6 +19,7 @@ import { rulesVersion, terms } from "@/lib/terms";
 import { reading, readingYear } from "@/lib/reading";
 import { recapWords, recapYear } from "@/lib/recap";
 import { langs, swap } from "@/lib/swap";
+import { similar } from "@/lib/similar";
 import { savePhoto, saveProfile } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; next?: string; members?: string }> };
@@ -112,6 +113,14 @@ export default async function Profile({ params, searchParams }: Props) {
             <label className="check"><input type="checkbox" name="adult" value="yes" required defaultChecked={Boolean(mine)} /> {t.adult}</label>
             <label className="check"><input type="checkbox" name="rules" value="yes" required /> {terms[locale].accept}</label>
           </>
+        )}
+        {!mine && !isGuest && (
+          <fieldset className="consent">
+            <legend>{similar[locale].register}</legend>
+            <p className="muted"><small>{similar[locale].hint}</small></p>
+            <label className="check"><input type="radio" name="similar" value="yes" required /> {similar[locale].yes}</label>
+            <label className="check"><input type="radio" name="similar" value="no" required /> {similar[locale].no}</label>
+          </fieldset>
         )}
         {mine && (
           <fieldset className="langs">

@@ -15,5 +15,5 @@ export const together: Record<Locale, Words> = {
 export async function mySharing(supabase: Awaited<ReturnType<typeof createClient>>, me: string) {
   const { data, error } = await supabase.from("sharing").select("*").eq("user_id", me).maybeSingle();
   // Books are private until the person chooses otherwise.
-  return error ? null : { counts: Boolean(data?.counts), ratings: Boolean(data?.ratings), shelf: (data?.shelf ?? "private") as "all" | "friends" | "private" };
+  return error ? null : { counts: Boolean(data?.counts), ratings: Boolean(data?.ratings), shelf: (data?.shelf ?? "private") as "all" | "friends" | "private", similar: data?.similar == null ? null : Boolean(data.similar) };
 }

@@ -1,4 +1,5 @@
 import { cleanRow } from "../clean.ts";
+import { named, sameAuthor } from "../same.ts";
 // The data layer over Cloudflare D1. D1 has no row level security, so WHO MAY SEE OR CHANGE A ROW IS
 // DECIDED HERE AND ONLY HERE. It answers the same calls the app made to Supabase ({ data, error }),
 // and repeats the rules of supabase/migrations. No imports: tests/d1-rules.test.mjs runs this file as it is.
@@ -75,7 +76,7 @@ const tables: Record<string, Table> = {
   notes: own("id user_id book_id kind body created_at", "id"),
   book_photos: own("book_id user_id data updated_at", "book_id"),
   reading_log: own("book_id user_id day pos total unit fresh created_at", "book_id day", { booleans: ["fresh"] }),
-  sharing: own("user_id counts ratings shelf", "user_id", { booleans: list("counts ratings") }),
+  sharing: own("user_id counts ratings shelf similar", "user_id", { booleans: list("counts ratings") }),
   reviews: own("book_id user_id title author body created_at", "book_id", { read: (me) => either(sql("reviews.user_id = ?", me), both(friends(me, "reviews.user_id"), sql("not exists (select 1 from books h where h.id = reviews.book_id and h.hidden = 1)"))) }),
   offers: own("book_id user_id kind price title author cover name lang country city everyone condition note reserved created_at", "book_id", {
     booleans: list("everyone reserved"),
@@ -414,6 +415,31 @@ const calls: Record<string, Call> = {
     const books = await run(db, sql("select id, title, author, cover, rating, finished_on from books where user_id = ? and status = 'finished' and (hidden = 0 or user_id = ?) order by finished_on is null, finished_on desc, title", reader, me));
     return { name: p.display_name, avatar: p.avatar, books };
   },
+  // Readers who answered yes and finished a book the caller has too. Nickname, titles, authors and covers
+  // only: no ratings, dates, photos or notes, and never a book its owner hid.
+  async similar_readers(db, me) {
+    const mine = await run(db, sql("select title, author, status from books where user_id = ?", me));
+    const has = new Map<string, Row[]>();
+    for (const b of mine) has.set(named(String(b.title)), [...(has.get(named(String(b.title))) ?? []), b]);
+    const held = (b: Row) => (has.get(named(String(b.title))) ?? []).find((m) => sameAuthor(m as never, b as never));
+    const not = unblocked(me, "s.user_id");
+    // Only people who chose a nickname themselves (the profile form), never a name taken from Google.
+    const rows = await run(db, sql(`select p.id, p.display_name as name, b.title, b.author, b.cover
+      from sharing s join users u on u.id = s.user_id join profiles p on p.id = s.user_id
+      join books b on b.user_id = s.user_id and b.status = 'finished' and b.hidden = 0
+      where s.similar = 1 and s.user_id <> ? and json_extract(u.meta, '$.guest') is not 1 and json_extract(u.meta, '$.bb_profile') is not null and ${not.sql}
+      order by b.rating is null, b.rating desc, b.finished_on desc`, me, ...not.args));
+    const readers = new Map<unknown, { id: unknown; name: unknown; shared: number; books: Row[] }>();
+    for (const r of rows) {
+      const g = readers.get(r.id) ?? { id: r.id, name: r.name, shared: 0, books: [] };
+      const m = held(r);
+      // Shared means read by both; a book only on the caller's wishlist shelf is not offered again either.
+      if (m) { if (m.status === "finished") g.shared++; }
+      else if (g.books.length < 12) g.books.push({ title: r.title, author: r.author, cover: r.cover });
+      readers.set(r.id, g);
+    }
+    return [...readers.values()].filter((g) => g.shared > 0).sort((a, b) => b.shared - a.shared).slice(0, 20);
+  },
   async friend_levels(db, me) {
     const f = friends(me, "b.user_id");
     const recent = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
@@ -551,7 +577,7 @@ const calls: Record<string, Call> = {
 
 // A guest keeps a private diary: nothing other readers could see or receive.
 const closedToGuests = ["friendships", "recommendations", "clubs", "club_members", "club_posts", "sharing", "reviews", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "wishes", "gifts", "feedback", "reactions"];
-const closedCalls = ["join_club", "opened_link", "block_reader"];
+const closedCalls = ["join_club", "opened_link", "block_reader", "similar_readers"];
 
 export function dataClient(db: Database, me: string | null, guest = false) {
   return {
