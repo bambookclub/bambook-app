@@ -59,7 +59,7 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
       <section>
         <h2>{install[locale].title}</h2>
         <ul className="cards">
-          <li><strong>Android</strong><p>{install[locale].android}</p></li>
+          <li><strong>Android</strong><p>{install[locale].android}</p><p>{install[locale].samsung}</p></li>
           <li><strong>iPhone</strong><p>{install[locale].iphone}</p></li>
         </ul>
       </section>
