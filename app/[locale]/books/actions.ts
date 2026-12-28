@@ -140,7 +140,7 @@ export async function updateBook(form: FormData) {
     .from("books")
     .update({
       status,
-      rating: ratings.includes(rating) ? rating : null,
+      rating: ratings.includes(rating) ? rating : (form.has("rating") ? null : book.rating),
       started_on: status === "reading" ? (book.started_on ?? today) : book.started_on,
       finished_on: status === "finished" ? readOn(field(form, "year", 4), book.finished_on, today, field(form, "month", 2)) : null,
       // Only when the database has the column and the list was on the page.

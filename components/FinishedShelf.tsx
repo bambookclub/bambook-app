@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useFormStatus } from "react-dom";
 import Cover from "./Cover";
 import { monthNames } from "@/lib/bulk";
 import Send from "./Send";
 
 export type Shelved = { id: string; title: string; author: string | null; cover?: string | null; notes?: number; year: string; genre: string; rating: number };
-type Words = { sort: string; added: string; year: string; author: string; genre: string; rating: string; title: string; none: string; detect: string; detectHint: string; covers: string; list: string; table: string; genreOne: string; yearCol: string; book: string };
+type Words = { sort: string; added: string; year: string; author: string; genre: string; rating: string; title: string; none: string; covers: string; list: string; table: string; genreOne: string; yearCol: string; book: string };
 const views = ["covers", "list", "table"] as const;
 type View = (typeof views)[number];
 const icons: Record<View, string> = {
@@ -18,16 +17,11 @@ const icons: Record<View, string> = {
 };
 const orders = ["added", "year", "author", "genre", "rating", "title"] as const;
 
-function Detect({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-  return <button className="button quiet" disabled={pending}>{pending ? "…" : label}</button>;
-}
-
 type Bulk = { words: { many: string; cancel: string; all: string; chosen: string; year: string; genre: string; apply: string; month: string }; genres?: [string, string][]; save: (form: FormData) => Promise<void> };
-type Props = { books: Shelved[]; locale: string; words: Words; add: { href: string; label: string }; detect?: (form: FormData) => Promise<void>; unread?: boolean; bulk: Bulk };
+type Props = { books: Shelved[]; locale: string; words: Words; add: { href: string; label: string }; unread?: boolean; bulk: Bulk };
 
 /** A shelf as covers, a list or a table, in the order the reader chooses; both choices are remembered on this device. */
-export default function FinishedShelf({ books, locale, words, add, detect, unread, bulk }: Props) {
+export default function FinishedShelf({ books, locale, words, add, unread, bulk }: Props) {
   // null: not choosing; otherwise the ticked books.
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const tick = (id: string) => setPicked((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
@@ -88,13 +82,6 @@ export default function FinishedShelf({ books, locale, words, add, detect, unrea
           ))}
         </div>
       </div>
-      {order === "genre" && detect && books.some((b) => !b.genre) && (
-        <form action={detect} className="detect">
-          <input type="hidden" name="locale" value={locale} />
-          <Detect label={words.detect} />
-          <p className="muted"><small>{words.detectHint}</small></p>
-        </form>
-      )}
       {view !== "covers" && !picked && <p><Link className="button quiet" href={add.href}>+ {add.label}</Link></p>}
       {view === "covers" && groups.map(([name, list], i) => (
         <section key={`${order}-${i}`}>

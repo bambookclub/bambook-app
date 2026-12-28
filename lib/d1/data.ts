@@ -534,6 +534,11 @@ const calls: Record<string, Call> = {
     return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from reactions r join books b on b.id = r.book_id
       join push_subscriptions s on s.user_id = b.user_id where r.book_id = ? and r.from_id = ? and ${wants("s.user_id", "reactions")}`, p_book, me));
   },
+  // A friend's phones, only when a recommendation from me really waits for them.
+  async push_targets_recommend(db, me, { p_to }) {
+    return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from recommendations r
+      join push_subscriptions s on s.user_id = r.to_id where r.from_id = ? and r.to_id = ? and ${wants("s.user_id", "friends")} group by s.endpoint`, me, p_to));
+  },
   // The owner's phones, only for someone who really opened the owner's link.
   async push_targets_link(db, me, { p_owner }) {
     return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from link_visits v

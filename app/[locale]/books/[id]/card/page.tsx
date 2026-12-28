@@ -10,7 +10,7 @@ import { shelf } from "@/lib/shelf";
 
 export default async function Card({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { id, locale: raw } = await params;
-  const { supabase, locale } = await requireUser(raw);
+  const { supabase, user, locale } = await requireUser(raw);
   const w = shelf[locale];
   const { data: row } = await supabase.from("books").select("*").eq("id", id).maybeSingle();
   if (!row) notFound();
@@ -49,7 +49,7 @@ export default async function Card({ params }: { params: Promise<{ locale: strin
         )}
         <p className="brand">BamBookClub</p>
       </article>
-      <Story supabase={supabase} locale={locale} book={book} />
+      <Story supabase={supabase} locale={locale} user={user.id} book={book} />
       <p><Link className="button quiet wide" href={`/${locale}/books/add`}>{w.addBook}</Link></p>
       <p className="center"><Link href={`/${locale}/books/${book.id}?tab=notes`}>{w.note}</Link></p>
     </main>

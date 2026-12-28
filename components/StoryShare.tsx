@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-type Story = { title: string; author: string; rating: number; done: string; cover: string; colour: string; panda: string; count: string };
-type Props = Story & { label: string; copied: string };
+export type StoryData = { title: string; author: string; rating: number; done: string; cover: string; colour: string; panda: string; count: string };
+type Story = StoryData;
+type Props = Story & { label: string; copied: string; text?: string };
 
 export const load = (src: string) =>
   new Promise<HTMLImageElement | null>((resolve) => {
@@ -132,11 +133,11 @@ async function draw(s: Story): Promise<Blob | null> {
 }
 
 /** The picture goes to the phone's share menu; returns the link when it had to be copied instead. */
-export async function sendPicture(file: File | null, title: string) {
+export async function sendPicture(file: File | null, title: string, note = "") {
   // The app's front page; it opens in the receiver's own language.
   const url = window.location.origin;
   try {
-    if (file && navigator.canShare?.({ files: [file] })) return void (await navigator.share({ files: [file], text: url }));
+    if (file && navigator.canShare?.({ files: [file] })) return void (await navigator.share({ files: [file], text: note ? `${note}\n${url}` : url }));
     if (navigator.share) return void (await navigator.share({ title, url }));
     // A computer without a share menu: keep the picture and copy the link.
     if (file) {
@@ -153,7 +154,7 @@ export async function sendPicture(file: File | null, title: string) {
   return url;
 }
 
-export default function StoryShare({ label, copied, ...story }: Props) {
+export default function StoryShare({ label, copied, text, ...story }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState("");
   const { title, author, rating, done, cover, colour, panda, count } = story;
@@ -169,7 +170,7 @@ export default function StoryShare({ label, copied, ...story }: Props) {
   }, [title, author, rating, done, cover, colour, panda, count]);
 
   async function share() {
-    const url = await sendPicture(file, title);
+    const url = await sendPicture(file, title, text);
     if (url) setLink(url);
   }
 

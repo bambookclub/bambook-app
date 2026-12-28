@@ -1,5 +1,6 @@
 "use server";
 
+import { notify } from "@/lib/push";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { field, isId } from "@/lib/forms";
@@ -63,6 +64,7 @@ export async function recommend(form: FormData) {
   const { error } = await supabase
     .from("recommendations")
     .insert({ to_id: other, title: book.title, author: book.author, message: field(form, "message", 1000) || null });
+  if (!error) await notify(supabase, "push_targets_recommend", { p_to: other }, "recommend", "/friends", book.title);
   redirect(`${back}?${error ? "error=1" : "sent=1"}`);
 }
 

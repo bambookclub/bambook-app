@@ -10,11 +10,9 @@ import { bulkWords } from "@/lib/bulk";
 import { recapWords, recapYear } from "@/lib/recap";
 import { aiReady } from "@/lib/ai";
 import { genreName, genres, isGenre, sortWords } from "@/lib/genres";
-import { detectGenres } from "./genres";
+import AutoGenres from "@/components/AutoGenres";
 import NavBar from "@/components/NavBar";
-import RateSheet from "@/components/RateSheet";
 import Reader from "@/components/Reader";
-import ReadTimer from "@/components/ReadTimer";
 import ShelfSearch from "@/components/ShelfSearch";
 import { extra } from "@/lib/extra";
 import { pace } from "@/lib/pace";
@@ -23,12 +21,13 @@ import { noteCounts, notesTitle } from "@/lib/notes";
 import { avatars, names } from "@/lib/people";
 import { withPhotos } from "@/lib/photos";
 import { reading, readingYear } from "@/lib/reading";
+import { timerWords } from "@/lib/timer";
 import { swapNews } from "@/lib/offers";
 import { about } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import { swap } from "@/lib/swap";
 import { shelf } from "@/lib/shelf";
-import { editMany, finishBook, saveGoal, saveMinutes } from "./actions";
+import { editMany, saveGoal } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string; added?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null; rating: number | null; genre?: string | null };
@@ -85,13 +84,7 @@ export default async function Books({ params, searchParams }: Props) {
             <small>{w.now}</small>
             <h2>{b.title}</h2>
             {b.author && <p className="muted">{b.author}</p>}
-            <ReadTimer locale={locale} id={b.id} reading save={saveMinutes} />
-            <form action={finishBook}>
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="id" value={b.id} />
-              <RateSheet open={w.finish} title={b.title} author={b.author ?? undefined} cover={b.cover ?? undefined} hint={w.five} done={w.done} close={w.close} star={w.star} />
-            </form>
-            <p><Link className="button quiet wide" href={`/${locale}/books/${b.id}`}>{pace[locale].mark}</Link></p>
+            <p><Link className="button quiet wide" href={`/${locale}/books/${b.id}`}>{timerWords[locale].title}</Link></p>
           </div>
         </section>
       ))}
@@ -113,8 +106,6 @@ export default async function Books({ params, searchParams }: Props) {
           labels={rows.map(({ status, list }) => `${t.statuses[status]} · ${list.length}`)}
           panels={rows.map(({ status, list }) => (
             <FinishedShelf key={status} bulk={{ words: bulkWords[locale], save: editMany, genres: books.some((b) => "genre" in b) ? genres.map((g): [string, string] => [g, genreName(locale, g)]) : undefined }} unread={status !== "finished"} locale={locale} words={sortWords[locale]} add={{ href: `/${locale}/books/add`, label: w.addBook }}
-              // Genres need the database column and the AI, which only the Cloudflare site has.
-              detect={aiReady() && books.some((b) => "genre" in b) ? detectGenres : undefined}
               books={list.map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, notes: notes.get(b.id), year: b.finished_on?.slice(0, 4) ?? "", genre: isGenre(b.genre) ? genreName(locale, b.genre) : "", rating: status === "finished" ? Number(b.rating ?? 0) : 0 }))} />
           ))}
         />
@@ -122,6 +113,8 @@ export default async function Books({ params, searchParams }: Props) {
       </ShelfSearch>
 
       <AutoCovers locale={locale} ids={books.filter((b) => !b.cover).map((b) => b.id)} />
+
+      {aiReady() && <AutoGenres locale={locale} ids={books.filter((b) => b.genre === null).map((b) => b.id)} />}
 
       <NavBar locale={locale} supabase={supabase} user={user} here="books" news={news.count} />
     </main>

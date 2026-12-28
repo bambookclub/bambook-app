@@ -9,6 +9,8 @@ import { conditions, type Condition, type Kind } from "@/lib/swap";
 type Words = { book: string; price: string; contact: string; contactHint: string; publish: string; lang: string; country: string; city: string; who: string; everyone: string; friends: string; condition: string; conditions: Record<Condition, string>; note: string; photo: string; photoDone: string; optional: string; kinds: Record<Kind, string> };
 type Place = { list: { code: string; label: string; english: string }[]; country: string; city: string };
 
+const contactExample: Record<string, string> = { uk: "@нік у Telegram, телефон або пошта", pl: "@nick w Telegramie, telefon lub e-mail", en: "Telegram @name, phone or email", ru: "@ник в Telegram, телефон или почта", de: "Telegram @Name, Telefon oder E-Mail", fr: "@pseudo Telegram, téléphone ou e-mail" };
+
 /** Book, what to do with it, and how friends can reach the owner. The price shows only when selling. */
 export default function OfferForm({ action, locale, books, chosen, contact, place, languages, other, w }: { action: (form: FormData) => void; locale: string; books: { id: string; title: string }[]; chosen?: string; contact: string; place: Place; languages: { code: string; label: string }[]; other: { title: string; author: string }; w: Words }) {
   const [kind, setKind] = useState<Kind>("give");
@@ -57,7 +59,7 @@ export default function OfferForm({ action, locale, books, chosen, contact, plac
         {[true, false].map((v) => <button key={String(v)} type="button" aria-selected={everyone === v} onClick={() => setEveryone(v)}>{v ? w.everyone : w.friends}</button>)}
       </div>
       <input type="hidden" name="everyone" value={everyone ? "yes" : "no"} />
-      <label>{w.contact} ({w.optional})<input name="contact" maxLength={100} defaultValue={contact} /></label>
+      <label>{w.contact} ({w.optional})<input name="contact" maxLength={100} defaultValue={contact} placeholder={contactExample[locale]} /></label>
       <p className="muted"><small>{w.contactHint}</small></p>
       <button className="button">{w.publish}</button>
     </form>
