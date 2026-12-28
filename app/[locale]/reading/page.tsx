@@ -1,14 +1,24 @@
 import Back from "@/components/Back";
 import Cover from "@/components/Cover";
+import Goal from "@/components/Goal";
+import YearView from "@/components/YearView";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { marks } from "@/lib/marks";
-import { pace, steps } from "@/lib/pace";
+import { hub, pace, steps } from "@/lib/pace";
+import { top } from "@/lib/diary";
+import { timerWords } from "@/lib/timer";
+import { reading, readingYear } from "@/lib/reading";
+import { recapWords, recapYear } from "@/lib/recap";
+import { avatars, friendIds, names as people } from "@/lib/people";
+import { social } from "@/lib/social";
+import { mySharing } from "@/lib/together";
+import { saveGoal } from "../books/actions";
 import { requireUser } from "@/lib/session";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ m?: string }> };
 
-/** A month of reading: the cover of what was read, on the day it was read. */
+/** Everything about one's reading: the clock, the month, the goal, the year and the top ten. */
 export default async function Reading({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const w = pace[locale];
@@ -21,7 +31,17 @@ export default async function Reading({ params, searchParams }: Props) {
   const month = /^20\d\d-(0[1-9]|1[0-2])$/.test(asked) && asked <= today.slice(0, 7) ? asked : today.slice(0, 7);
   const [year, number] = month.split("-").map(Number);
   const other = (by: number) => new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
-  const { data: books } = await supabase.from("books").select("id, title, author, cover");
+  const { data: books } = await supabase.from("books").select("id, title, author, cover, status, finished_on");
+  const finished = (books ?? []).filter((b) => b.status === "finished");
+  const counted = readingYear(finished.map((b) => b.finished_on));
+  // Friends who count books together, the reader among them.
+  const [sharing, friends] = await Promise.all([mySharing(supabase, user.id), friendIds(supabase, user.id)]);
+  const counts = sharing?.counts ? (await supabase.rpc("reading_counts")).data : null;
+  const ids = [user.id, ...friends];
+  const [who, photos] = await Promise.all([people(supabase, ids), avatars(supabase, ids)]);
+  const ranking = ((counts ?? []) as { user_id: string; this_year: number }[])
+    .map((c) => ({ id: c.user_id, name: who.get(c.user_id) ?? social[locale].reader, photo: photos.get(c.user_id), books: c.this_year, me: c.user_id === user.id, href: c.user_id === user.id ? undefined : `/${locale}/friends/${c.user_id}` }))
+    .sort((a, b) => b.books - a.books);
   const here = steps(all ?? []).filter((m) => m.day.startsWith(month));
   const days = new Map<string, typeof here>();
   for (const m of here) days.set(m.day, [...(days.get(m.day) ?? []), m]);
@@ -34,8 +54,11 @@ export default async function Reading({ params, searchParams }: Props) {
 
   return (
     <main>
-      <Back href={`/${locale}/books`} />
-      <h1>{w.title}</h1>
+      <Back href={`/${locale}`} />
+      <h1>{hub[locale]}</h1>
+      <p><Link className="button quiet wide" href={`/${locale}/timer`}>{timerWords[locale].title}</Link></p>
+      <p><Link className="button quiet wide" href={`/${locale}/books/top`}>{top[locale].title}</Link></p>
+      <h2>{w.title}</h2>
       <nav className="month">
         <Link href={`/${locale}/reading?m=${other(-1)}`} replace aria-label={other(-1)}>‹</Link>
         <b>{name}</b>
@@ -57,6 +80,9 @@ export default async function Reading({ params, searchParams }: Props) {
       {here.length > 0
         ? <p><b>{w.days.replace("{n}", String(days.size))}</b><br />{pages > 0 && w.monthDays.replace("{n}", String(pages))}</p>
         : !all?.length && <p className="muted">{w.empty}</p>}
+      <Goal locale={locale} goal={Number(user.user_metadata?.bb_goal) || 0} done={counted.total} action={saveGoal} />
+      <YearView locale={locale} name={who.get(user.id) ?? reading[locale].you} months={counted.months} total={counted.total} level={counted.level} ranking={ranking} only="year" />
+      <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>
       <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );

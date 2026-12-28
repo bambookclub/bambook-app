@@ -216,7 +216,7 @@ export async function saveGoal(form: FormData) {
   const goal = Math.min(999, Math.max(0, Math.round(Number(form.get("goal")) || 0)));
   const { error } = await supabase.auth.updateUser({ data: { bb_goal: goal } });
   if (error) redirect(`/${locale}/books?error=1`);
-  revalidatePath(`/${locale}/books`);
+  revalidatePath(`/${locale}/reading`);
 }
 
 export async function deleteBook(form: FormData) {

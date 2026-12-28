@@ -3,7 +3,7 @@ import NavBar from "@/components/NavBar";
 import Link from "next/link";
 import { account } from "@/lib/account";
 import { guest } from "@/lib/guest";
-import { diary, top } from "@/lib/diary";
+import { diary } from "@/lib/diary";
 import { isOwner } from "@/lib/admin";
 import CodeCard from "@/components/CodeCard";
 import { invite, readerCode } from "@/lib/invite";
@@ -14,13 +14,10 @@ import PhotoPicker from "@/components/PhotoPicker";
 import Reader from "@/components/Reader";
 import YearView from "@/components/YearView";
 import type { ReactNode } from "react";
-import { avatars, friendIds, names as people } from "@/lib/people";
-import { social } from "@/lib/social";
-import { mySharing } from "@/lib/together";
 import { rulesVersion, terms } from "@/lib/terms";
 import { reading, readingYear } from "@/lib/reading";
-import { recapWords, recapYear } from "@/lib/recap";
 import { langs, swap } from "@/lib/swap";
+import { social } from "@/lib/social";
 import { similar } from "@/lib/similar";
 import { savePhoto, saveProfile } from "./actions";
 
@@ -46,22 +43,12 @@ export default async function Profile({ params, searchParams }: Props) {
   const tongues = new Intl.DisplayNames([locale], { type: "language" });
   const reads = (user.user_metadata?.bb_langs as string[] | undefined) ?? [locale];
 
-  // The year in books, only once the profile and the current rules are accepted.
+  // The panda level beside the photo, only once the profile and the current rules are accepted.
   const done = mine?.rules === rulesVersion;
   let year = null;
   if (done) {
-    const [books, sharing, friends] = await Promise.all([
-      supabase.from("books").select("finished_on").eq("status", "finished"),
-      mySharing(supabase, user.id),
-      friendIds(supabase, user.id),
-    ]);
-    const counts = sharing?.counts ? (await supabase.rpc("reading_counts")).data : null;
-    const ids = [user.id, ...friends];
-    const [who, photos] = await Promise.all([people(supabase, ids), avatars(supabase, ids)]);
-    const ranking = ((counts ?? []) as { user_id: string; this_year: number }[])
-      .map((r) => ({ id: r.user_id, name: who.get(r.user_id) ?? social[locale].reader, photo: photos.get(r.user_id), books: r.this_year, me: r.user_id === user.id, href: r.user_id === user.id ? undefined : `/${locale}/friends/${r.user_id}` }))
-      .sort((a, b) => b.books - a.books);
-    year = { ...readingYear((books.data ?? []).map((b) => b.finished_on)), ranking, failed: Boolean(books.error) };
+    const books = await supabase.from("books").select("finished_on").eq("status", "finished");
+    year = { ...readingYear((books.data ?? []).map((b) => b.finished_on)), failed: Boolean(books.error) };
   }
 
   // The camera badge sits on the avatar; hidden until the database has the photo column.
@@ -88,11 +75,9 @@ export default async function Profile({ params, searchParams }: Props) {
       )}
       {error && <p role="alert">{diary[locale].error}</p>}
       {year?.failed && <p role="alert">{diary[locale].error}</p>}
-      {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={year.ranking} edit={editable} />}
+      {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={[]} edit={editable} only="head" />}
       {!year && mine && <div className="who">{editable(<Reader big name={name || "?"} photo={avatar} level={-1} />)}</div>}
       {done && !isGuest && <CodeCard label={invite[locale].code} code={readerCode(user.id)} text={invite[locale].codeShare.replace("{n}", readerCode(user.id))} send={invite[locale].codeSend} copied={social[locale].copied} />}
-      {year && <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>}
-      {done && <p><Link className="button quiet wide" href={`/${locale}/books/top`}>{top[locale].title}</Link></p>}
       <details className="edit" open={!done || Boolean(error)}>
         <summary className="button quiet wide">{t.edit}</summary>
       <form action={saveProfile} className="stack">

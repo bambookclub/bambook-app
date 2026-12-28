@@ -7,22 +7,23 @@ import { levelFor, medalHint, nextAt, reading } from "@/lib/reading";
 
 export type Ranked = { id: string; name: string; photo?: string; books: number; me: boolean; href?: string };
 
-type Props = { locale: Locale; name: string; photo?: string; months: number[]; total: number; level: number; ranking: Ranked[]; edit?: (reader: ReactNode) => ReactNode };
+type Props = { locale: Locale; name: string; photo?: string; months: number[]; total: number; level: number; ranking: Ranked[]; edit?: (reader: ReactNode) => ReactNode; only?: "head" | "year" };
 
-export default function YearView({ locale, name, photo, months, total, level, ranking, edit = (reader) => reader }: Props) {
+export default function YearView({ locale, name, photo, months, total, level, ranking, edit = (reader) => reader, only }: Props) {
   const t = reading[locale];
   const next = nextAt.findIndex((n) => total < n);
   const hint = next >= 0 && level < 4 ? t.toNext.replace("{n}", String(nextAt[next] - total)).replace("{level}", t.levels[next]) : "";
   return (
     <>
-      <div className="who">
+      {only !== "year" && <div className="who">
         {edit(<Reader big name={name} photo={photo} level={level} label={t.levels[level]} />)}
         <div>
           <strong>{level >= 0 ? t.levels[level] : name}</strong>
           <span>{t.books.replace("{n}", String(total))}</span>
           <span>{level < 0 ? t.first : hint}</span>
         </div>
-      </div>
+      </div>}
+      {only !== "head" && <>
       <h2>{t.year}</h2>
       {/* All five medals: the ones earned in colour, the rest still pale. */}
       <ol className="medals">
@@ -54,6 +55,7 @@ export default function YearView({ locale, name, photo, months, total, level, ra
           </ol>
         </section>
       )}
+      </>}
     </>
   );
 }

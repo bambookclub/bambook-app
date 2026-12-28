@@ -35,6 +35,9 @@ export function logDay(value: string, now = Date.now()) {
   return /^\d{4}-\d\d-\d\d$/.test(value) && value >= at(-366) && value <= at(1) ? value : at(0);
 }
 
+/** The name of the one place for everything about reading. */
+export const hub: Record<string, string> = { uk: "Читання", pl: "Czytanie", en: "Reading", ru: "Чтение", de: "Lesen", fr: "Lecture" };
+
 const keys = "title mark pages percent where total save at stopped today plus left days monthDays first open empty begun".split(" ");
 type Words = Record<"title" | "mark" | "pages" | "percent" | "where" | "total" | "save" | "at" | "stopped" | "today" | "plus" | "left" | "days" | "monthDays" | "first" | "open" | "empty" | "begun", string>;
 const words = (v: string) => Object.fromEntries(v.split("|").map((s, i) => [keys[i], s])) as Words;

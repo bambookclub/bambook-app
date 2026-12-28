@@ -6,7 +6,6 @@ import AutoCovers from "@/components/AutoCovers";
 import BookTabs from "@/components/BookTabs";
 import Cover from "@/components/Cover";
 import FinishedShelf from "@/components/FinishedShelf";
-import Goal from "@/components/Goal";
 import { bulkWords } from "@/lib/bulk";
 import { recapWords, recapYear } from "@/lib/recap";
 import { aiReady } from "@/lib/ai";
@@ -16,7 +15,6 @@ import NavBar from "@/components/NavBar";
 import Reader from "@/components/Reader";
 import ShelfSearch from "@/components/ShelfSearch";
 import { extra } from "@/lib/extra";
-import { pace } from "@/lib/pace";
 import { diary } from "@/lib/diary";
 import { noteCounts, notesTitle } from "@/lib/notes";
 import { avatars, names } from "@/lib/people";
@@ -28,7 +26,7 @@ import { about } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import { swap } from "@/lib/swap";
 import { shelf } from "@/lib/shelf";
-import { editMany, saveGoal } from "./actions";
+import { editMany } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string; added?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null; rating: number | null; genre?: string | null };
@@ -99,8 +97,6 @@ export default async function Books({ params, searchParams }: Props) {
         </section>
       ))}
 
-      {books.length > 0 && <p><Link className="button quiet wide" href={`/${locale}/reading`}>{pace[locale].open}</Link></p>}
-      {books.length > 0 && <Goal locale={locale} goal={Number(user.user_metadata?.bb_goal) || 0} done={thisYear} action={saveGoal} />}
 
       {/* Offered around New Year, when people look back. */}
       {[11, 0].includes(new Date().getMonth()) && books.some((b) => b.finished_on?.startsWith(String(recapYear()))) && (

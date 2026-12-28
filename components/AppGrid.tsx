@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { diary } from "@/lib/diary";
-import { pace } from "@/lib/pace";
+import { hub } from "@/lib/pace";
 import type { Locale } from "@/lib/i18n";
 import { profileWords } from "@/lib/profile";
 import { social } from "@/lib/social";
@@ -22,7 +22,7 @@ export default function AppGrid({ locale, signedIn, canSignIn }: { locale: Local
     ["swap", "swap", swap[locale].title],
     ["friends", "friends", social[locale].friends],
     ["clubs", "clubs", social[locale].clubs],
-    ["days", "reading", pace[locale].open],
+    ["days", "reading", hub[locale]],
     ["profile", "profile", profileWords[locale].title],
   ] as const;
   return (
