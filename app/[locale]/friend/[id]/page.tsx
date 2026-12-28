@@ -7,6 +7,8 @@ import { about } from "@/lib/profile";
 import { social } from "@/lib/social";
 import { maybe } from "@/lib/maybe";
 import { install } from "@/lib/install";
+import { extra } from "@/lib/extra";
+import InstallApp from "@/components/InstallApp";
 import { notify } from "@/lib/push";
 import { mySharing, together } from "@/lib/together";
 import { createClient, googleEnabled } from "@/lib/supabase/server";
@@ -58,6 +60,7 @@ export default async function Invitation({ params }: { params: Promise<{ locale:
       )}
       <section>
         <h2>{install[locale].title}</h2>
+        <InstallApp label={extra[locale].install} iphone={extra[locale].iphone} />
         <ul className="cards">
           <li><strong>Android</strong><p>{install[locale].android}</p><p>{install[locale].samsung}</p></li>
           <li><strong>iPhone</strong><p>{install[locale].iphone}</p></li>
