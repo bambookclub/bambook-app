@@ -43,7 +43,7 @@ export default async function Profile({ params, searchParams }: Props) {
   const tongues = new Intl.DisplayNames([locale], { type: "language" });
   const reads = (user.user_metadata?.bb_langs as string[] | undefined) ?? [locale];
 
-  // The panda level beside the photo, only once the profile and the current rules are accepted.
+  // The panda level, the medals and the months, only once the profile and the current rules are accepted.
   const done = mine?.rules === rulesVersion;
   let year = null;
   if (done) {
@@ -75,7 +75,7 @@ export default async function Profile({ params, searchParams }: Props) {
       )}
       {error && <p role="alert">{diary[locale].error}</p>}
       {year?.failed && <p role="alert">{diary[locale].error}</p>}
-      {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={[]} edit={editable} only="head" />}
+      {year && <YearView locale={locale} name={name || reading[locale].you} photo={photo?.data?.avatar ?? undefined} months={year.months} total={year.total} level={year.level} ranking={[]} edit={editable} />}
       {!year && mine && <div className="who">{editable(<Reader big name={name || "?"} photo={avatar} level={-1} />)}</div>}
       {done && !isGuest && <CodeCard label={invite[locale].code} code={readerCode(user.id)} text={invite[locale].codeShare.replace("{n}", readerCode(user.id))} send={invite[locale].codeSend} copied={social[locale].copied} />}
       <details className="edit" open={!done || Boolean(error)}>
