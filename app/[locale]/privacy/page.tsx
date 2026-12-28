@@ -1,10 +1,17 @@
+import type { Metadata } from "next";
 import Back from "@/components/Back";
+import { alternates } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
 import { isLocale } from "@/lib/i18n";
 import { leave } from "@/lib/leave";
 import { contact, privacy } from "@/lib/privacy";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return isLocale(locale) ? { title: `${account[locale].privacy} — BamBookClub`, alternates: alternates(locale, "/privacy") } : {};
+}
 
 export default async function Privacy({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

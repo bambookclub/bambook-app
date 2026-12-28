@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { alternates } from "@/lib/seo";
 import Socials from "@/components/Socials";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
@@ -31,6 +33,11 @@ type Props = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ auth?: string }>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return isLocale(locale) ? { alternates: alternates(locale) } : {};
+}
 
 export default async function Home({ params, searchParams }: Props) {
   const { locale } = await params;

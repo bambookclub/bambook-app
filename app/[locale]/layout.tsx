@@ -26,7 +26,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: t.title,
     description: t.description,
     openGraph: { type: "website", siteName: "BamBookClub", title: t.title, description: t.description, images: [{ url: "/og.png", width: 1200, height: 630 }] },
-    alternates: { canonical: `/${locale}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) },
     icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
   };
 }

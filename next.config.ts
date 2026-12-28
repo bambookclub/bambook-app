@@ -10,7 +10,7 @@ const config: NextConfig = {
     const to = `${home}/:path*`;
     // The copy still deployed on Vercel sends everyone home.
     if (process.env.VERCEL) return [{ source: "/:path*", destination: to, permanent: false }];
-    return oldHosts.map((host) => ({ source: "/:path*", has: [{ type: "host" as const, value: host }], destination: to, permanent: false }));
+    return oldHosts.map((host) => ({ source: "/:path*", has: [{ type: "host" as const, value: host }], destination: to, permanent: true }));
   },
   async headers() {
     return [{ source: "/(.*)", headers: [
