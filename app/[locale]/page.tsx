@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { alternates } from "@/lib/seo";
+import { intro } from "@/lib/intro";
 import Socials from "@/components/Socials";
 import { notFound } from "next/navigation";
 import { account } from "@/lib/account";
@@ -82,7 +83,7 @@ export default async function Home({ params, searchParams }: Props) {
       <InstallApp label={extra[locale].install} iphone={extra[locale].iphone} />
       <Socials />
       </div>
-      <footer className="legal"><Link href={`/${locale}/rules`}>{terms[locale].title}</Link><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
+      <footer className="legal"><Link href={`/${locale}/about`}>{intro[locale].name}</Link><Link href={`/${locale}/rules`}>{terms[locale].title}</Link><Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></footer>
     </main>
   );
 }
