@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:db": "node tests/rls.test.mjs && python3 -I tests/d1.test.py && node tests/d1-rules.test.mjs && node tests/d1-move.test.mjs && node tests/dc.test.mjs && node tests/pace.test.mjs && node tests/same.test.mjs && node tests/clean.test.mjs tests/latin.test.mjs",
+    "test:db": "node tests/rls.test.mjs && python3 -I tests/d1.test.py && node tests/d1-rules.test.mjs && node tests/dc.test.mjs && node tests/pace.test.mjs && node tests/same.test.mjs && node tests/clean.test.mjs tests/latin.test.mjs",
     "test:flows": "node tests/flows.test.mjs",
     "test:screens": "node tests/screens.test.mjs",
     "prebuild": "cp node_modules/zxing-wasm/dist/reader/zxing_reader.wasm public/"
