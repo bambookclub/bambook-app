@@ -30,10 +30,10 @@ export default async function Friends({ params, searchParams }: Props) {
   const asked = await searchParams;
   const v = invite[locale];
   // A friend's code typed into the box. Limited, so codes cannot be tried one after another.
-  const code = String(asked.code ?? "").toLowerCase().replace(/[^0-9a-f]/g, "").slice(0, 8);
-  const found = asked.code !== undefined && (await allowed("WRITES", `code:${user.id}`))
-    ? ((await supabase.rpc("find_code", { p_code: code })).data as { id: string; name: string; avatar: string | null }[] | null)?.[0]
-    : undefined;
+  const code = String(asked.code ?? "").toLowerCase().replace(/\D/g, "");
+  const found = asked.code !== undefined && (await allowed("CODES", `code:${user.id}`))
+    ? ((await supabase.rpc("find_code", { p_code: code })).data as { id: string; name: string; avatar: string | null }[] | null) ?? []
+    : [];
   const [links, recs] = await Promise.all([
     supabase.from("friendships").select("requester_id, addressee_id, accepted").order("created_at"),
     supabase.from("recommendations").select("id, from_id, title, author, message").eq("to_id", user.id).order("created_at", { ascending: false }),
@@ -82,18 +82,17 @@ export default async function Friends({ params, searchParams }: Props) {
         <ShareButton path={`/${locale}/friend/${user.id}`} title="BamBookClub" label={t.inviteFriend} copied={t.copied} text={inviteText(locale, "friend")} />
         <CodeCard label={v.code} code={readerCode(user.id)} text={v.codeShare.replace("{n}", readerCode(user.id))} send={v.codeSend} copied={t.copied} />
         <form method="get" className="row find-code">
-          <input name="code" required maxLength={9} autoCapitalize="characters" autoComplete="off" placeholder={v.codeAsk} aria-label={v.codeAsk} />
+          <input name="code" required maxLength={7} inputMode="numeric" autoComplete="off" placeholder={v.codeAsk} aria-label={v.codeAsk} />
           <button className="button quiet">{v.find}</button>
         </form>
-        {asked.code !== undefined && !found && <p role="status">{v.nobody}</p>}
-        {found && !list.some((f) => f.other === found.id) && (
-          <form action={requestFriend} className="stack">
-            {hidden(found.id)}
-            <p className="person"><Reader name={found.name} photo={found.avatar ?? undefined} level={-1} /><strong>{found.name}</strong></p>
+        {asked.code !== undefined && found.length === 0 && <p role="status">{v.nobody}</p>}
+        {found.map((reader) => list.some((f) => f.other === reader.id) ? <p key={reader.id} role="status">{reader.name} ✓</p> : (
+          <form key={reader.id} action={requestFriend} className="stack">
+            {hidden(reader.id)}
+            <p className="person"><Reader name={reader.name} photo={reader.avatar ?? undefined} level={-1} /><strong>{reader.name}</strong></p>
             <button className="button quiet wide">{t.addFriend}</button>
           </form>
-        )}
-        {found && list.some((f) => f.other === found.id) && <p role="status">{found.name} ✓</p>}
+        ))}
       </section>
 
       <MaybeFriends locale={locale} supabase={supabase} />

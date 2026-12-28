@@ -415,13 +415,13 @@ const calls: Record<string, Call> = {
     const books = await run(db, sql("select id, title, author, cover, rating, finished_on from books where user_id = ? and status = 'finished' and (hidden = 0 or user_id = ?) order by finished_on is null, finished_on desc, title", reader, me));
     return { name: p.display_name, avatar: p.avatar, books };
   },
-  // The reader behind a short code: the first eight letters of the account number. Nothing when unsure.
+  // Readers behind a six-digit code (see readerCode). Two can share one, so all of them are returned.
   async find_code(db, me, { p_code }) {
-    if (!/^[0-9a-f]{8}$/.test(p_code)) return [];
+    if (!/^[0-9]{6}$/.test(p_code)) return [];
+    const number = Array.from({ length: 8 }, (_, i) => `(instr('0123456789abcdef', substr(u.id, ${i + 1}, 1)) - 1) * ${16 ** (7 - i)}`).join(" + ");
     const not = unblocked(me, "u.id");
-    const rows = await run(db, sql(`select u.id, p.display_name as name, p.avatar from users u join profiles p on p.id = u.id
-      where u.id like ? and u.id <> ? and json_extract(u.meta, '$.guest') is not 1 and ${not.sql} limit 2`, `${p_code}-%`, me, ...not.args));
-    return rows.length === 1 ? rows : [];
+    return run(db, sql(`select u.id, p.display_name as name, p.avatar from users u join profiles p on p.id = u.id
+      where (${number}) % 1000000 = ? and u.id <> ? and json_extract(u.meta, '$.guest') is not 1 and ${not.sql} limit 5`, Number(p_code), me, ...not.args));
   },
   // Readers who answered yes and finished a book the caller has too. Nickname, titles, authors and covers
   // only: no ratings, dates, photos or notes, and never a book its owner hid.

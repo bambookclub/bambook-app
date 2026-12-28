@@ -29,5 +29,5 @@ export const invite: Record<Locale, Words> = {
 /** An invitation says who is inviting and to what, then how to put the app on the phone. */
 export const inviteText = (locale: string, kind: "friend" | "app") => `${(invite[locale as Locale] ?? invite.en)[kind]}\n\n${installText(locale)}`;
 
-/** The reader's short code: the start of their account number, so nothing new is stored. */
-export const readerCode = (id: string) => `${id.slice(0, 4)}-${id.slice(4, 8)}`.toUpperCase();
+/** The reader's short code: six digits worked out from the account number, so nothing new is stored. */
+export const readerCode = (id: string) => String(parseInt(id.slice(0, 8), 16) % 1_000_000).padStart(6, "0").replace(/^(...)/, "$1 ");

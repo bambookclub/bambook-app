@@ -188,8 +188,9 @@ await ok(b.from("offers").delete().eq("book_id", book.id));
 assert.equal((await ok(a.rpc("export_my_data"))).offers.length, 1);
 
 // A friend's code: finds exactly that reader, never the caller, nothing for junk.
-assert.equal((await ok(a.rpc("find_code", { p_code: B.slice(0, 8) }))).length, B.slice(0, 8) === A.slice(0, 8) ? 0 : 1);
-assert.equal((await ok(a.rpc("find_code", { p_code: A.slice(0, 8) }))).length, 0);
+const six = (id) => String(parseInt(id.slice(0, 8), 16) % 1000000).padStart(6, "0");
+assert.deepEqual((await ok(a.rpc("find_code", { p_code: six(B) }))).map((r) => r.id).includes(B), true);
+assert.equal((await ok(a.rpc("find_code", { p_code: six(A) }))).some((r) => r.id === A), false);
 assert.equal((await ok(a.rpc("find_code", { p_code: "%" }))).length, 0);
 
 const club = await ok(a.from("clubs").insert({ name: "Club" }).select("id").single());
