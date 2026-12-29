@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import CloseMenus from "./CloseMenus";
 import ShareButton from "./ShareButton";
 import { feedbackWords } from "@/lib/feedback";
 import type { Locale } from "@/lib/i18n";
@@ -35,6 +36,7 @@ export default async function NavBar({ locale, supabase, user, here, news: known
       <Link href={`/${locale}/books/add`} className="plus" aria-label={w.addBook}><Icon d="M12 5v14M5 12h14" /></Link>
       <Link href={`/${locale}/friends`} aria-current={here === "friends" ? "page" : undefined}><Icon d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 7M18 15c2.5.7 4 2.7 4 6" />{w.nav[2]}{maybes + advised > 0 && <b className="badge">{maybes + advised}</b>}</Link>
       <Link href={`/${locale}/profile`} aria-current={here === "profile" ? "page" : undefined}><Icon d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" />{profileTab[locale]}</Link>
+      <CloseMenus />
       <details className="dots">
         <summary aria-label={w.nav[3]} title={w.nav[3]}><Icon d="M12 5h.01M12 12h.01M12 19h.01" /></summary>
         <div>
