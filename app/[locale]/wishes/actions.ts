@@ -26,6 +26,17 @@ export async function addWish(form: FormData) {
   redirect(back);
 }
 
+export async function editWish(form: FormData) {
+  const { user, supabase, locale, id } = await context(form);
+  const back = `/${locale}/wishes`;
+  const title = field(form, "title", 300);
+  if (!id || !title) redirect(back);
+  if (!(await allowed("WRITES", user.id))) redirect(`${back}?error=1`);
+  const { error } = await supabase.from("wishes").update({ title, author: field(form, "author", 200) || null, note: field(form, "note", 200) || null }).eq("id", id);
+  if (error) redirect(`${back}?error=1`);
+  revalidatePath(back);
+}
+
 /** From a book page: the same title and author go to the wishlist. */
 export async function wishBook(form: FormData) {
   const { supabase, locale, id } = await context(form);

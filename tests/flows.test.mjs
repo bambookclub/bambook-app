@@ -147,6 +147,48 @@ try {
     equal(rows(`select count(*) n from reading_log where book_id = '${id}' and pos = 500`)[0].n, 0, "marks");
   });
 
+  // Whatever a reader adds, the reader can put right.
+  const save = (field) => page.locator("form").filter({ has: page.locator(field) }).first().locator("button.button").click();
+  await task("a misspelt author and a note are corrected", async () => {
+    await open("/ru/books/b0");
+    await page.locator("details.edit > summary").click();
+    await page.locator("input[name=author]").fill("Михаил Булгаков");
+    await save("input[name=author]");
+    await page.getByText("Михаил Булгаков").first().waitFor();
+    equal(rows("select author from books where id = 'b0'")[0].author, "Михаил Булгаков", "author");
+    await open("/ru/books/b0?tab=notes");
+    await page.locator(".cards li summary", { hasText: "Изменить" }).click();
+    await page.locator(".cards li textarea").fill("Исправленная цитата");
+    await page.locator(".cards li button.button").click();
+    await page.locator(".cards li .note", { hasText: "Исправленная цитата" }).waitFor();
+  });
+
+  await task("too much reading time and a wrong page mark are put right", async () => {
+    d1("execute", "DB", "--command", "update books set minutes = 500 where id = 'b1'");
+    await open("/ru/books/b1");
+    await page.locator("details.edit > summary").click();
+    await page.locator("input[name=minutes]").fill("50");
+    await save("input[name=minutes]");
+    await page.waitForTimeout(1500);
+    equal(rows("select minutes from books where id = 'b1'")[0].minutes, 50, "minutes");
+    await open("/ru/books/b1");
+    await page.locator("details.edit > summary").click();
+    await page.getByText("Отметки страниц").click();
+    const first = page.locator(".edit .cards li").first();
+    await first.locator("summary").click();
+    await first.locator("button").click();
+    await page.waitForTimeout(1500);
+    equal(rows("select count(*) n from reading_log where book_id = 'b1'")[0].n, 2, "marks left");
+  });
+
+  await task("a club is renamed", async () => {
+    await open("/ru/clubs/00000000-0000-4000-8000-000000000300");
+    await page.getByText("Переименовать").click();
+    await page.locator("input[name=name]").fill("Клуб пятничных читателей");
+    await save("input[name=name]");
+    await page.getByRole("heading", { name: "Клуб пятничных читателей" }).waitFor();
+  });
+
   await task("«back» after adding does not add twice", async () => {
     await byHand("Назад после добавления");
     await place("Читаю").click();

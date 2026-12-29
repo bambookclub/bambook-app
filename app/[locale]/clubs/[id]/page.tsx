@@ -8,11 +8,13 @@ import ShareButton from "@/components/ShareButton";
 import { invite } from "@/lib/invite";
 import Spoiler from "@/components/Spoiler";
 import { diary } from "@/lib/diary";
+import { fix } from "@/lib/fix";
+import { shelf } from "@/lib/shelf";
 import { isId } from "@/lib/forms";
 import { names } from "@/lib/people";
 import { requireMember } from "@/lib/session";
 import { social } from "@/lib/social";
-import { addPost, deleteClub, deletePost, leaveClub, setNow, setProgress } from "../actions";
+import { addPost, deleteClub, deletePost, editPost, leaveClub, renameClub, setNow, setProgress } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string }> };
 
@@ -48,6 +50,16 @@ export default async function Club({ params, searchParams }: Props) {
     <main>
       <p><Back href={`/${locale}/clubs`} /></p>
       <h1>{club.name}</h1>
+      {owner && (
+        <details>
+          <summary>{fix[locale].rename}</summary>
+          <form action={renameClub} className="stack" key={club.name}>
+            {hidden}
+            <label>{fix[locale].clubName}<input name="name" required maxLength={80} defaultValue={club.name} /></label>
+            <button className="button">{d.save}</button>
+          </form>
+        </details>
+      )}
       {(members.error || posts.error || (await searchParams).error) && <p role="alert">{d.error}</p>}
       <p className="muted">{t.members}: {members.data?.map((m) => who.get(m.user_id) ?? t.reader).join(", ")}</p>
       <ShareButton path={`/${locale}/join/${club.invite_code}`} title={club.name} label={t.invite} copied={t.copied} text={invite[locale].club.replace("{n}", club.name)} />
@@ -72,6 +84,17 @@ export default async function Club({ params, searchParams }: Props) {
             {p.is_spoiler && p.user_id !== user.id && !(p.at > 0 && reached >= p.at)
               ? <Spoiler label={p.at > 0 ? block[locale].spoiler.replace("{n}", String(p.at)) : t.spoiler}>{p.body}</Spoiler>
               : <p className="note">{p.body}</p>}
+            {p.user_id === user.id && (
+              <details>
+                <summary>{shelf[locale].edit}</summary>
+                <form action={editPost} className="stack" key={p.body}>
+                  {hidden}
+                  <input type="hidden" name="post" value={p.id} />
+                  <textarea name="body" required maxLength={5000} rows={3} defaultValue={p.body} aria-label={t.write} />
+                  <button className="button">{d.save}</button>
+                </form>
+              </details>
+            )}
             {p.user_id !== user.id && <Block locale={locale} other={p.user_id} about={`Club ${club.id} post ${p.id}`} />}
             {(owner || p.user_id === user.id) && (
               <form action={deletePost}>

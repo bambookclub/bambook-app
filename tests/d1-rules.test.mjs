@@ -485,3 +485,27 @@ console.log("D1 access rules and GDPR checks passed");
   assert.deepEqual(await seen(), [], "blocked");
   console.log("similar readers: ok");
 }
+
+// Whatever a reader adds, the reader can put right; nobody else can.
+{
+  const [K, L] = ["k", "l"].map((x) => `${x.charCodeAt(0).toString(16).repeat(4)}-2222-4222-a222-000000000000`);
+  for (const id of [K, L]) raw.prepare("insert into users (id, email) values (?, ?)").run(id, `${id}@x`);
+  const [k, l] = [K, L].map((id) => dataClient(db, id));
+  const bk = await ok(k.from("books").insert({ title: "Old", author: "Old" }).select("id").single());
+  const note = await ok(k.from("notes").insert({ book_id: bk.id, body: "old" }).select("id").single());
+  const wishRow = await ok(k.from("wishes").insert({ title: "old" }).select("id").single());
+  const club = await ok(k.from("clubs").insert({ name: "old" }).select("id").single());
+  const post = await ok(k.from("club_posts").insert({ club_id: club.id, body: "old" }).select("id").single());
+  for (const who of [l, k]) {
+    const word = who === k ? "new" : "hijack";
+    await who.from("books").update({ title: word, author: word }).eq("id", bk.id);
+    await who.from("notes").update({ body: word }).eq("id", note.id);
+    await who.from("wishes").update({ title: word }).eq("id", wishRow.id);
+    await who.from("clubs").update({ name: word }).eq("id", club.id);
+    await who.from("club_posts").update({ body: word }).eq("id", post.id);
+    const want = who === k ? "new" : "old";
+    for (const [table, column, id] of [["books", "title", bk.id], ["notes", "body", note.id], ["wishes", "title", wishRow.id], ["clubs", "name", club.id], ["club_posts", "body", post.id]])
+      assert.equal((await ok(k.from(table).select(column).eq("id", id).single()))[column].toLowerCase(), want === "old" ? "old" : "new", `${table} after ${word}`);
+  }
+  console.log("put right: ok");
+}

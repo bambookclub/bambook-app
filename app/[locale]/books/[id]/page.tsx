@@ -29,8 +29,9 @@ import { wish } from "@/lib/wish";
 import { wishBook } from "../../wishes/actions";
 import { bulkWords, monthNames } from "@/lib/bulk";
 import { genreName, isGenre, sortWords } from "@/lib/genres";
-import { addNote, deleteBook, deleteNote, finishBook, logReading, renameBook, saveMinutes, savePhoto, setHidden, updateBook } from "../actions";
+import { addNote, deleteBook, deleteNote, finishBook, deleteMark, logReading, removePhoto, renameBook, saveMinutes, savePhoto, setHidden, setMinutes, updateBook, updateNote } from "../actions";
 import { block } from "@/lib/block";
+import { fix } from "@/lib/fix";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
 
@@ -49,7 +50,8 @@ export default async function Book({ params, searchParams }: Props) {
   const { data: notes } = await supabase.from("notes").select("id, kind, body").eq("book_id", id).order("created_at");
   const { error, sent, rate, tab } = await searchParams;
   // Null until the table is there: the page then simply has no counter.
-  const read = book.status === "reading" ? await marks(supabase, book.id) : null;
+  const logged = await marks(supabase, book.id);
+  const read = book.status === "reading" ? logged : null;
   const sw = shelf[locale];
   const rating = Number(book.rating ?? 0);
   const r = review[locale];
@@ -150,6 +152,41 @@ export default async function Book({ params, searchParams }: Props) {
         </form>
       )}
 
+      {/* A wrong picture from the catalogue, or a poor photo of one's own. */}
+      {row.cover && !book.ownPhoto && <PhotoCover action={savePhoto} locale={locale} id={book.id} label={sw.photo} error={t.error} />}
+      {book.ownPhoto && (
+        <form action={removePhoto}>
+          {hidden}
+          <button className="button quiet wide">{fix[locale].noPhoto}</button>
+        </form>
+      )}
+
+      {Number(row.minutes) > 0 && (
+        <form action={setMinutes} className="stack" key={row.minutes}>
+          {hidden}
+          <label>{fix[locale].minutes}<input name="minutes" type="number" inputMode="numeric" min={0} max={100000} required defaultValue={row.minutes} /></label>
+          <button className="button">{t.save}</button>
+        </form>
+      )}
+
+      {Boolean(logged?.length) && (
+        <details>
+          <summary>{fix[locale].marks}</summary>
+          <ul className="cards">
+            {[...logged!].reverse().map((m) => (
+              <li key={m.day}>
+                <p>{new Date(`${m.day}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC" })}: {m.unit === "percent" ? `${m.pos.toLocaleString(locale)}%` : `${m.pos} / ${m.total}`}</p>
+                <form action={deleteMark}>
+                  {hidden}
+                  <input type="hidden" name="day" value={m.day} />
+                  <details><summary>{t.remove}</summary><button>{t.confirm}</button></details>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {/* The rare ways back: stop reading, or undo a book marked by mistake. */}
       {(book.status === "reading" || book.status === "finished") && (
         <form action={updateBook}>
@@ -176,7 +213,7 @@ export default async function Book({ params, searchParams }: Props) {
         <form action={setHidden}>
           {hidden}
           {book.hidden ? <p className="muted">{block[locale].hidden}</p> : <input type="hidden" name="hidden" value="yes" />}
-          <button className="button quiet">{book.hidden ? block[locale].show : block[locale].hide}</button>
+          <button className="button quiet wide">{book.hidden ? block[locale].show : block[locale].hide}</button>
         </form>
       )}
 
@@ -192,6 +229,15 @@ export default async function Book({ params, searchParams }: Props) {
           <li key={n.id}>
             <small>{n.kind === "quote" ? t.quote : t.note}</small>
             <p className="note">{n.body}</p>
+            <details>
+              <summary>{sw.edit}</summary>
+              <form action={updateNote} className="stack" key={n.body}>
+                {hidden}
+                <input type="hidden" name="note" value={n.id} />
+                <textarea name="body" required maxLength={5000} rows={4} defaultValue={n.body} aria-label={t.text} />
+                <button className="button">{t.save}</button>
+              </form>
+            </details>
             <form action={deleteNote}>
               {hidden}
               <input type="hidden" name="note" value={n.id} />

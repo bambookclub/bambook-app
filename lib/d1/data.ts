@@ -132,6 +132,8 @@ const tables: Record<string, Table> = {
     columns: list("id club_id user_id body is_spoiler created_at at"), key: ["id"], owner: "user_id", booleans: ["is_spoiler"],
     read: (me) => either(sql("club_posts.user_id = ?", me), both(member(me, "club_posts.club_id"), unblocked(me, "club_posts.user_id"))),
     insert: { columns: list("club_id user_id body is_spoiler at"), check: (db, me, row) => holds(db, sql("exists (select 1 from club_members where club_id = ? and user_id = ?)", row.club_id, me)) },
+    // Only the writer changes the words: the owner of the club may remove them, not rewrite them.
+    update: { columns: ["body"], where: mine("user_id") },
     remove: (me) => either(sql("club_posts.user_id = ?", me), owns(me, "club_posts.club_id")),
   },
   offer_requests: {
@@ -174,7 +176,7 @@ const tables: Record<string, Table> = {
   },
   wishes: own("id user_id title author note created_at", "id", {
     read: (me) => either(sql("wishes.user_id = ?", me), friends(me, "wishes.user_id")),
-    update: undefined,
+    update: { columns: list("title author note"), where: mine("user_id") },
   }),
   // "I will give it": friends of the wishlist's owner see it, the owner never does.
   gifts: {

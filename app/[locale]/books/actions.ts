@@ -264,6 +264,44 @@ export async function deleteNote(form: FormData) {
 }
 
 /** One book kept from everyone: friends' view, shared counts, ratings and reviews. */
+export async function updateNote(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const body = field(form, "body", 5000);
+  if (body) {
+    const { error } = await supabase.from("notes").update({ body }).eq("id", field(form, "note", 36));
+    if (error) redirect(`/${locale}/books/${id}?error=1`);
+  }
+  revalidatePath(`/${locale}/books/${id}`);
+}
+
+export async function removePhoto(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const { error } = await supabase.from("book_photos").delete().eq("book_id", id);
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books`, "layout");
+}
+
+/** A clock left running counts too much: the reader sets the total. */
+export async function setMinutes(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const minutes = Number(field(form, "minutes", 6) || 0);
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 100000) redirect(`/${locale}/books/${id}?error=1`);
+  const { error } = await supabase.from("books").update({ minutes }).eq("id", id);
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books/${id}`);
+}
+
+export async function deleteMark(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const { error } = await supabase.from("reading_log").delete().eq("book_id", id).eq("day", field(form, "day", 10));
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  revalidatePath(`/${locale}/books/${id}`);
+}
+
 export async function setHidden(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
   const id = field(form, "id", 36);

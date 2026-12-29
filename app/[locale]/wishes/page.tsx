@@ -3,7 +3,8 @@ import NavBar from "@/components/NavBar";
 import { diary } from "@/lib/diary";
 import { requireMember } from "@/lib/session";
 import { wish } from "@/lib/wish";
-import { addWish, removeWish } from "./actions";
+import { shelf } from "@/lib/shelf";
+import { addWish, editWish, removeWish } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string }> };
 
@@ -23,6 +24,17 @@ export default async function Wishes({ params, searchParams }: Props) {
           <li key={x.id}>
             <strong>{x.title}</strong>{x.author && `, ${x.author}`}
             {x.note && <p className="note">{x.note}</p>}
+            <details>
+              <summary>{shelf[locale].edit}</summary>
+              <form action={editWish} className="stack" key={`${x.title}|${x.author}|${x.note}`}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="id" value={x.id} />
+                <label>{w.title}<input name="title" required maxLength={300} defaultValue={x.title} /></label>
+                <label>{w.author}<input name="author" maxLength={200} defaultValue={x.author ?? ""} /></label>
+                <label>{w.note}<input name="note" maxLength={200} defaultValue={x.note ?? ""} /></label>
+                <button className="button">{diary[locale].save}</button>
+              </form>
+            </details>
             <form action={removeWish}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="id" value={x.id} />

@@ -51,6 +51,27 @@ export async function deletePost(form: FormData) {
   revalidatePath(back);
 }
 
+export async function renameClub(form: FormData) {
+  const { supabase, club, back } = await context(form);
+  const name = field(form, "name", 80);
+  if (name) {
+    const { error } = await supabase.from("clubs").update({ name }).eq("id", club);
+    if (error) redirect(`${back}?error=1`);
+  }
+  revalidatePath(back);
+}
+
+export async function editPost(form: FormData) {
+  const { user, supabase, back } = await context(form);
+  if (!(await allowed("WRITES", user.id))) redirect(`${back}?error=1`);
+  const body = field(form, "body", 5000);
+  if (body) {
+    const { error } = await supabase.from("club_posts").update({ body }).eq("id", field(form, "post", 36)).eq("user_id", user.id);
+    if (error) redirect(`${back}?error=1`);
+  }
+  revalidatePath(back);
+}
+
 export async function setNow(form: FormData) {
   const { supabase, club, back } = await context(form);
   const meet = field(form, "meet", 16);

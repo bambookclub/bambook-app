@@ -13,6 +13,8 @@
     { "name": "SEARCH", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } },
     { "name": "CODES", "namespace_id": "1004", "simple": { "limit": 5, "period": 60 } }
   ],
+  // Errors are kept in Cloudflare's free log. No record of each visit: addresses of pages stay out.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   // Database. DB_BACKEND=d1 makes the app use it.
   "d1_databases": [
     { "binding": "DB", "database_name": "bambookclub", "database_id": "2b978dde-953f-43a1-ad25-adc88ec09025", "migrations_dir": "d1/migrations" }
