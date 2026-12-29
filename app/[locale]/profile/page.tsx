@@ -123,7 +123,7 @@ export default async function Profile({ params, searchParams }: Props) {
       </form>
       </details>
       <p><Link className="button quiet wide" href={`/${locale}/account`}>{account[locale].title}</Link></p>
-      {isOwner(user) && <p><Link className="button quiet wide" href={`/${locale}/stats`}>Статистика читателей</Link></p>}
+      {isOwner(user) && <p><Link className="button quiet wide" href={`/${locale}/stats`}>Статистика</Link></p>}
       <NavBar locale={locale} supabase={supabase} user={user} here="profile" />
     </main>
   );

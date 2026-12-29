@@ -16,14 +16,30 @@ async function everyone() {
   const all = async (sql: string) => (await db.prepare(sql).bind().all()).results;
   const users = (await all("select meta from users")).map((u) => ({ user_metadata: JSON.parse(String(u.meta)) as Record<string, unknown> }));
   const wishes = (await all("select id, body, locale, created_at from feedback order by created_at desc limit 100")) as { id: string; body: string; locale: string; created_at: string }[];
-  return { users, wishes };
+  // Totals only, registered readers only (no guests): no names, titles or anyone's own numbers.
+  const real = "(select id from users where json_extract(meta, '$.guest') is null)";
+  const since = (days: number) => `strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${days} days')`;
+  const [n] = (await all(`select
+    (select count(*) from users where id in ${real}) as readers,
+    (select count(*) from users where id in ${real} and created_at >= ${since(7)}) as week,
+    (select count(*) from users where id in ${real} and created_at >= ${since(30)}) as month,
+    (select count(distinct user_id) from books where user_id in ${real} and created_at >= ${since(7)}) as adding,
+    (select count(*) from books where user_id in ${real}) as books,
+    (select count(*) from books where user_id in ${real} and status = 'finished') as finished,
+    (select count(*) from books where user_id in ${real} and status = 'finished' and finished_on >= strftime('%Y-01-01', 'now')) as year,
+    (select count(*) from books where user_id in ${real} and status = 'reading') as reading,
+    (select round(avg(rating), 1) from books where user_id in ${real}) as rating,
+    (select count(*) from notes where user_id in ${real}) as notes,
+    (select count(*) from friendships where accepted = 1) as friends,
+    (select count(*) from clubs) as clubs`)) as Record<string, number | null>[];
+  return { users, wishes, n };
 }
 
 /** Owner's page, in Russian: counts only, no names or emails. */
 export default async function Stats({ params }: { params: Promise<{ locale: string }> }) {
   const { supabase, user, locale } = await requireUser((await params).locale, true);
   if (!isOwner(user)) notFound();
-  const { users, wishes } = await everyone();
+  const { users, wishes, n } = await everyone();
   const people = users.map((u) => about(u.user_metadata));
   const names = new Intl.DisplayNames(["ru"], { type: "region" });
   const count = (values: string[]) =>
@@ -39,11 +55,22 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
   return (
     <main>
       <p><Back href={`/${locale}/profile`} /></p>
-      <h1>Откуда читатели</h1>
-      <p>Всего зарегистрировались: {users.length}. Заполнили профиль: {filled.length}.</p>
-      {tables.map(([title, rows]) => (
+      <h1>Статистика</h1>
+      {([
+        ["Читатели", [["Всего зарегистрировались", n.readers], ["Новых за 7 дней", n.week], ["Новых за 30 дней", n.month], ["Добавляли книги за 7 дней", n.adding]]],
+        ["Книги", [["Всего добавлено", n.books], ["Прочитано", n.finished], ["Прочитано в этом году", n.year], ["Читают сейчас", n.reading], ["Средняя оценка", n.rating ?? "—"]]],
+        ["Общение", [["Заметки и цитаты", n.notes], ["Пары друзей", n.friends], ["Клубы", n.clubs]]],
+      ] as const).map(([title, rows]) => (
         <section key={title}>
           <h2>{title}</h2>
+          <dl className="stats">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        </section>
+      ))}
+      <h2>Откуда читатели</h2>
+      <p>Заполнили профиль: {filled.length}.</p>
+      {tables.map(([title, rows]) => (
+        <section key={title}>
+          <h3>{title}</h3>
           <ul className="cards">{rows.map(([label, n]) => <li key={label}>{label}: <strong>{n}</strong></li>)}</ul>
         </section>
       ))}
