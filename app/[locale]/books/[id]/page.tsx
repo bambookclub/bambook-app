@@ -29,7 +29,7 @@ import { wish } from "@/lib/wish";
 import { wishBook } from "../../wishes/actions";
 import { bulkWords, monthNames } from "@/lib/bulk";
 import { genreName, isGenre, sortWords } from "@/lib/genres";
-import { addNote, deleteBook, deleteNote, finishBook, logReading, saveMinutes, savePhoto, setHidden, updateBook } from "../actions";
+import { addNote, deleteBook, deleteNote, finishBook, logReading, renameBook, saveMinutes, savePhoto, setHidden, updateBook } from "../actions";
 import { block } from "@/lib/block";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
@@ -119,6 +119,13 @@ export default async function Book({ params, searchParams }: Props) {
       {book.legal_url && <p><a href={book.legal_url} target="_blank" rel="noopener noreferrer">{t.legal} ↗</a></p>}
       <details className="edit" open={Boolean(rate)}>
         <summary>{sw.edit}</summary>
+
+      <form action={renameBook} className="stack" key={`${book.title}|${row.author}`}>
+        {hidden}
+        <label>{t.bookTitle}<input name="title" required maxLength={300} defaultValue={book.title} /></label>
+        <label>{t.author}<input name="author" maxLength={200} defaultValue={mend(row.author ?? "")} /></label>
+        <button className="button">{t.save}</button>
+      </form>
 
       {book.status === "finished" && (
         <form action={updateBook} className="stack" key={`${book.rating}-${rate}-${row.finished_on}`}>

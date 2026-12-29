@@ -152,6 +152,21 @@ export async function updateBook(form: FormData) {
   redirect(`/${locale}/books/${id}`);
 }
 
+/** A misprint in the title or the author, put right by the reader. The copies in a review or a swap offer follow. */
+export async function renameBook(form: FormData) {
+  const { supabase, locale } = await requireUser(field(form, "locale", 2));
+  const id = field(form, "id", 36);
+  const title = field(form, "title", 300);
+  const author = field(form, "author", 200) || null;
+  if (!title) redirect(`/${locale}/books/${id}?error=1`);
+  const { error } = await supabase.from("books").update({ title, author }).eq("id", id);
+  if (error) redirect(`/${locale}/books/${id}?error=1`);
+  await supabase.from("reviews").update({ title, author }).eq("book_id", id);
+  await supabase.from("offers").update({ title, author }).eq("book_id", id);
+  revalidatePath(`/${locale}/books`, "layout");
+  redirect(`/${locale}/books/${id}`);
+}
+
 /** Where the reader stopped today. A second mark on the same day replaces the first. */
 export async function logReading(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
