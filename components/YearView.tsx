@@ -3,7 +3,7 @@ import Reader from "@/components/Reader";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
-import { levelFor, medalHint, nextAt, reading } from "@/lib/reading";
+import { levelFor, medalHint, nextAt, reading, threeYears } from "@/lib/reading";
 
 export type Ranked = { id: string; name: string; photo?: string; books: number; me: boolean; href?: string };
 
@@ -12,7 +12,7 @@ type Props = { locale: Locale; name: string; photo?: string; months: number[]; t
 export default function YearView({ locale, name, photo, months, total, level, ranking, edit = (reader) => reader, only }: Props) {
   const t = reading[locale];
   const next = nextAt.findIndex((n) => total < n);
-  const hint = next >= 0 && level < 4 ? t.toNext.replace("{n}", String(nextAt[next] - total)).replace("{level}", t.levels[next]) : "";
+  const hint = next >= 0 && level < 5 ? t.toNext.replace("{n}", String(nextAt[next] - total)).replace("{level}", t.levels[next]) : "";
   return (
     <>
       {only !== "year" && <div className="who">
@@ -25,12 +25,12 @@ export default function YearView({ locale, name, photo, months, total, level, ra
       </div>}
       {only !== "head" && <>
       <h2>{t.year}</h2>
-      {/* All five medals: the ones earned in colour, the rest still pale. */}
+      {/* All six medals: the ones earned in colour, the rest still pale. */}
       <ol className="medals">
         {t.levels.map((title, i) => (
           <li key={title} className={i <= level ? "got" : undefined} aria-current={i === level ? "true" : undefined}>
             <img src={`/art/p${i}.png`} alt="" width={185} height={220} />
-            <b>{i < 4 ? `${nextAt[i]}+` : "50+ ×3"}</b>
+            <b>{i < 5 ? `${nextAt[i]}+` : threeYears[locale]}</b>
             <span>{title}</span>
           </li>
         ))}
