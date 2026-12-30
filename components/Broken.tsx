@@ -3,12 +3,12 @@
 import { useEffect } from "react";
 
 const words: Record<string, [string, string, string]> = {
-  uk: ["Щось зламалося", "Спробуйте ще раз. Ваші книги на місці.", "Спробувати ще раз"],
-  pl: ["Coś się zepsuło", "Spróbuj jeszcze raz. Twoje książki są na miejscu.", "Spróbuj ponownie"],
-  en: ["Something broke", "Please try again. Your books are safe.", "Try again"],
-  ru: ["Что-то сломалось", "Попробуйте ещё раз. Ваши книги на месте.", "Попробовать ещё раз"],
-  de: ["Etwas ist schiefgelaufen", "Bitte versuche es noch einmal. Deine Bücher sind sicher.", "Noch einmal versuchen"],
-  fr: ["Quelque chose s'est cassé", "Veuillez réessayer. Vos livres sont en sécurité.", "Réessayer"],
+  uk: ["Виникла помилка", "Просимо вибачення. Ми вже усуваємо неполадки. Ваші книги на місці.", "Спробувати ще раз"],
+  pl: ["Wystąpił błąd", "Przepraszamy. Już usuwamy usterkę. Twoje książki są na miejscu.", "Spróbuj ponownie"],
+  en: ["An error occurred", "We are sorry. We are already fixing it. Your books are safe.", "Try again"],
+  ru: ["Возникла ошибка", "Просим прощения. Мы уже устраняем неполадки. Ваши книги на месте.", "Попробовать ещё раз"],
+  de: ["Ein Fehler ist aufgetreten", "Entschuldigung. Wir beheben das Problem bereits. Deine Bücher sind sicher.", "Noch einmal versuchen"],
+  fr: ["Une erreur est survenue", "Veuillez nous excuser. Nous sommes en train de la corriger. Vos livres sont en sécurité.", "Réessayer"],
 };
 
 export default function Broken({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
