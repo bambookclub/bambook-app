@@ -602,6 +602,13 @@ const calls: Record<string, Call> = {
 const closedToGuests = ["friendships", "recommendations", "clubs", "club_members", "club_posts", "sharing", "reviews", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "wishes", "gifts", "feedback", "reactions"];
 const closedCalls = ["join_club", "opened_link", "block_reader", "similar_readers", "find_code"];
 
+/** The owner's phones, for the server's own alarm. Not an rpc: no page or reader can ask for this. */
+export async function ownerDevices(db: Database, emails: string[]) {
+  const rows = await run(db, sql(`select s.endpoint, s.p256dh, s.auth from push_subscriptions s join users u on u.id = s.user_id
+    where u.google_id is not null and lower(u.email) in (${emails.map(() => "?").join(",")})`, ...emails));
+  return rows as { endpoint: string; p256dh: string; auth: string }[];
+}
+
 export function dataClient(db: Database, me: string | null, guest = false) {
   return {
     from: (table: string) => new Query(db, me, table, guest && closedToGuests.includes(table)),

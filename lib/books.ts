@@ -26,6 +26,8 @@ const request = async (url: string) => {
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
   if (!store) return res;
   const body = await res.text();
+  // A broken answer must not be kept for a day (the two national libraries answer in XML, the rest in JSON).
+  if (!/\/sru/i.test(url)) JSON.parse(body);
   await store.put(address, new Response(body, { headers: { "Cache-Control": "max-age=86400", "Content-Type": res.headers.get("Content-Type") ?? "text/plain" } })).catch(() => {});
   return new Response(body, { headers: res.headers });
 };
@@ -173,8 +175,9 @@ export async function searchBooks(q: string, locale?: string) {
   // Interleave so every source is visible near the top.
   const longest = Math.max(...lists.map((l) => l.length), 0);
   const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
-    .filter((r) => r.title)
-    .map((r) => ({ ...r, title: mend(r.title), author: mend(r.author), ...(isbn && { isbn }) }));
+    // A catalogue may send anything: only a record with a name in words goes further.
+    .filter((r) => typeof r.title === "string" && r.title)
+    .map((r) => ({ ...r, title: mend(r.title), author: mend(String(r.author ?? "")), also: typeof r.also === "string" ? r.also : undefined, ...(isbn && { isbn }) }));
   return { results: isbn ? oneBarcode(results) : closest(q, results, locale), failed: answers.slice(0, isbn && !/^(9782|9783|97910)/.test(isbn) ? 3 : undefined).every((a) => a.status === "rejected") };
 }
 

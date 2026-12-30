@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { dataClient } from "../lib/d1/data.ts";
+import { dataClient, ownerDevices } from "../lib/d1/data.ts";
 import { signedUp } from "../lib/d1/auth.ts";
 
 const raw = new DatabaseSync(":memory:");
@@ -183,6 +183,12 @@ assert.equal(await size(b.from("offer_photos").select("*")), 1);
 
 await ok(a.rpc("save_push", { p_endpoint: "https://fcm.googleapis.com/a", p_p256dh: "k", p_auth: "s", p_locale: "ru" }));
 await no(a.rpc("save_push", { p_endpoint: "https://evil.example/a", p_p256dh: "k", p_auth: "s", p_locale: "ru" }));
+// The server's alarm goes to the owner's phones only, and only for a Google sign-in; no reader can ask for them.
+const mail = raw.prepare("select email from users where id = ?").get(A).email;
+raw.prepare("update users set google_id = 'g-owner' where id = ?").run(A);
+assert.deepEqual((await ownerDevices(db, [mail.toLowerCase()])).map((d) => d.endpoint), ["https://fcm.googleapis.com/a"]);
+assert.equal((await ownerDevices(db, ["nobody@example.com"])).length, 0);
+await no(a.rpc("ownerDevices", {}));
 await no(a.from("push_subscriptions").insert({ endpoint: "https://x", p256dh: "k", auth: "s", locale: "ru" }));
 assert.equal(await size(b.from("push_subscriptions").select("*")), 0);
 const chat = (who) => ok(who.rpc("push_targets_chat", { p_book: book.id, p_from: C }));

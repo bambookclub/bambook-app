@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import Back from "@/components/Back";
+import { alarm } from "@/lib/alarm";
 import ImportBooks from "@/components/ImportBooks";
 import { extra } from "@/lib/extra";
 import { importBooks } from "../import";
@@ -28,13 +30,24 @@ export default async function Add({ params, searchParams }: Props) {
   const to = asked.to === "planned" || asked.to === "finished" ? asked.to : "";
   const q = String(asked.q ?? "").trim().slice(0, 200);
   // The catalogues count our requests: one reader may not spend them all.
-  const search = !q ? null : (await allowed("SEARCH", user.id)) ? await searchBooks(q, locale) : { results: [], failed: true };
+  // Whatever goes wrong in the search, the page stands and the book can still be typed in by hand.
+  const broken = (error: unknown) => {
+    console.error("book search page", String(error));
+    after(alarm);
+    return { results: [], failed: true };
+  };
+  const search = !q ? null : (await allowed("SEARCH", user.id)) ? await searchBooks(q, locale).catch(broken) : { results: [], failed: true };
   // Digits from a barcode: never a title, and there is nothing to complete.
   const isbn = toIsbn(q);
   // A book the catalogues lack may be one another reader has already typed in.
   if (search && !isbn) {
     const { data } = await supabase.rpc("typed_books");
-    search.results = withTyped(q, search.results, data ?? [], locale);
+    try {
+      search.results = withTyped(q, search.results, data ?? [], locale);
+    } catch (error) {
+      console.error("shared list", String(error));
+      after(alarm);
+    }
     search.failed &&= !search.results.length;
   }
   const known = isbn && search && !search.results.length ? (await supabase.rpc("known_isbn", { p_isbn: isbn })).data?.[0] : null;

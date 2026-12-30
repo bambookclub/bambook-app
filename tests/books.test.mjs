@@ -36,4 +36,19 @@ globalThis.fetch = async (url) => new Response(JSON.stringify(String(url).includ
   ? { items: [{ volumeInfo: {} }, { volumeInfo: { subtitle: "на" } }, {}, { volumeInfo: { title: "Обмін на краще" } }] }
   : { docs: [{ key: "/works/OL2W" }] }));
 assert.deepEqual((await searchBooks("Обмін на")).results.map((x) => x.title), ["Обмін на краще"]);
+// Whatever a catalogue sends, the search answers and does not throw.
+const bad = [null, {}, [], "", 0, { items: null, docs: null }, { items: [null], docs: [null] },
+  { items: [{ volumeInfo: null }], docs: [{}] },
+  { items: [{ volumeInfo: { title: 5, authors: "x", subtitle: {} } }], docs: [{ title: {}, author_name: "x" }] },
+  { items: [{ volumeInfo: { title: "Dune", industryIdentifiers: "x", imageLinks: 1 } }], docs: [{ title: "Dune", editions: { docs: [null] } }] }];
+for (const answer of [...bad.map((b) => JSON.stringify(b)), "<html>error</html>", null]) {
+  kept.clear();
+  globalThis.fetch = async () => { if (answer === null) throw new Error("offline"); return new Response(answer); };
+  for (const q of ["Dune", "9788324067893"]) assert.ok(Array.isArray((await searchBooks(q)).results), String(answer));
+}
+// A broken answer is not kept: the next search asks the catalogue again.
+kept.clear();
+globalThis.fetch = async () => new Response("<html>error</html>");
+await searchBooks("Dune");
+assert.equal(kept.size, 0);
 console.log("books: ok");
