@@ -39,6 +39,18 @@ raw.prepare("update users set meta = '{\"guest\":true}' where id = ?").run(A);
 assert.equal((await ok(b.rpc("known_isbn", { p_isbn: "9786178691547" }))).length, 0);
 raw.prepare("update users set meta = '{}' where id = ?").run(A);
 await ok(a.from("books").delete().eq("isbn", "9786178691547"));
+// Books typed by hand are shared by name only: never the reader's own, hidden, guests', authorless or catalogue ones.
+await ok(a.from("books").insert({ title: "Typed", author: "Writer" }));
+await ok(a.from("books").insert({ title: "Secret", author: "Writer", hidden: true }));
+await ok(a.from("books").insert({ title: "Nameless" }));
+await ok(a.from("books").insert({ title: "Listed", author: "Writer", legal_url: "https://openlibrary.org/works/OL1W" }));
+assert.deepEqual(await ok(b.rpc("typed_books")), [{ title: "Typed", author: "Writer" }]);
+assert.equal((await ok(a.rpc("typed_books"))).length, 0);
+raw.prepare("update users set meta = '{\"guest\":true}' where id = ?").run(A);
+assert.equal((await ok(b.rpc("typed_books"))).length, 0);
+raw.prepare("update users set meta = '{}' where id = ?").run(A);
+await ok(a.from("books").delete().eq("author", "Writer"));
+await ok(a.from("books").delete().eq("title", "Nameless"));
 const book = await ok(a.from("books").insert({ title: "Book", rating: 4.5 }).select("id").single());
 await ok(a.from("notes").insert({ book_id: book.id, body: "secret" }));
 await no(a.from("books").insert({ title: "Bad", rating: 4.3 }));

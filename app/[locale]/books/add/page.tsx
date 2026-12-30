@@ -7,7 +7,7 @@ import Link from "next/link";
 import AddBook from "@/components/AddBook";
 import LiveSearch from "@/components/LiveSearch";
 import Scanner from "@/components/Scanner";
-import { searchBooks } from "@/lib/books";
+import { searchBooks, withTyped } from "@/lib/books";
 import { allowed } from "@/lib/limit";
 import { toIsbn } from "@/lib/isbn";
 import { diary, scan } from "@/lib/diary";
@@ -32,6 +32,11 @@ export default async function Add({ params, searchParams }: Props) {
   // Digits from a barcode: never a title, and there is nothing to complete.
   const isbn = toIsbn(q);
   // A book the catalogues lack may be one another reader has already typed in.
+  if (search && !isbn) {
+    const { data } = await supabase.rpc("typed_books");
+    search.results = withTyped(q, search.results, data ?? [], locale);
+    search.failed &&= !search.results.length;
+  }
   const known = isbn && search && !search.results.length ? (await supabase.rpc("known_isbn", { p_isbn: isbn })).data?.[0] : null;
   const words = search && !isbn && !search.results.length && !search.failed ? await complete(q, locale) : [];
   // A barcode nobody knew stays in the address while the reader types the title, and goes with the book.

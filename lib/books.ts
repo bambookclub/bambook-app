@@ -3,7 +3,7 @@ import { toIsbn } from "./isbn";
 import { oneBarcode, plain, unique } from "./same";
 
 // Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
-export type Found = { title: string; author: string; isbn: string; url: string; source: "Open Library" | "Google Books" | "Biblioteka Narodowa" | "Deutsche Nationalbibliothek" | "Bibliothèque nationale de France"; cover: string;
+export type Found = { title: string; author: string; isbn: string; url: string; source: "BamBookClub" | "Open Library" | "Google Books" | "Biblioteka Narodowa" | "Deutsche Nationalbibliothek" | "Bibliothèque nationale de France"; cover: string;
   /** Two letters, when the catalogue says it: translations of one book are listed separately. */
   lang?: string;
   /** The book's original title, for matching the typed words. */
@@ -138,6 +138,16 @@ export function closest(q: string, results: Found[], locale?: string) {
 export function fullTitle(q: string, title: string, subtitle?: string) {
   if (!subtitle || matched(q, { title: `${title} ${subtitle}`, author: "" }) <= matched(q, { title, author: "" })) return title;
   return `${title.replace(/[.:]$/, "")}: ${subtitle}`;
+}
+
+// A link, an address or a long number in a "title" is not a book's name.
+const personal = /@|https?:|www\.|\d{6,}/i;
+
+/** Puts what readers typed by hand next to the catalogues' answers, by the same word matching. */
+export function withTyped(q: string, found: Found[], typed: { title: string; author: string }[], locale?: string) {
+  const ours = typed.filter((b) => !personal.test(`${b.title} ${b.author}`) && matched(q, b))
+    .map((b) => ({ title: b.title, author: b.author, isbn: "", url: "", source: "BamBookClub" as const, cover: "" }));
+  return ours.length ? closest(q, [...ours, ...found], locale) : found;
 }
 
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */

@@ -478,6 +478,14 @@ const calls: Record<string, Call> = {
       where b.isbn = ? and b.hidden = 0 and b.user_id <> ? and json_extract(u.meta, '$.guest') is not 1
       group by b.title, b.author order by count(*) desc, max(b.created_at) desc limit 1`, p_isbn, me));
   },
+  // Books readers typed in by hand, so others find them by the name on the cover. Title and author only,
+  // never whose; nothing hidden, nothing from guests.
+  async typed_books(db, me) {
+    return run(db, sql(`select b.title, b.author from books b join users u on u.id = b.user_id
+      where b.legal_url is null and b.hidden = 0 and b.user_id <> ? and trim(coalesce(b.author, '')) <> ''
+        and json_extract(u.meta, '$.guest') is not 1
+      group by b.title, b.author order by max(b.created_at) desc limit 5000`, me));
+  },
   // The other side of a talk. Nothing for anyone who is not one of its two people.
   async push_targets_chat(db, me, { p_book, p_from }) {
     return run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from offer_requests r

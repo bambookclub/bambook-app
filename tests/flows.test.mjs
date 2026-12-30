@@ -202,6 +202,12 @@ try {
     await page.getByRole("heading", { name: "Клуб пятничных читателей" }).waitFor();
   });
 
+  await task("a book another reader typed by hand is found by its name", async () => {
+    d1("execute", "DB", "--command", "insert into books (user_id, title, author) select id, 'Редкая книга соседа', 'Сосед' from users where id <> (select user_id from sessions limit 1) limit 1");
+    await open(`/ru/books/add?q=${encodeURIComponent("Редкая книга соседа")}`);
+    await page.locator(".choices strong", { hasText: "Редкая книга соседа" }).waitFor({ timeout: 40000 });
+  });
+
   await task("«back» after adding does not add twice", async () => {
     await byHand("Назад после добавления");
     await place("Читаю").click();
