@@ -43,5 +43,5 @@ export async function tellFixed() {
   if (!publicKey || !privateKey) return;
   const vapidDetails = { subject: "mailto:bambookclub.app@gmail.com", publicKey, privateKey };
   await Promise.allSettled(phones.map((d) => webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
-    JSON.stringify({ body: (fixed[d.locale as Locale] ?? fixed.en)[0], url: `/${d.locale}/books` }), { vapidDetails, TTL: 7 * 86400 })));
+    JSON.stringify({ body: (fixed[d.locale as Locale] ?? fixed.en)[0], url: `/${d.locale}/inbox` }), { vapidDetails, TTL: 7 * 86400 })));
 }

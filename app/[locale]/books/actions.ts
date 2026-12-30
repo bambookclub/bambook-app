@@ -315,4 +315,5 @@ export async function seenFixed(form: FormData) {
   const { supabase, user, locale } = await requireUser(String(form.get("locale")));
   await supabase.from("page_errors").delete().eq("user_id", user.id);
   revalidatePath(`/${locale}/books`);
+  redirect(`/${locale}/books`);
 }

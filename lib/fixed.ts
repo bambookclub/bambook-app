@@ -9,3 +9,5 @@ export const fixed: Record<Locale, [string, string]> = {
   de: ["Der Fehler, auf den du gestoßen bist, ist behoben. Danke für deine Geduld!", "Verstanden"],
   fr: ["L'erreur que vous avez rencontrée est corrigée. Merci de votre patience !", "Compris"],
 };
+
+export const inboxTitle: Record<Locale, string> = { uk: "Сповіщення", pl: "Powiadomienia", en: "Notifications", ru: "Уведомления", de: "Benachrichtigungen", fr: "Notifications" };
