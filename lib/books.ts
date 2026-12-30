@@ -75,7 +75,8 @@ async function googleBooks(q: string): Promise<Found[]> {
   const key = process.env.GOOGLE_BOOKS_API_KEY;
   const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=20&q=${encodeURIComponent(q)}${key ? `&key=${key}` : ""}`);
   type Volume = { volumeInfo: { title: string; subtitle?: string; authors?: string[]; language?: string; infoLink?: string; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: { smallThumbnail?: string } } };
-  return (data.items ?? []).map(({ volumeInfo: v }: Volume) => ({
+  // Some records come with no name at all: there is nothing to show of those.
+  return (data.items ?? []).map(({ volumeInfo: v = {} as Volume["volumeInfo"] }: Volume) => ({
     title: fullTitle(q, v.title, v.subtitle),
     also: v.subtitle,
     author: v.authors?.slice(0, 3).join(", ") ?? "",
@@ -172,6 +173,7 @@ export async function searchBooks(q: string, locale?: string) {
   // Interleave so every source is visible near the top.
   const longest = Math.max(...lists.map((l) => l.length), 0);
   const results = Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat()
+    .filter((r) => r.title)
     .map((r) => ({ ...r, title: mend(r.title), author: mend(r.author), ...(isbn && { isbn }) }));
   return { results: isbn ? oneBarcode(results) : closest(q, results, locale), failed: answers.slice(0, isbn && !/^(9782|9783|97910)/.test(isbn) ? 3 : undefined).every((a) => a.status === "rejected") };
 }
@@ -221,7 +223,7 @@ export async function describe(book: { title: string; author?: string | null; le
     const data = await get(`${google}?maxResults=8&q=${encodeURIComponent(`${book.title} ${book.author ?? ""}`)}${key ? `&key=${key}` : ""}`);
     const wanted = plain(book.title);
     type Volume = { volumeInfo: { title: string; description?: string } };
-    const found = (data.items ?? []).find(({ volumeInfo: v }: Volume) => v.description && `${plain(v.title)} `.startsWith(`${wanted} `));
+    const found = (data.items ?? []).find(({ volumeInfo: v }: Volume) => v?.description && v.title && `${plain(v.title)} `.startsWith(`${wanted} `));
     return found ? clean(found.volumeInfo.description) : "";
   } catch (error) {
     console.error("book description", String(error).replace(/key=[^&\s]+/, "key=…"));

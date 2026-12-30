@@ -30,4 +30,10 @@ assert.equal((await searchBooks("dune")).results[0].title, "Dune");
 assert.equal((await searchBooks("dune")).results[0].title, "Dune");
 assert.equal(asked, 2);
 assert.ok(![...kept.keys()].some((k) => k.includes("secret-key")));
+// A catalogue record without a name is left out; it must not take the whole page down.
+kept.clear();
+globalThis.fetch = async (url) => new Response(JSON.stringify(String(url).includes("google")
+  ? { items: [{ volumeInfo: {} }, { volumeInfo: { subtitle: "на" } }, {}, { volumeInfo: { title: "Обмін на краще" } }] }
+  : { docs: [{ key: "/works/OL2W" }] }));
+assert.deepEqual((await searchBooks("Обмін на")).results.map((x) => x.title), ["Обмін на краще"]);
 console.log("books: ok");
