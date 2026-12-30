@@ -147,6 +147,19 @@ try {
     equal(rows(`select count(*) n from reading_log where book_id = '${id}' and pos = 500`)[0].n, 0, "marks");
   });
 
+  await task("added from «want to read», the book goes there without asking again", async () => {
+    await open("/ru/books?tab=planned");
+    await page.getByRole("link", { name: "+ Добавить в «Хочу прочитать»" }).first().click();
+    await page.waitForURL(/to=planned/);
+    await page.locator("input[name=q]").fill("Книга из вкладки");
+    await missing().waitFor({ timeout: 40000 });
+    await missing().click();
+    equal(await page.locator(".where button").count(), 1, "buttons");
+    await place("Хочу прочитать").click();
+    await page.waitForURL(/tab=planned/);
+    equal(books("Книга из вкладки")[0]?.status, "planned", "status");
+  });
+
   // Whatever a reader adds, the reader can put right.
   const save = (field) => page.locator("form").filter({ has: page.locator(field) }).first().locator("button.button").click();
   await task("a misspelt author and a note are corrected", async () => {

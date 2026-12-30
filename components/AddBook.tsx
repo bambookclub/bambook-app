@@ -12,30 +12,30 @@ import RateSheet from "./RateSheet";
 
 type Props = {
   action: (form: FormData) => void; locale: string; q: string; results: Found[];
-  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean; isbn: string; code: string; known: { title: string; author: string | null } | null;
+  t: (typeof diary)["en"]; w: (typeof shelf)["en"]; mine: { id: string; title: string; author: string | null }[]; hint: boolean; isbn: string; code: string; known: { title: string; author: string | null } | null; to?: "" | "planned" | "finished";
 };
 
 type Pick = { key: number; title: string; author: string; isbn: string; url: string; cover: string; rating: number };
 
 /** The three places books can go. Finished ones ask for stars first. */
-function Where({ books, t, w, rate }: { books: Pick[]; t: Props["t"]; w: Props["w"]; rate: (key: number, stars: number) => void }) {
+function Where({ books, t, w, rate, to }: { to: Props["to"]; books: Pick[]; t: Props["t"]; w: Props["w"]; rate: (key: number, stars: number) => void }) {
   const { pending } = useFormStatus();
   const [first] = books;
   return (
     <div className="where" role="group" aria-label={t.status}>
-      {(["planned", "reading"] as const).map((s) => (
+      {(["planned", "reading"] as const).filter((s) => !to || s === to).map((s) => (
         <button key={s} name="status" value={s} disabled={pending}>{t.statuses[s]}</button>
       ))}
-      <RateSheet key={books.length} status="finished" open={t.statuses.finished} title={first.title} author={first.author} cover={first.cover}
+      {(!to || to === "finished") && <RateSheet key={books.length} status="finished" open={t.statuses.finished} title={first.title} author={first.author} cover={first.cover}
         heading={books.length > 1 ? w.picked.replace("{n}", String(books.length)) : undefined}
         many={books.length > 1 ? books.map((b) => ({ key: b.key, title: b.title, author: b.author, cover: b.cover, stars: b.rating, onPick: (v: number) => rate(b.key, v) })) : undefined}
-        hint={books.length > 1 ? w.eachRating : w.five} done={w.done} close={w.close} star={w.star} />
+        hint={books.length > 1 ? w.eachRating : w.five} done={w.done} close={w.close} star={w.star} />}
     </div>
   );
 }
 
 /** Tick one book or several (a whole series), then say once where they go. */
-export default function AddBook({ action, locale, q, results, t, w, mine, hint, isbn, code, known }: Props) {
+export default function AddBook({ action, locale, q, results, t, w, mine, hint, isbn, code, known, to }: Props) {
   // -1 is "not in the list".
   // A remembered book comes ticked, with its words open to correction.
   const [picked, setPicked] = useState<number[]>(known ? [-1] : []);
@@ -113,8 +113,8 @@ export default function AddBook({ action, locale, q, results, t, w, mine, hint, 
       {/* Always at the bottom of the screen, so nothing has to be scrolled to. */}
       {books.length > 0 && (
         <div className="chosen">
-          <p aria-live="polite">{w.picked.replace("{n}", String(books.length))}. {w.where}</p>
-          <Where books={books} t={t} w={w} rate={(key, v) => setStars((s) => ({ ...s, [key]: v }))} />
+          <p aria-live="polite">{w.picked.replace("{n}", String(books.length))}.{!to && ` ${w.where}`}</p>
+          <Where to={to} books={books} t={t} w={w} rate={(key, v) => setStars((s) => ({ ...s, [key]: v }))} />
         </div>
       )}
     </form>

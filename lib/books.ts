@@ -66,9 +66,10 @@ async function googleBooks(q: string): Promise<Found[]> {
   // Without a key Google allows no requests at all. The key is free and needs no payment card.
   const key = process.env.GOOGLE_BOOKS_API_KEY;
   const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=20&q=${encodeURIComponent(q)}${key ? `&key=${key}` : ""}`);
-  type Volume = { volumeInfo: { title: string; authors?: string[]; language?: string; infoLink?: string; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: { smallThumbnail?: string } } };
+  type Volume = { volumeInfo: { title: string; subtitle?: string; authors?: string[]; language?: string; infoLink?: string; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: { smallThumbnail?: string } } };
   return (data.items ?? []).map(({ volumeInfo: v }: Volume) => ({
-    title: v.title,
+    title: fullTitle(q, v.title, v.subtitle),
+    also: v.subtitle,
     author: v.authors?.slice(0, 3).join(", ") ?? "",
     isbn: v.industryIdentifiers?.find((i) => i.type === "ISBN_13")?.identifier ?? "",
     url: legalUrl(v.infoLink ?? "") ?? "",
@@ -109,13 +110,18 @@ export function parseBib(bib: { title?: string; author?: string }) {
   return { title, author: name ? `${name[2].trim()} ${name[1].trim()}` : "" };
 }
 
+const small = new Set("a an and the of for to in on и в во на с со по о об от до из за к у для не а та і й з із зі що як w we z ze na do od dla o i u po und der die das für von zu im mit de la le les et des du en".split(" "));
+
 /** How many of the typed words a result really contains: catalogues also return loosely related books. */
 /** One catalogue sends "Несб±" for "Несбё": a broken ё after a Cyrillic letter. */
 export const mend = (text: string) => text.replace(/(?<=\p{Script=Cyrillic})±/gu, "ё");
 
 export function matched(q: string, book: { title: string; author: string; also?: string }) {
   const text = plain(`${book.title} ${book.author} ${book.also ?? ""}`);
-  return plain(q).split(" ").filter((word) => text.includes(word)).length;
+  const words = plain(q).split(" ");
+  // "For", "and", "the" are in half of all titles and must not outweigh the words that name the book.
+  const telling = words.filter((word) => !small.has(word));
+  return (telling.length ? telling : words).filter((word) => text.includes(word)).length;
 }
 
 /** Only the results that contain the most of the typed words; none when nothing contains any: a half-typed word brings junk. */
@@ -126,6 +132,12 @@ export function closest(q: string, results: Found[], locale?: string) {
   // The reader's language first, then editions with a picture; each book once.
   const rank = (r: Found) => (r.cover ? 0 : 2) + (locale && r.lang === locale ? 0 : 1);
   return unique([...found].sort((a, b) => rank(a) - rank(b)));
+}
+
+/** Google keeps the subtitle apart. It joins the title only when the reader typed words from it. */
+export function fullTitle(q: string, title: string, subtitle?: string) {
+  if (!subtitle || matched(q, { title: `${title} ${subtitle}`, author: "" }) <= matched(q, { title, author: "" })) return title;
+  return `${title.replace(/[.:]$/, "")}: ${subtitle}`;
 }
 
 /** Results from whichever catalogue answers; `failed` only when both are unavailable. */

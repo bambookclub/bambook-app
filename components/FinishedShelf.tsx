@@ -78,6 +78,7 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
   if (!books.length) return <p><Link className="button wide" href={add.href}>+ {add.label}</Link></p>;
   return (
     <>
+      {!picked && <p><Link className="button quiet wide" href={add.href}>+ {add.label}</Link></p>}
       <div className="shelf-bar">
         <label className="order">
           <select aria-label={words.sort} value={order} onChange={(e) => change(e.target.value as typeof order)}>
@@ -100,7 +101,6 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
           ))}
         </div>
       </div>
-      {view !== "covers" && !picked && <p><Link className="button quiet" href={add.href}>+ {add.label}</Link></p>}
       {view === "covers" && groups.map(([name, list], i) => (
         <section key={`${order}-${i}`}>
           {name && <h3 className="group">{name} · {list.length}</h3>}

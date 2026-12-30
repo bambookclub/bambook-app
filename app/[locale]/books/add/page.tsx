@@ -11,18 +11,21 @@ import { searchBooks } from "@/lib/books";
 import { allowed } from "@/lib/limit";
 import { toIsbn } from "@/lib/isbn";
 import { diary, scan } from "@/lib/diary";
+import { fix } from "@/lib/fix";
 import { requireUser } from "@/lib/session";
 import { complete } from "@/lib/suggest";
 import { shelf } from "@/lib/shelf";
 import { addBook } from "../actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; code?: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; code?: string; to?: string }> };
 
 export default async function Add({ params, searchParams }: Props) {
   const { user, supabase, locale } = await requireUser((await params).locale);
   const t = diary[locale];
   const w = shelf[locale];
   const asked = await searchParams;
+  // Came from one list of the shelf: the book goes back into it.
+  const to = asked.to === "planned" || asked.to === "finished" ? asked.to : "";
   const q = String(asked.q ?? "").trim().slice(0, 200);
   // The catalogues count our requests: one reader may not spend them all.
   const search = !q ? null : (await allowed("SEARCH", user.id)) ? await searchBooks(q, locale) : { results: [], failed: true };
@@ -39,18 +42,18 @@ export default async function Add({ params, searchParams }: Props) {
   return (
     <main>
       <p><Back href={`/${locale}/books`} close={w.close} /></p>
-      <h1>{w.addBook}</h1>
+      <h1>{to ? fix[locale].addTo.replace("{s}", t.statuses[to]) : w.addBook}</h1>
       {missed && <p role="status">{w.noBarcode}</p>}
       {code && <p className="muted">{w.barcode}: {code}</p>}
-      <LiveSearch path={`/${locale}/books/add`} q={missed ? "" : q} label={t.search} button={t.find} code={missed || code} />
+      <LiveSearch path={`/${locale}/books/add`} q={missed ? "" : q} label={t.search} button={t.find} code={missed || code} to={to} />
       {words.length > 0 && (
         <nav className="suggest" aria-label={w.maybe}>
           <span>{w.maybe}</span>
-          {words.map((word) => <Link key={word} href={`/${locale}/books/add?q=${encodeURIComponent(word)}${code && `&code=${code}`}`} replace>{word}</Link>)}
+          {words.map((word) => <Link key={word} href={`/${locale}/books/add?q=${encodeURIComponent(word)}${code && `&code=${code}`}${to && `&to=${to}`}`} replace>{word}</Link>)}
         </nav>
       )}
-      {search && !missed && <AddBook action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} isbn={isbn} code={code} known={known ?? null} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
-      <Scanner path={`/${locale}/books/add`} {...scan[locale]} button={w.barcode} />
+      {search && !missed && <AddBook action={addBook} locale={locale} q={q} results={search.results.slice(0, 12)} isbn={isbn} code={code} known={known ?? null} to={to} t={t} w={w} mine={mine ?? []} hint={words.length === 0} />}
+      <Scanner path={`/${locale}/books/add`} {...scan[locale]} button={w.barcode} to={to} />
       <ImportBooks action={importBooks} locale={locale} w={extra[locale]} />
       <NavBar locale={locale} supabase={supabase} user={user} />
     </main>

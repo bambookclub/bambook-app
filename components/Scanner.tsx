@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toIsbn } from "@/lib/isbn";
 
-type Props = { path: string; button: string; hint: string; slow: string; stop: string; noCamera: string };
+type Props = { path: string; button: string; hint: string; slow: string; stop: string; noCamera: string; to?: string };
 type Detector = { detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
 type DetectorClass = { new (options: { formats: string[] }): Detector; getSupportedFormats: () => Promise<string[]> };
 
@@ -31,7 +31,7 @@ async function ourReader() {
 }
 
 /** Reads the book barcode with the camera, on the device, and opens the search for that number. */
-export default function Scanner({ path, button, hint, slow, stop, noCamera }: Props) {
+export default function Scanner({ path, button, hint, slow, stop, noCamera, to = "" }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -79,7 +79,7 @@ export default function Scanner({ path, button, hint, slow, stop, noCamera }: Pr
           if (!isbn) return void (next = window.setTimeout(look, 120));
           closed = true;
           stream?.getTracks().forEach((t) => t.stop());
-          window.location.assign(`${path}?q=${isbn}`);
+          window.location.assign(`${path}?q=${isbn}${to && `&to=${to}`}`);
         };
         look();
       } catch {
@@ -95,7 +95,7 @@ export default function Scanner({ path, button, hint, slow, stop, noCamera }: Pr
       window.clearTimeout(next);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [open, path]);
+  }, [open, path, to]);
 
   return (
     <div className="scanner stack">
