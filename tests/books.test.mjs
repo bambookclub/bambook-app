@@ -19,4 +19,15 @@ const typed = [{ title: "Женщина. Учебник для мужчин", au
 const both = withTyped(q, [found(q, "Мужчина и женщина")], typed, "ru");
 assert.deepEqual(both.map((x) => x.title), ["Женщина. Учебник для мужчин"]);
 assert.equal(withTyped("Дюна", [], typed).length, 0);
+// The same words are asked of the catalogues once a day, and the key is not what the answer is filed under.
+const kept = new Map();
+let asked = 0;
+globalThis.caches = { default: { match: async (k) => kept.get(k)?.clone(), put: async (k, v) => void kept.set(k, v) } };
+globalThis.fetch = async (url) => (asked++, new Response(JSON.stringify(String(url).includes("google") ? { items: [] } : { docs: [{ key: "/works/OL1W", title: "Dune" }] })));
+process.env.GOOGLE_BOOKS_API_KEY = "secret-key";
+const { searchBooks } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+assert.equal((await searchBooks("dune")).results[0].title, "Dune");
+assert.equal((await searchBooks("dune")).results[0].title, "Dune");
+assert.equal(asked, 2);
+assert.ok(![...kept.keys()].some((k) => k.includes("secret-key")));
 console.log("books: ok");

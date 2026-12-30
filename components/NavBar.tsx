@@ -24,9 +24,12 @@ type Props = { locale: Locale; supabase: SupabaseClient; user: User; here?: "boo
 
 /** The bottom menu of every signed-in page. Pages that already know what is new in "Swap" pass it in. */
 export default async function NavBar({ locale, supabase, user, here, news: known }: Props) {
-  const news = known ?? (await swapNews(supabase, user.id, about(user.user_metadata)?.country)).count;
-  const maybes = (await possibleFriends(supabase)).length;
-  const advised = (await supabase.from("recommendations").select("id", { count: "exact", head: true }).eq("to_id", user.id)).count ?? 0;
+  // Together, not one after another: each is a trip to the database, and every page has this menu.
+  const [news, maybes, advised] = await Promise.all([
+    known ?? swapNews(supabase, user.id, about(user.user_metadata)?.country).then((n) => n.count),
+    possibleFriends(supabase).then((list) => list.length),
+    supabase.from("recommendations").select("id", { count: "exact", head: true }).eq("to_id", user.id).then((r) => r.count ?? 0),
+  ]);
   const w = shelf[locale];
   const s = social[locale];
   return (

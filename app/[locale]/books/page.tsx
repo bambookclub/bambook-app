@@ -36,17 +36,15 @@ export default async function Books({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const t = diary[locale];
   const w = shelf[locale];
-  const [{ data, error }, who, photos] = await Promise.all([
+  const [{ data, error }, who, photos, news, notes] = await Promise.all([
     supabase.from("books").select("*").neq("status", "owned").order("created_at", { ascending: false }),
     names(supabase, [user.id]),
     avatars(supabase, [user.id]),
-  ]);
-  // Together, not one after another: each is a trip to the database.
-  const [news, notes, books] = await Promise.all([
+    // Together, not one after another: each is a trip to the database.
     swapNews(supabase, user.id, about(user.user_metadata)?.country),
     noteCounts(supabase),
-    withPhotos(supabase, locale, (data ?? []) as Book[]) as Promise<Book[]>,
   ]);
+  const books = (await withPhotos(supabase, locale, (data ?? []) as Book[])) as Book[];
   const { error: problem, tab, added } = await searchParams;
   const failed = Boolean(error) || Boolean(problem);
   const { level } = readingYear(books.filter((b) => b.status === "finished").map((b) => b.finished_on));

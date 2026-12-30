@@ -12,14 +12,22 @@ export type Found = { title: string; author: string; isbn: string; url: string; 
 const codes: Record<string, string> = { ukr: "uk", rus: "ru", pol: "pl", eng: "en", ger: "de", fre: "fr", bel: "be", cze: "cs", spa: "es", ita: "it",
   ukraiński: "uk", rosyjski: "ru", polski: "pl", angielski: "en", niemiecki: "de", francuski: "fr", białoruski: "be", czeski: "cs", hiszpański: "es", włoski: "it" };
 
+// A catalogue's answer is kept at Cloudflare for a day: the same words are answered at once, and Google's
+// daily allowance is not spent twice. Our key is not part of what the answer is filed under.
 const request = async (url: string) => {
+  const store = (globalThis.caches as (CacheStorage & { default?: Cache }) | undefined)?.default;
+  const address = url.replace(/([?&])key=[^&]*/, "$1");
+  const kept = await store?.match(address).catch(() => undefined);
+  if (kept) return kept;
   const res = await fetch(url, {
     headers: { "User-Agent": "BamBookClub (bambookclub.app@gmail.com)" },
-    signal: AbortSignal.timeout(6000),
-    next: { revalidate: 3600 },
+    signal: AbortSignal.timeout(4500),
   });
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
-  return res;
+  if (!store) return res;
+  const body = await res.text();
+  await store.put(address, new Response(body, { headers: { "Cache-Control": "max-age=86400", "Content-Type": res.headers.get("Content-Type") ?? "text/plain" } })).catch(() => {});
+  return new Response(body, { headers: res.headers });
 };
 const get = async (url: string) => (await request(url)).json();
 
