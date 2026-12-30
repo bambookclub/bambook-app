@@ -217,6 +217,20 @@ try {
     equal(books("Назад после добавления").length, 1, "books");
   });
 
+  await task("the «fixed» message is gone for good after «Прочитано»", async () => {
+    d1("execute", "DB", "--command", "insert or replace into page_errors (user_id, page, fixed_at) select user_id, '/books', '2026-12-30' from sessions limit 1");
+    const button = () => page.getByRole("link", { name: /Уведомления · \+1/ });
+    await open("/ru/books");
+    await button().click();
+    await page.getByRole("button", { name: "Прочитано" }).click();
+    await page.waitForURL(/\/ru\/books$/);
+    await button().waitFor({ state: "detached" });
+    await open("/ru/books");
+    equal(await button().count(), 0, "button after reload");
+    await open("/ru/inbox");
+    equal(await page.getByRole("button", { name: "Прочитано" }).count(), 0, "message after reload");
+  });
+
   await task("a visitor is offered Google sign-in only, no guest entry", async () => {
     const visitor = await browser.newContext(phone);
     const p = await visitor.newPage();
