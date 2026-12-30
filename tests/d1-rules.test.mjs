@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { dataClient, ownerDevices } from "../lib/d1/data.ts";
+import { dataClient, ownerDevices, noteHurt, waiting, markFixed } from "../lib/d1/data.ts";
 import { signedUp } from "../lib/d1/auth.ts";
 
 const raw = new DatabaseSync(":memory:");
@@ -15,6 +15,7 @@ raw.exec(readFileSync("d1/migrations/0006_block_hide.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0007_reactions.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0008_reading_time.sql", "utf8"));
 raw.exec(readFileSync("d1/migrations/0009_similar.sql", "utf8"));
+raw.exec(readFileSync("d1/migrations/0010_page_errors.sql", "utf8"));
 raw.exec("pragma foreign_keys = on");
 const statement = (text, args = []) => ({ bind: (...v) => statement(text, v), all: async () => ({ results: raw.prepare(text).all(...args).map((r) => ({ ...r })) }) });
 const db = {
@@ -189,6 +190,20 @@ raw.prepare("update users set google_id = 'g-owner' where id = ?").run(A);
 assert.deepEqual((await ownerDevices(db, [mail.toLowerCase()])).map((d) => d.endpoint), ["https://fcm.googleapis.com/a"]);
 assert.equal((await ownerDevices(db, ["nobody@example.com"])).length, 0);
 await no(a.rpc("ownerDevices", {}));
+// A reader who met a broken page is remembered once, hears it is fixed, and can put the message away. Only theirs.
+await noteHurt(db, A, "/ru/books/add");
+await noteHurt(db, A, "/ru/books");
+assert.equal(await waiting(db), 1);
+await no(b.from("page_errors").insert({ user_id: B, page: "x" }));
+assert.equal(await size(b.from("page_errors").select("*")), 0);
+assert.equal((await markFixed(db)).length, 1);
+assert.equal(await waiting(db), 0);
+assert.equal((await ok(a.rpc("export_my_data"))).page_errors.length, 1);
+await ok(b.from("page_errors").delete().eq("user_id", A));
+assert.equal(await size(a.from("page_errors").select("*")), 1);
+await ok(a.from("page_errors").delete().eq("user_id", A));
+assert.equal(await size(a.from("page_errors").select("*")), 0);
+await noteHurt(db, A, "/ru/books");
 await no(a.from("push_subscriptions").insert({ endpoint: "https://x", p256dh: "k", auth: "s", locale: "ru" }));
 assert.equal(await size(b.from("push_subscriptions").select("*")), 0);
 const chat = (who) => ok(who.rpc("push_targets_chat", { p_book: book.id, p_from: C }));
@@ -256,7 +271,7 @@ assert.equal(count("friendships"), 0);
 assert.equal(count("recommendations"), 0);
 await ok(a.rpc("delete_my_account"));
 await ok(c.rpc("delete_my_account"));
-for (const t of ["users", "profiles", "friendships", "recommendations", "books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "push_subscriptions", "feedback"]) assert.equal(count(t), 0, t);
+for (const t of ["users", "profiles", "friendships", "recommendations", "books", "notes", "clubs", "club_members", "club_posts", "reviews", "sharing", "book_photos", "offers", "offer_requests", "offer_contacts", "offer_photos", "offer_messages", "push_subscriptions", "feedback", "page_errors"]) assert.equal(count(t), 0, t);
 console.log("D1 access rules and GDPR checks passed");
 
 // ---- Wishlist: friends mark gifts, the owner never sees them ----

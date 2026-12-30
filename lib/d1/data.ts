@@ -194,6 +194,8 @@ const tables: Record<string, Table> = {
     },
     remove: mine("giver_id"),
   },
+  // Written by the server only (noteHurt); its reader sees it and can put the message away.
+  page_errors: { columns: list("user_id page at fixed_at"), key: ["user_id"], read: mine("user_id"), remove: mine("user_id") },
   // Written by save_push only.
   push_subscriptions: { columns: list("endpoint user_id p256dh auth locale created_at"), key: ["endpoint"], read: mine("user_id"), remove: mine("user_id") },
   // The date is set by the database, so the daily limit cannot be dodged.
@@ -589,6 +591,7 @@ const calls: Record<string, Call> = {
       offer_messages: await of("offer_messages", "author_id = ?", me),
       push_subscriptions: await of("push_subscriptions", "user_id = ?", me),
       feedback: await of("feedback", "user_id = ?", me),
+      page_errors: await of("page_errors", "user_id = ?", me),
     };
   },
   // Everything else goes with the person (cascades).
@@ -607,6 +610,26 @@ export async function ownerDevices(db: Database, emails: string[]) {
   const rows = await run(db, sql(`select s.endpoint, s.p256dh, s.auth from push_subscriptions s join users u on u.id = s.user_id
     where u.google_id is not null and lower(u.email) in (${emails.map(() => "?").join(",")})`, ...emails));
   return rows as { endpoint: string; p256dh: string; auth: string }[];
+}
+
+/** Server only: remembers that a signed-in reader (never a guest) met a broken page. */
+export async function noteHurt(db: Database, userId: string, page: string) {
+  await run(db, sql(`insert into page_errors (user_id, page) select id, ? from users where id = ? and json_extract(meta, '$.guest') is not 1
+    on conflict (user_id) do update set page = excluded.page, at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), fixed_at = null`, page.slice(0, 200), userId));
+}
+
+/** Server only, for the owner's page: how many are waiting to hear that it is put right. */
+export async function waiting(db: Database) {
+  const [row] = await run(db, sql("select count(*) as n from page_errors where fixed_at is null"));
+  return Number(row.n);
+}
+
+/** Server only, the owner's "fixed" button: marks everyone waiting and returns their phones. */
+export async function markFixed(db: Database) {
+  const phones = await run(db, sql(`select s.endpoint, s.p256dh, s.auth, s.locale from push_subscriptions s
+    join page_errors e on e.user_id = s.user_id where e.fixed_at is null`));
+  await run(db, sql("update page_errors set fixed_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where fixed_at is null"));
+  return phones as { endpoint: string; p256dh: string; auth: string; locale: string }[];
 }
 
 export function dataClient(db: Database, me: string | null, guest = false) {

@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import Back from "@/components/Back";
-import { alarm } from "@/lib/alarm";
+import { alarm, hurt } from "@/lib/alarm";
 import ImportBooks from "@/components/ImportBooks";
 import { extra } from "@/lib/extra";
 import { importBooks } from "../import";
@@ -34,6 +34,7 @@ export default async function Add({ params, searchParams }: Props) {
   const broken = (error: unknown) => {
     console.error("book search page", String(error));
     after(alarm);
+    after(() => hurt(user.id, "/books/add"));
     return { results: [], failed: true };
   };
   const search = !q ? null : (await allowed("SEARCH", user.id)) ? await searchBooks(q, locale).catch(broken) : { results: [], failed: true };

@@ -2,6 +2,8 @@ import Back from "@/components/Back";
 import PushKeys from "@/components/PushKeys";
 import NavBar from "@/components/NavBar";
 import { d1 } from "@/lib/d1/client";
+import { waiting } from "@/lib/d1/data";
+import { sayFixed } from "./actions";
 import { notFound } from "next/navigation";
 import { isOwner } from "@/lib/admin";
 import { about } from "@/lib/profile";
@@ -32,14 +34,16 @@ async function everyone() {
     (select count(*) from notes where user_id in ${real}) as notes,
     (select count(*) from friendships where accepted = 1) as friends,
     (select count(*) from clubs) as clubs`)) as Record<string, number | null>[];
-  return { users, wishes, n };
+  // Zero if the table is not there yet: the statistics still open.
+  const hurtCount = await waiting(db).catch(() => 0);
+  return { users, wishes, n, hurtCount };
 }
 
 /** Owner's page, in Russian: counts only, no names or emails. */
 export default async function Stats({ params }: { params: Promise<{ locale: string }> }) {
   const { supabase, user, locale } = await requireUser((await params).locale, true);
   if (!isOwner(user)) notFound();
-  const { users, wishes, n } = await everyone();
+  const { users, wishes, n, hurtCount } = await everyone();
   const people = users.map((u) => about(u.user_metadata));
   const names = new Intl.DisplayNames(["ru"], { type: "region" });
   const count = (values: string[]) =>
@@ -56,6 +60,13 @@ export default async function Stats({ params }: { params: Promise<{ locale: stri
     <main>
       <p><Back href={`/${locale}/profile`} /></p>
       <h1>Статистика</h1>
+      {hurtCount > 0 && (
+        <form action={sayFixed}>
+          <input type="hidden" name="locale" value={locale} />
+          <p>Ждут исправления ошибки: <strong>{hurtCount}</strong>. Нажимайте, когда исправление уже на сайте.</p>
+          <button className="button wide">Исправлено — сообщить им</button>
+        </form>
+      )}
       {([
         ["Читатели", [["Всего зарегистрировались", n.readers], ["Новых за 7 дней", n.week], ["Новых за 30 дней", n.month], ["Добавляли книги за 7 дней", n.adding]]],
         ["Книги", [["Всего добавлено", n.books], ["Прочитано", n.finished], ["Прочитано в этом году", n.year], ["Читают сейчас", n.reading], ["Средняя оценка", n.rating ?? "—"]]],

@@ -309,3 +309,10 @@ export async function setHidden(form: FormData) {
   if (error) redirect(`/${locale}/books/${id}?error=1`);
   revalidatePath(`/${locale}/books/${id}`);
 }
+
+/** The "it is fixed" message has been read. */
+export async function seenFixed(form: FormData) {
+  const { supabase, user, locale } = await requireUser(String(form.get("locale")));
+  await supabase.from("page_errors").delete().eq("user_id", user.id);
+  revalidatePath(`/${locale}/books`);
+}

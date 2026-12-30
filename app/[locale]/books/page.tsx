@@ -27,7 +27,8 @@ import { about } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import { swap } from "@/lib/swap";
 import { shelf } from "@/lib/shelf";
-import { editMany } from "./actions";
+import { editMany, seenFixed } from "./actions";
+import { fixed } from "@/lib/fixed";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; tab?: string; added?: string }> };
 type Book = { id: string; title: string; author: string | null; status: string; finished_on: string | null; cover?: string | null; rating: number | null; genre?: string | null };
@@ -36,13 +37,14 @@ export default async function Books({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const t = diary[locale];
   const w = shelf[locale];
-  const [{ data, error }, who, photos, news, notes] = await Promise.all([
+  const [{ data, error }, who, photos, news, notes, { data: faults }] = await Promise.all([
     supabase.from("books").select("*").neq("status", "owned").order("created_at", { ascending: false }),
     names(supabase, [user.id]),
     avatars(supabase, [user.id]),
     // Together, not one after another: each is a trip to the database.
     swapNews(supabase, user.id, about(user.user_metadata)?.country),
     noteCounts(supabase),
+    supabase.from("page_errors").select("fixed_at"),
   ]);
   const books = (await withPhotos(supabase, locale, (data ?? []) as Book[])) as Book[];
   const { error: problem, tab, added } = await searchParams;
@@ -72,6 +74,13 @@ export default async function Books({ params, searchParams }: Props) {
       {user.app_metadata?.provider !== "guest" && <p><Link className="button quiet wide" href={`/${locale}/wishes`}>🎁 {wish[locale].mine}</Link></p>}
       {notes.size > 0 && <p><Link className="button quiet wide" href={`/${locale}/books/notes`}>{notesTitle[locale]} · {[...notes.values()].reduce((a, n) => a + n, 0)}</Link></p>}
       {failed && <p role="alert">{t.error}</p>}
+      {faults?.some((f: { fixed_at: string | null }) => f.fixed_at) && (
+        <form action={seenFixed}>
+          <input type="hidden" name="locale" value={locale} />
+          <p role="status">{fixed[locale][0]}</p>
+          <button className="button quiet wide">{fixed[locale][1]}</button>
+        </form>
+      )}
       {/^\d+$/.test(added ?? "") && <p role="status">{extra[locale].added.replace("{n}", added!)}</p>}
       {news.matches.length > 0 && <p><Link className="news" href={`/${locale}/swap`}>{swap[locale].nearby}: {news.matches.map((o) => o.title).join(", ")}</Link></p>}
 
