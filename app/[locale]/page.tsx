@@ -9,6 +9,10 @@ import { guest } from "@/lib/guest";
 import { maybe } from "@/lib/maybe";
 import { possibleFriends } from "@/lib/visits";
 import { terms } from "@/lib/terms";
+import { listWords } from "@/lib/best";
+import TopBooks from "@/components/TopBooks";
+import { names, avatars } from "@/lib/people";
+import { readerCode } from "@/lib/invite";
 import AppGrid from "@/components/AppGrid";
 import InstallApp from "@/components/InstallApp";
 import { extra } from "@/lib/extra";
@@ -52,16 +56,35 @@ export default async function Home({ params, searchParams }: Props) {
   const news = supabase && user ? await levelNews(supabase) : [];
   const maybes = supabase && user ? (await possibleFriends(supabase)).length : 0;
   const reading = supabase && user ? (await supabase.from("books").select("id").eq("status", "reading").limit(1)).data : null;
+  // A signed-in reader sees the top books; the account moves to the corner.
+  const mine = Boolean(user) && !isGuest;
+  const myName = mine && supabase && user ? (await names(supabase, [user.id])).get(user.id) ?? String(user.email) : "";
+  const myPhoto = mine && supabase && user ? (await avatars(supabase, [user.id])).get(user.id) : undefined;
   return (
     <main className="home">
       <header>
         <p className="brand">BamBookClub</p>
+        <div className="corner">
         <LangSelect current={locale} options={locales.map((code) => ({ code, name: dictionaries[code].names }))} />
+      {mine && user && (
+        <details className="dots me">
+          <summary aria-label={listWords[locale].profile}>{myPhoto ? <img src={myPhoto} alt="" /> : myName.slice(0, 1).toUpperCase()}</summary>
+          <div>
+            <p><strong>{myName}</strong></p>
+            <p className="muted">{user.email}</p>
+            <p className="muted">ID: {readerCode(user.id)}</p>
+            <Link className="button quiet" href={`/${locale}/profile`}>{listWords[locale].settings}</Link>
+            <form method="post" action="/auth/signout"><input type="hidden" name="locale" value={locale} /><button className="button quiet">{t.signOut}</button></form>
+          </div>
+        </details>
+      )}
+        </div>
       </header>
       {Boolean(reading?.length) && <p className="to-timer"><Link className="button quiet wide" href={`/${locale}/timer`}>⏱ {timerWords[locale].title}</Link></p>}
       <div className="home-intro">
       <Shelf />
       <div className="hero">
+      {mine ? <TopBooks locale={locale} /> : (<>
       <h1>{t.tagline}</h1>
       {auth === "error" && <p role="alert">{t.authError}</p>}
       {canSignIn && (
@@ -74,6 +97,7 @@ export default async function Home({ params, searchParams }: Props) {
           {!user && <p className="muted signnote">{signNote[locale]} <Link href={`/${locale}/privacy`}>{account[locale].privacy}</Link></p>}
         </form>
       )}
+      </>)}
       </div>
       </div>
       <div className="home-menu">

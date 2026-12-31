@@ -603,3 +603,22 @@ main.library.nowread > .current:only-of-type { grid-column: 1 / -1; }
 /* One look for all the buttons of this block. */
 .add-friend .button { background: transparent; color: var(--bamboo); }
 @media (min-width: 40rem) { .add-friend { max-width: 34rem; } }
+.top-books { min-width: 0; margin-block: 1rem; }
+.top-books select { width: 100%; margin-bottom: .75rem; }
+.top-books ol { list-style: none; margin: 0; padding: 0 0 .5rem; display: flex; gap: .7rem; overflow-x: auto; scroll-snap-type: x mandatory; }
+.top-books li { flex: 0 0 5.6rem; scroll-snap-align: start; text-align: center; }
+.top-books li a { display: block; text-decoration: none; }
+.top-books li > b { display: block; margin-top: .3rem; color: var(--bamboo); }
+.top-books p { margin: .25rem 0 0; font-size: .8rem; }
+.corner { display: flex; align-items: center; gap: .5rem; }
+.me { position: relative; }
+.me summary { list-style: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; overflow: hidden; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--bamboo); font-weight: 700; cursor: pointer; }
+.me summary::-webkit-details-marker { display: none; }
+.me summary img { width: 100%; height: 100%; object-fit: cover; }
+.me > div { position: absolute; z-index: 6; right: -3rem; top: 3rem; width: min(19rem, 86vw); padding: 1rem; display: grid; gap: .6rem; text-align: center; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
+.me p { margin: 0; overflow-wrap: anywhere; }
+.me .button { display: block; width: 100%; max-width: none; margin: 0; }
+main.home:has(.top-books) > header { padding-right: 3rem; }
+.me { top: -.375rem; }
+@media (max-width: 40rem) { main.home:has(.top-books) > header { padding-right: 4.2rem; } }
+@media (max-width: 40rem) { .corner { min-width: 0; gap: .4rem; } .corner select { min-width: 0; width: 7rem; flex-shrink: 1; } main.home:has(.top-books) > header { gap: .5rem; padding-right: 3rem; } }
