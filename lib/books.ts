@@ -7,7 +7,9 @@ export type Found = { title: string; author: string; isbn: string; url: string; 
   /** Two letters, when the catalogue says it: translations of one book are listed separately. */
   lang?: string;
   /** The book's original title, for matching the typed words. */
-  also?: string };
+  also?: string;
+  /** The picture is the whole work's, not this edition's: it may be in another language. */
+  borrowed?: boolean };
 
 const codes: Record<string, string> = { ukr: "uk", rus: "ru", pol: "pl", eng: "en", ger: "de", fre: "fr", bel: "be", cze: "cs", spa: "es", ita: "it",
   ukraiński: "uk", rosyjski: "ru", polski: "pl", angielski: "en", niemiecki: "de", francuski: "fr", białoruski: "be", czeski: "cs", hiszpański: "es", włoski: "it" };
@@ -68,14 +70,15 @@ async function openLibrary(q: string, locale?: string): Promise<Found[]> {
       cover: picture ? `https://covers.openlibrary.org/b/id/${picture}-S.jpg` : "",
       lang: codes[e?.language?.[0] ?? ""],
       also: d.title,
+      borrowed: !e?.cover_i,
     };
   });
 }
 
-async function googleBooks(q: string): Promise<Found[]> {
+async function googleBooks(q: string, only?: string): Promise<Found[]> {
   // Without a key Google allows no requests at all. The key is free and needs no payment card.
   const key = process.env.GOOGLE_BOOKS_API_KEY;
-  const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=20&q=${encodeURIComponent(q)}${key ? `&key=${key}` : ""}`);
+  const data = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=20&q=${encodeURIComponent(q)}${only ? `&langRestrict=${only}` : ""}${key ? `&key=${key}` : ""}`);
   type Volume = { volumeInfo: { title: string; subtitle?: string; authors?: string[]; language?: string; infoLink?: string; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: { smallThumbnail?: string } } };
   // Some records come with no name at all: there is nothing to show of those.
   return (data.items ?? []).map(({ volumeInfo: v = {} as Volume["volumeInfo"] }: Volume) => ({
@@ -197,12 +200,33 @@ export function coverUrl(value: string): string | null {
 const notTheBook = /analiza|analysis|summary|study guide|streszczenie|opracowanie|zusammenfassung|fiche de lecture|analyse|краткое содержание|анализ|аналіз|graphic novel|графический роман|графічний роман/giu;
 
 /** A cover for a book already on the shelf. Only an exact title (or title plus subtitle) counts, so no stranger's cover appears. */
-export function pickCover(title: string, results: Found[]): string | null {
+export function pickCover(title: string, results: Found[], locale?: string): string | null {
   const wanted = plain(title);
   const asked = title.match(notTheBook);
   const fit = results.filter((r) => coverUrl(r.cover) && (asked || !`${r.title} ${r.also ?? ""}`.match(notTheBook)));
+  // Some titles are the same in several languages: the reader's own edition comes first.
+  if (locale) fit.sort((a, b) => Number(b.lang === locale) - Number(a.lang === locale));
   const found = fit.find((r) => plain(r.title) === wanted) ?? fit.find((r) => plain(r.title).startsWith(`${wanted} `));
   return found ? coverUrl(found.cover) : null;
+}
+
+type Named = { title: string; author: string };
+const three: Record<string, string> = { uk: "ukr", pl: "pol", ru: "rus", en: "eng", de: "ger", fr: "fre" };
+
+/**
+ * The cover of a well-known book in one language only: the edition has to say it is in that language
+ * and be by that writer. Null rather than another language's picture.
+ */
+export async function ownCover(local: Named, english: Named, locale: string): Promise<string | null> {
+  const writers = [local, english].map((b) => plain(b.author).split(" ").pop()!);
+  const names = (r: Found) => r.lang === locale && !r.borrowed && writers.some((w) => plain(r.author).includes(w));
+  const pick = (results: Found[]) => pickCover(local.title, results.filter(names));
+  const quiet = (search: Promise<Found[]>) => search.catch((error) => (console.error("top cover", String(error)), [] as Found[]));
+  // Google knows the edition by the reader's title; Open Library by the original one, and then names the translation.
+  const google = pick(await quiet(googleBooks(`${local.title} ${local.author}`, locale)));
+  if (google) return google;
+  const editions = (await quiet(openLibrary(`${english.title} ${english.author} language:${three[locale]}`, locale))).filter(names);
+  return pick(editions) ?? editions.filter((r) => plain(r.also ?? "") === plain(english.title) && !`${r.title} ${r.also}`.match(notTheBook)).map((r) => coverUrl(r.cover)).find(Boolean) ?? null;
 }
 
 const clean = (html: string) =>

@@ -65,7 +65,7 @@ export async function addBook(form: FormData) {
   const today = new Date().toISOString().slice(0, 10);
   const rows = await Promise.all(fresh.map(async (b) => {
     // Several books at once: the shelf looks for the missing covers afterwards, so nobody waits.
-    const cover = coverUrl(b.cover) ?? (fresh.length === 1 ? await lookUp(b.title, b.author || null) : null);
+    const cover = coverUrl(b.cover) ?? (fresh.length === 1 ? await lookUp(b.title, b.author || null, locale) : null);
     return {
       title: b.title,
       author: b.author || null,
@@ -108,7 +108,7 @@ export async function findCovers(locale: string, ids: string[]) {
   let found = 0;
   await Promise.all(
     (data ?? []).map(async (b) => {
-      const cover = await lookUp(b.title, b.author);
+      const cover = await lookUp(b.title, b.author, lang);
       if (cover && !(await supabase.from("books").update({ cover }).eq("id", b.id)).error) found++;
     }),
   );

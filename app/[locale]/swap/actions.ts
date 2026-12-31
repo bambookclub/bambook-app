@@ -29,7 +29,7 @@ export async function saveOffer(form: FormData) {
     const author = field(form, "author", 300) || null;
     const { data: mine } = await supabase.from("books").select("id, title, author");
     const known = mine?.find((m) => sameBook(m, { title, author }));
-    const added = known ? null : await supabase.from("books").insert({ title, author, status: "owned", cover: await lookUp(title, author) }).select("id").single();
+    const added = known ? null : await supabase.from("books").insert({ title, author, status: "owned", cover: await lookUp(title, author, locale) }).select("id").single();
     id = known?.id ?? added?.data?.id ?? "";
   }
   const { data: book } = await supabase.from("books").select("id, title, author, cover").eq("id", id).maybeSingle();

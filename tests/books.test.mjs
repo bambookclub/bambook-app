@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 
 const { outputFiles } = await build({ entryPoints: ["lib/books.ts"], bundle: true, format: "esm", write: false, platform: "node" });
-const { closest, fullTitle, pickCover, withTyped } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { closest, fullTitle, ownCover, pickCover, withTyped } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const found = (q, title, subtitle, author = "") => ({ title: fullTitle(q, title, subtitle), also: subtitle, author, cover: "" });
 const q = "Женщина. Учебник для мужчин";
@@ -60,5 +60,25 @@ assert.equal(pickCover("Чужестранка", [pic("Чужестранка. �
 assert.equal(pickCover("Дюна", [pic("Дюна. Мессия", undefined, 1), pic("Дюна", undefined, 2)]), "https://books.google.com/books/content?id=2");
 // A book that is itself about analysis keeps its cover.
 assert.equal(pickCover("Analiza matematyczna", [pic("Analiza matematyczna", undefined, 3)]), "https://books.google.com/books/content?id=3");
+
+// A top list shows the book in the reader's language or the plain cover, never another language's picture.
+const g = (title, author, language, n) => ({ volumeInfo: { title, authors: [author], language, imageLinks: { smallThumbnail: `https://books.google.com/books/content?id=${n}` } } });
+const catalogues = (google, open = []) => { delete globalThis.caches; globalThis.fetch = async (url) => new Response(JSON.stringify(String(url).includes("google") ? { items: google } : { docs: open })); };
+const potter = [{ title: "Гарри Поттер и философский камень", author: "Дж. К. Роулинг" }, { title: "Harry Potter and the Philosopher's Stone", author: "J. K. Rowling" }];
+const work = { key: "/works/OL1W", title: potter[1].title, author_name: ["J. K. Rowling"], cover_i: 1 };
+catalogues([g(potter[1].title, "J. K. Rowling", "en", 1)], [{ ...work, editions: { docs: [{ title: potter[1].title, language: ["eng"], cover_i: 2 }] } }]);
+assert.equal(await ownCover(...potter, "ru"), null);
+// The catalogue's picture of the whole work may be in any language, so it does not stand in.
+catalogues([], [{ ...work, editions: { docs: [{ title: potter[1].title, language: ["rus"] }] } }]);
+assert.equal(await ownCover(...potter, "ru"), null);
+catalogues([], [{ ...work, editions: { docs: [{ title: "Гарри Поттер и философский камень", language: ["rus"], cover_i: 7 }] } }]);
+assert.equal(await ownCover(...potter, "ru"), "https://covers.openlibrary.org/b/id/7-M.jpg");
+catalogues([g(potter[0].title, "Дж. К. Роулинг", "ru", 9)]);
+assert.equal(await ownCover(...potter, "ru"), "https://books.google.com/books/content?id=9");
+// Another writer's book of the same name is not it.
+catalogues([g("Obcy", "Jan Kowalski", "pl", 3)]);
+assert.equal(await ownCover({ title: "Obcy", author: "Albert Camus" }, { title: "The Stranger", author: "Albert Camus" }, "pl"), null);
+// The same title in two languages: the reader's own comes first.
+assert.equal(pickCover("Dune", [{ ...pic("Dune", undefined, 1), lang: "en" }, { ...pic("Dune", undefined, 2), lang: "fr" }], "fr"), "https://books.google.com/books/content?id=2");
 
 console.log("books: ok");

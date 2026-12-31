@@ -1,7 +1,6 @@
 import { bestBook, isBook } from "@/lib/best";
-import { pickCover, searchBooks } from "@/lib/books";
+import { ownCover } from "@/lib/books";
 import { isLocale } from "@/lib/i18n";
-import { lookUp } from "@/lib/lookup";
 
 const empty = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), (c) => c.charCodeAt(0));
 
@@ -15,12 +14,8 @@ export async function GET(request: Request) {
   const edge = (globalThis as { caches?: { default?: Cache } }).caches?.default;
   const kept = await edge?.match(request.url).catch(() => undefined);
   if (kept) return new Response(kept.body, kept);
-  const { title, author } = bestBook(key, locale);
-  const english = bestBook(key, "en");
-  const found = await searchBooks(`${title} ${author}`, locale)
-    .then((r) => pickCover(title, r.results))
-    .then((cover) => cover || lookUp(english.title, english.author))
-    .catch(() => "");
+  // Only the reader's language: another language's picture is worse than the plain cover with the title.
+  const found = await ownCover(bestBook(key, locale), bestBook(key, "en"), locale).catch(() => null);
   // No cover found: an empty picture, so the plain cover with the title shows through.
   if (!found) return new Response(empty, { headers: { "Content-Type": "image/gif", "Cache-Control": "public, max-age=3600" } });
   const answer = new Response(null, { status: 302, headers: { Location: `/cover?u=${encodeURIComponent(found)}`, "Cache-Control": "public, max-age=604800, s-maxage=604800" } });
