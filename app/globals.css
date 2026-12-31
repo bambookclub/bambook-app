@@ -151,7 +151,12 @@ main > p > .button { margin: 0 .2rem .5rem 0; }
 .cover { text-decoration: none; container-type: inline-size; position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 3px 7px 7px 3px; background: var(--spine); color: #fff; text-align: center; text-shadow: 0 1px 2px rgb(0 0 0 / .6); box-shadow: inset 6px 0 0 rgb(0 0 0 / .22), 0 6px 12px rgb(0 0 0 / .45); }
 .cover b { padding: 14cqw 9cqw 0; font: 650 clamp(8cqw, 120cqw / var(--long, 1), 12cqw)/1.2 var(--serif); overflow-wrap: anywhere; }
 .cover i { padding: 0 8cqw 8cqw; font-style: normal; font-size: 8cqw; line-height: 1.3; }
-.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover b, .cover i { position: relative; color: #f3dfa6; }
+.cover b { margin: auto 0; padding-top: 0; }
+.cover i { padding-bottom: 11cqw; }
+.cover::before { content: ""; position: absolute; inset: 6cqw 6cqw 6cqw 11cqw; border: 1px solid rgb(232 200 117 / .75); outline: 1px solid rgb(232 200 117 / .35); outline-offset: 2px; border-radius: 2px; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.cover .count { z-index: 2; }
 
 .library { padding-bottom: 7rem; }
 .library h1 { margin: 0; }
