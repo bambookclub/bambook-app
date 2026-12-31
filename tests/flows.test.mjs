@@ -233,23 +233,34 @@ try {
 
   // Every window that opens over the page closes with a tap beside it, on every page it lives on.
   d1("execute", "DB", "--command", "update profiles set avatar = 'data:image/jpeg;base64,/9j/4AAQ' where id = (select user_id from sessions limit 1)");
+  // A finger is not a pixel: WebKit moves a tap onto a link that is near, so «beside» means a bare spot.
+  const bare = (window) => window.evaluate((box) => {
+    const taken = (x, y) => { const at = document.elementFromPoint(x, y); return !at || box.contains(at) || at.closest("a, button, summary, select, input, textarea, label"); };
+    for (let y = 80; y < innerHeight - 120; y += 10) for (const x of [28, innerWidth / 2, innerWidth - 28]) {
+      if ([-24, 0, 24].every((dx) => [-24, 0, 24].every((dy) => !taken(x + dx, y + dy)))) return [x, y];
+    }
+    throw new Error("no bare spot on the page");
+  });
   const shut = async (opener, window, x, y) => {
     await opener.click();
     await window.waitFor();
-    await page.touchscreen.tap(x, y);
+    const before = page.url();
+    const [atX, atY] = x === undefined ? await bare(window) : [x, y];
+    await page.touchscreen.tap(atX, atY);
     await window.waitFor({ state: "hidden", timeout: 3000 });
+    equal(page.url(), before, "page after the tap");
   };
   await task("a tap beside closes the account window on the home page", async () => {
     await open("/ru");
-    await shut(page.locator("details.me > summary"), page.locator("details.me > div"), 8, 700);
+    await shut(page.locator("details.me > summary"), page.locator("details.me > div"));
   });
   await task("a tap beside closes the three dots", async () => {
     await open("/ru/books");
-    await shut(page.locator(".tabs .dots > summary"), page.locator(".tabs .dots > div"), 8, 200);
+    await shut(page.locator(".tabs .dots > summary"), page.locator(".tabs .dots > div"));
   });
   await task("a tap beside closes the photo window", async () => {
     await open("/ru/profile");
-    await shut(page.locator(".badge-menu > summary"), page.locator(".badge-menu > div"), 380, 600);
+    await shut(page.locator(".badge-menu > summary"), page.locator(".badge-menu > div"));
   });
   await task("a tap beside closes the sharing code, a tap inside does not", async () => {
     await open("/ru");
