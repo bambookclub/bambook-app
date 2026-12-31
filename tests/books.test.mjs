@@ -94,4 +94,9 @@ assert.equal(await ownCover({ title: "Дюна", author: "Френк Гербе�
 catalogues([{ volumeInfo: { ...g("Джейн Эйр", "Шарлотта Бронте", "ru", 5).volumeInfo, subtitle: "Книга для чтения на английском языке" } }]);
 assert.equal(await ownCover({ title: "Джейн Эйр", author: "Шарлотта Бронте" }, { title: "Jane Eyre", author: "Charlotte Brontë" }, "ru"), null);
 
+// Open Library also knows editions by the reader's own title; asking only by the original one misses them.
+globalThis.fetch = async (url) => { delete globalThis.caches; const q = decodeURIComponent(String(url)); return new Response(JSON.stringify(q.includes("google") ? { items: [] } : { docs: q.includes("q=Гордість") ? [{ key: "/works/OL2W", title: "Pride and Prejudice", author_name: ["Jane Austen"], editions: { docs: [{ title: "Гордість і упередження", language: ["ukr"], cover_i: 8 }] } }] : [] })); };
+delete globalThis.caches;
+assert.equal(await ownCover({ title: "Гордість і упередження", author: "Джейн Остін" }, { title: "Pride and Prejudice", author: "Jane Austen" }, "uk", ["Pride and Prejudice"]), "https://covers.openlibrary.org/b/id/8-M.jpg");
+
 console.log("books: ok");

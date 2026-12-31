@@ -234,7 +234,9 @@ export async function ownCover(local: Named, english: Named, locale: string, els
     const google = pick(await quiet(googleBooks(q, restrict)));
     if (google) return google;
   }
-  // Open Library is asked by the original title and then names the translation.
+  const titled = pick(await quiet(openLibrary(local.title, locale)));
+  if (titled) return titled;
+  // Then by the original title: Open Library names the translation itself.
   const editions = (await quiet(openLibrary(`${english.title} ${english.author} language:${three[locale]}`, locale))).filter(theirs);
   return pick(editions) ?? editions.filter((r) => written(r) && plain(r.also ?? "") === plain(english.title) && !`${r.title} ${r.also}`.match(notTheBook)).map((r) => coverUrl(r.cover)).find(Boolean) ?? null;
 }
