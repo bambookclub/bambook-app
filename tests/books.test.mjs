@@ -84,8 +84,12 @@ assert.equal(pickCover("Dune", [{ ...pic("Dune", undefined, 1), lang: "en" }, { 
 // Catalogues spell a writer's name their own way: a long title in the right language is enough.
 catalogues([g("Гаррі Поттер і філософський камінь", "Джоан Роулінг", "uk", 4)]);
 assert.equal(await ownCover({ title: "Гаррі Поттер і філософський камінь", author: "Дж. К. Ролінґ" }, potter[1], "uk"), "https://books.google.com/books/content?id=4");
-catalogues([g("Гаррі Поттер і філософський камінь", "Джоан Роулінг", "en", 4)]);
-assert.equal(await ownCover({ title: "Гаррі Поттер і філософський камінь", author: "Дж. К. Ролінґ" }, potter[1], "uk"), null);
+// Ukrainian editions are often filed as Russian: a title no other language has says which it is.
+catalogues([g("Гордість і упередження", "Джейн Остін", "ru", 4)]);
+assert.equal(await ownCover({ title: "Гордість і упередження", author: "Джейн Остін" }, { title: "Pride and Prejudice", author: "Jane Austen" }, "uk", ["Pride and Prejudice", "Гордость и предубеждение"]), "https://books.google.com/books/content?id=4");
+// «Дюна» is the same in two languages, so only the catalogue's word counts.
+catalogues([g("Дюна", "Фрэнк Герберт", "ru", 6)]);
+assert.equal(await ownCover({ title: "Дюна", author: "Френк Герберт" }, { title: "Dune", author: "Frank Herbert" }, "uk", ["Dune", "Дюна"]), null);
 // An English text published for learners is not the Russian book.
 catalogues([{ volumeInfo: { ...g("Джейн Эйр", "Шарлотта Бронте", "ru", 5).volumeInfo, subtitle: "Книга для чтения на английском языке" } }]);
 assert.equal(await ownCover({ title: "Джейн Эйр", author: "Шарлотта Бронте" }, { title: "Jane Eyre", author: "Charlotte Brontë" }, "ru"), null);

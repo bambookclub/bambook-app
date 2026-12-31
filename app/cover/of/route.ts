@@ -1,4 +1,4 @@
-import { bestBook, isBook } from "@/lib/best";
+import { bestBook, bookOrder, isBook } from "@/lib/best";
 import { ownCover } from "@/lib/books";
 import { isLocale } from "@/lib/i18n";
 
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const kept = await edge?.match(request.url).catch(() => undefined);
   if (kept) return new Response(kept.body, kept);
   // Only the reader's language: another language's picture is worse than the plain cover with the title.
-  const found = await ownCover(bestBook(key, locale), bestBook(key, "en"), locale).catch(() => null);
+  const found = await ownCover(bestBook(key, locale), bestBook(key, "en"), locale, bookOrder.filter((l) => l !== locale).map((l) => bestBook(key, l).title)).catch(() => null);
   // No cover found: an empty picture, so the plain cover with the title shows through.
   if (!found) return new Response(empty, { headers: { "Content-Type": "image/gif", "Cache-Control": "public, max-age=3600" } });
   const answer = new Response(null, { status: 302, headers: { Location: `/cover?u=${encodeURIComponent(found)}`, "Cache-Control": "public, max-age=604800, s-maxage=604800" } });

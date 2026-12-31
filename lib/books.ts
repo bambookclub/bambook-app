@@ -217,19 +217,21 @@ const three: Record<string, string> = { uk: "ukr", pl: "pol", ru: "rus", en: "en
  * The cover of a well-known book in one language only: the edition has to say it is in that language
  * and be by that writer. Null rather than another language's picture.
  */
-export async function ownCover(local: Named, english: Named, locale: string): Promise<string | null> {
+export async function ownCover(local: Named, english: Named, locale: string, elsewhere: string[] = []): Promise<string | null> {
   const writers = [local, english].map((b) => plain(b.author).split(" ").pop()!);
   // Writers are spelled many ways: a title of several words, exactly as the reader's edition has it, is enough.
   const long = plain(local.title).includes(" ");
-  const theirs = (r: Found) => r.lang === locale && !r.borrowed;
+  // Catalogues often file an edition under the wrong language; a title only this language has settles it.
+  const only = elsewhere.length > 0 && !elsewhere.some((title) => plain(title) === plain(local.title));
+  const theirs = (r: Found) => !r.borrowed && (r.lang === locale || (only && plain(r.title) === plain(local.title)));
   const written = (r: Found) => writers.some((w) => plain(r.author).includes(w));
   const names = (r: Found) => theirs(r) && (written(r) || (long && plain(r.title) === plain(local.title)));
   const pick = (results: Found[]) => pickCover(local.title, results.filter(names));
   const quiet = (search: Promise<Found[]>) => search.catch((error) => (console.error("top cover", String(error)), [] as Found[]));
   // Google answers differently when the language is demanded, when it is not and when only the title is asked.
   const asks: [string, string?][] = [[`${local.title} ${local.author}`, locale], [`${local.title} ${local.author}`], [local.title, locale]];
-  for (const [q, only] of asks) {
-    const google = pick(await quiet(googleBooks(q, only)));
+  for (const [q, restrict] of asks) {
+    const google = pick(await quiet(googleBooks(q, restrict)));
     if (google) return google;
   }
   // Open Library is asked by the original title and then names the translation.
