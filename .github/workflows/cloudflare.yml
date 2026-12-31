@@ -5,6 +5,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+# One publish at a time, and the newest wins: queued older runs must never land on top of a newer one.
+concurrency:
+  group: cloudflare-deploy
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
