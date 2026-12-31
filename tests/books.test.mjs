@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 
 const { outputFiles } = await build({ entryPoints: ["lib/books.ts"], bundle: true, format: "esm", write: false, platform: "node" });
-const { closest, fullTitle, withTyped } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { closest, fullTitle, pickCover, withTyped } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const found = (q, title, subtitle, author = "") => ({ title: fullTitle(q, title, subtitle), also: subtitle, author, cover: "" });
 const q = "Женщина. Учебник для мужчин";
@@ -51,4 +51,14 @@ kept.clear();
 globalThis.fetch = async () => new Response("<html>error</html>");
 await searchBooks("Dune");
 assert.equal(kept.size, 0);
+// A study guide or a comic carries the book's name, but its cover is not the book's.
+const pic = (title, also, n) => ({ title, also, author: "", cover: `https://books.google.com/books/content?id=${n}` });
+assert.equal(pickCover("Zabić drozda", [pic("Zabić drozda", "Analiza książki", 1), pic("Zabić drozda", undefined, 2)]), "https://books.google.com/books/content?id=2");
+assert.equal(pickCover("Zabić drozda", [pic("Zabić drozda (Analiza książki)", undefined, 1)]), null);
+assert.equal(pickCover("Чужестранка", [pic("Чужестранка. Изгнанник", "графический роман", 1)]), null);
+// The plain title wins over a longer one that only begins the same way.
+assert.equal(pickCover("Дюна", [pic("Дюна. Мессия", undefined, 1), pic("Дюна", undefined, 2)]), "https://books.google.com/books/content?id=2");
+// A book that is itself about analysis keeps its cover.
+assert.equal(pickCover("Analiza matematyczna", [pic("Analiza matematyczna", undefined, 3)]), "https://books.google.com/books/content?id=3");
+
 console.log("books: ok");

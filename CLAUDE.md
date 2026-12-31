@@ -6,3 +6,4 @@
 - A caught failure is still reported: log it and call `alarm()` (lib/alarm.ts), so the owner hears before a reader writes.
 - Read the Worker's error log after every publish.
 - Ask the owner before publishing (pushing to main) or changing the live database.
+- A change to one kind of control (pop-up, menu, sheet, button, card) is checked on every page that has that kind, without the owner asking. Anything that opens over the page closes on a tap beside it: components/CloseMenus.tsx, with a step for it in tests/flows.test.mjs.

@@ -20,7 +20,7 @@ export default function TopBooks({ locale }: { locale: Locale }) {
           const { title, author } = bestBook(key, locale);
           return (
             <li key={key}>
-              <Link href={`/${locale}/books/add?q=${encodeURIComponent(`${title} ${author}`)}&to=planned`} aria-label={`${title}, ${author}`}><Cover title={title} author={author} src={`/cover/of?b=${key}&l=${locale}`} lazy /></Link>
+              <Link href={`/${locale}/books/add?q=${encodeURIComponent(`${title} ${author}`)}&to=planned`} aria-label={`${title}, ${author}`}><Cover title={title} author={author} src={`/cover/of?b=${key}&l=${locale}&v=2`} lazy /></Link>
               {at < ranked && <b>{i + 1}</b>}
             </li>
           );

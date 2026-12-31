@@ -231,6 +231,45 @@ try {
     equal(await page.getByRole("button", { name: "Прочитано" }).count(), 0, "message after reload");
   });
 
+  // Every window that opens over the page closes with a tap beside it, on every page it lives on.
+  d1("execute", "DB", "--command", "update profiles set avatar = 'data:image/jpeg;base64,/9j/4AAQ' where id = (select user_id from sessions limit 1)");
+  const shut = async (opener, window, x, y) => {
+    await opener.click();
+    await window.waitFor();
+    await page.touchscreen.tap(x, y);
+    await window.waitFor({ state: "hidden", timeout: 3000 });
+  };
+  await task("a tap beside closes the account window on the home page", async () => {
+    await open("/ru");
+    await shut(page.locator("details.me > summary"), page.locator("details.me > div"), 8, 700);
+  });
+  await task("a tap beside closes the three dots", async () => {
+    await open("/ru/books");
+    await shut(page.locator(".tabs .dots > summary"), page.locator(".tabs .dots > div"), 8, 200);
+  });
+  await task("a tap beside closes the photo window", async () => {
+    await open("/ru/profile");
+    await shut(page.locator(".badge-menu > summary"), page.locator(".badge-menu > div"), 380, 600);
+  });
+  await task("a tap beside closes the sharing code, a tap inside does not", async () => {
+    await open("/ru");
+    await page.locator(".share-app").click();
+    const box = page.locator("dialog.qr");
+    await box.locator("p").click();
+    equal(await box.isVisible(), true, "open after a tap inside");
+    await page.touchscreen.tap(8, 30);
+    await box.waitFor({ state: "hidden", timeout: 3000 });
+  });
+  await task("a tap beside closes the sheet that shares a book", async () => {
+    const [{ id }] = rows("select id from books where user_id = (select user_id from sessions limit 1) and status = 'finished' limit 1");
+    await open(`/ru/books/${id}/card`);
+    await shut(page.getByRole("button", { name: "Поделиться", exact: true }), page.locator("dialog.send"), 195, 8);
+  });
+  await task("a tap beside closes the rating sheet", async () => {
+    await byHand("Окно оценки");
+    await shut(place("Прочитано"), page.locator("dialog.sheet[open]"), 195, 8);
+  });
+
   await task("a visitor is offered Google sign-in only, no guest entry", async () => {
     const visitor = await browser.newContext(phone);
     const p = await visitor.newPage();

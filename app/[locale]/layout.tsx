@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import CloseMenus from "@/components/CloseMenus";
 import Offline from "@/components/Offline";
 import Once from "@/components/Once";
 import Pull from "@/components/Pull";
@@ -35,7 +36,7 @@ export default async function Layout({ children, params }: Params & { children: 
   if (!isLocale(locale)) notFound();
   return (
     <html lang={locale}>
-      <body><div role="region" aria-label="BamBookClub"><HomeLink locale={locale} /><ShareApp label={social[locale].shareApp} copied={social[locale].copied} /></div>{children}<Offline /><Trail /><Pull /><Once /></body>
+      <body><div role="region" aria-label="BamBookClub"><HomeLink locale={locale} /><ShareApp label={social[locale].shareApp} copied={social[locale].copied} /></div>{children}<Offline /><Trail /><Pull /><Once /><CloseMenus /></body>
     </html>
   );
 }

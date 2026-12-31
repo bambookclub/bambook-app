@@ -43,7 +43,7 @@ export default function ShareApp({ label, copied }: { label: string; copied: str
       <button type="button" className="share-app" onClick={open} aria-label={label} title={label}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1" /></svg>
       </button>
-      <dialog ref={box} className="qr" onClick={(e) => e.target === box.current && box.current?.close()}>
+      <dialog ref={box} className="qr">
         <div ref={code} />
         <p>{url.replace(/^https?:\/\//, "").split("/")[0]}</p>
         <button type="button" className="button" onClick={share}>{done ? copied : label}</button>

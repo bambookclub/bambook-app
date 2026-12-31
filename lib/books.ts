@@ -193,15 +193,16 @@ export function coverUrl(value: string): string | null {
   return url.length <= 1000 && /^https:\/\/(covers\.openlibrary\.org|books\.google\.com)\//.test(url) ? url : null;
 }
 
+// Study guides, summaries and comics are sold under the book's own name.
+const notTheBook = /analiza|analysis|summary|study guide|streszczenie|opracowanie|zusammenfassung|fiche de lecture|analyse|краткое содержание|анализ|аналіз|graphic novel|графический роман|графічний роман/giu;
+
 /** A cover for a book already on the shelf. Only an exact title (or title plus subtitle) counts, so no stranger's cover appears. */
 export function pickCover(title: string, results: Found[]): string | null {
   const wanted = plain(title);
-  for (const r of results) {
-    const found = plain(r.title);
-    const url = found === wanted || found.startsWith(`${wanted} `) ? coverUrl(r.cover) : null;
-    if (url) return url;
-  }
-  return null;
+  const asked = title.match(notTheBook);
+  const fit = results.filter((r) => coverUrl(r.cover) && (asked || !`${r.title} ${r.also ?? ""}`.match(notTheBook)));
+  const found = fit.find((r) => plain(r.title) === wanted) ?? fit.find((r) => plain(r.title).startsWith(`${wanted} `));
+  return found ? coverUrl(found.cover) : null;
 }
 
 const clean = (html: string) =>
