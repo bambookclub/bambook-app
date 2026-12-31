@@ -81,4 +81,13 @@ assert.equal(await ownCover({ title: "Obcy", author: "Albert Camus" }, { title: 
 // The same title in two languages: the reader's own comes first.
 assert.equal(pickCover("Dune", [{ ...pic("Dune", undefined, 1), lang: "en" }, { ...pic("Dune", undefined, 2), lang: "fr" }], "fr"), "https://books.google.com/books/content?id=2");
 
+// Catalogues spell a writer's name their own way: a long title in the right language is enough.
+catalogues([g("Гаррі Поттер і філософський камінь", "Джоан Роулінг", "uk", 4)]);
+assert.equal(await ownCover({ title: "Гаррі Поттер і філософський камінь", author: "Дж. К. Ролінґ" }, potter[1], "uk"), "https://books.google.com/books/content?id=4");
+catalogues([g("Гаррі Поттер і філософський камінь", "Джоан Роулінг", "en", 4)]);
+assert.equal(await ownCover({ title: "Гаррі Поттер і філософський камінь", author: "Дж. К. Ролінґ" }, potter[1], "uk"), null);
+// An English text published for learners is not the Russian book.
+catalogues([{ volumeInfo: { ...g("Джейн Эйр", "Шарлотта Бронте", "ru", 5).volumeInfo, subtitle: "Книга для чтения на английском языке" } }]);
+assert.equal(await ownCover({ title: "Джейн Эйр", author: "Шарлотта Бронте" }, { title: "Jane Eyre", author: "Charlotte Brontë" }, "ru"), null);
+
 console.log("books: ok");

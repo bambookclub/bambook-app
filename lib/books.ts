@@ -197,7 +197,7 @@ export function coverUrl(value: string): string | null {
 }
 
 // Study guides, summaries and comics are sold under the book's own name.
-const notTheBook = /analiza|analysis|summary|study guide|streszczenie|opracowanie|zusammenfassung|fiche de lecture|analyse|краткое содержание|анализ|аналіз|graphic novel|графический роман|графічний роман/giu;
+const notTheBook = /analiza|analysis|summary|study guide|streszczenie|opracowanie|zusammenfassung|fiche de lecture|analyse|краткое содержание|анализ|аналіз|graphic novel|графический роман|графічний роман|на английском|англійською мовою|parallel text/giu;
 
 /** A cover for a book already on the shelf. Only an exact title (or title plus subtitle) counts, so no stranger's cover appears. */
 export function pickCover(title: string, results: Found[], locale?: string): string | null {
@@ -219,14 +219,22 @@ const three: Record<string, string> = { uk: "ukr", pl: "pol", ru: "rus", en: "en
  */
 export async function ownCover(local: Named, english: Named, locale: string): Promise<string | null> {
   const writers = [local, english].map((b) => plain(b.author).split(" ").pop()!);
-  const names = (r: Found) => r.lang === locale && !r.borrowed && writers.some((w) => plain(r.author).includes(w));
+  // Writers are spelled many ways: a title of several words, exactly as the reader's edition has it, is enough.
+  const long = plain(local.title).includes(" ");
+  const theirs = (r: Found) => r.lang === locale && !r.borrowed;
+  const written = (r: Found) => writers.some((w) => plain(r.author).includes(w));
+  const names = (r: Found) => theirs(r) && (written(r) || (long && plain(r.title) === plain(local.title)));
   const pick = (results: Found[]) => pickCover(local.title, results.filter(names));
   const quiet = (search: Promise<Found[]>) => search.catch((error) => (console.error("top cover", String(error)), [] as Found[]));
-  // Google knows the edition by the reader's title; Open Library by the original one, and then names the translation.
-  const google = pick(await quiet(googleBooks(`${local.title} ${local.author}`, locale)));
-  if (google) return google;
-  const editions = (await quiet(openLibrary(`${english.title} ${english.author} language:${three[locale]}`, locale))).filter(names);
-  return pick(editions) ?? editions.filter((r) => plain(r.also ?? "") === plain(english.title) && !`${r.title} ${r.also}`.match(notTheBook)).map((r) => coverUrl(r.cover)).find(Boolean) ?? null;
+  // Google answers differently when the language is demanded, when it is not and when only the title is asked.
+  const asks: [string, string?][] = [[`${local.title} ${local.author}`, locale], [`${local.title} ${local.author}`], [local.title, locale]];
+  for (const [q, only] of asks) {
+    const google = pick(await quiet(googleBooks(q, only)));
+    if (google) return google;
+  }
+  // Open Library is asked by the original title and then names the translation.
+  const editions = (await quiet(openLibrary(`${english.title} ${english.author} language:${three[locale]}`, locale))).filter(theirs);
+  return pick(editions) ?? editions.filter((r) => written(r) && plain(r.also ?? "") === plain(english.title) && !`${r.title} ${r.also}`.match(notTheBook)).map((r) => coverUrl(r.cover)).find(Boolean) ?? null;
 }
 
 const clean = (html: string) =>
