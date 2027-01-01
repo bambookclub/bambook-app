@@ -4,7 +4,8 @@ import { isGenre } from "@/lib/genres";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ratings, statuses, type Status } from "@/lib/diary";
-import { coverUrl, legalUrl } from "@/lib/books";
+import { coverUrl, legalUrl, findPages } from "@/lib/books";
+import { alarm } from "@/lib/alarm";
 import { lookUp } from "@/lib/lookup";
 import { sameBook } from "@/lib/same";
 import { markEnd, marks } from "@/lib/marks";
@@ -13,6 +14,7 @@ import { requireUser } from "@/lib/session";
 
 // Row Level Security limits every query below to the signed-in user's own rows.
 const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
+const pageCount = (v: string) => (/^\d{1,5}$/.test(v) && Number(v) >= 1 && Number(v) <= 20000 ? Number(v) : null);
 const toStatus = (value: string): Status => ((statuses as readonly string[]).includes(value) ? (value as Status) : "planned");
 
 /** The ticked books, read back from the form. Anything that is not a list of objects counts as nothing. */
@@ -115,6 +117,26 @@ export async function findCovers(locale: string, ids: string[]) {
   if (found) revalidatePath(`/${lang}/books`);
 }
 
+/** Called by the year's page for finished books whose length is not known yet. */
+export async function findPageCounts(locale: string, ids: string[]) {
+  const { supabase, locale: lang } = await requireUser(String(locale));
+  const wanted = (Array.isArray(ids) ? ids : []).map(String).slice(0, 12);
+  const { data } = await supabase.from("books").select("id, title, author, isbn").is("pages", null).in("id", wanted);
+  let found = 0;
+  await Promise.all(
+    (data ?? []).map(async (b) => {
+      try {
+        const pages = await findPages(b.title, b.author, b.isbn);
+        if (pages && !(await supabase.from("books").update({ pages }).eq("id", b.id)).error) found++;
+      } catch (error) {
+        console.error("page count", String(error));
+        await alarm();
+      }
+    }),
+  );
+  if (found) revalidatePath(`/${lang}/year`);
+}
+
 /** A photo of the reader's own copy. False when it could not be saved. */
 export async function savePhoto(form: FormData) {
   const { supabase, locale } = await requireUser(field(form, "locale", 2));
@@ -143,6 +165,8 @@ export async function updateBook(form: FormData) {
       rating: ratings.includes(rating) ? rating : (form.has("rating") ? null : book.rating),
       started_on: status === "reading" ? (book.started_on ?? today) : book.started_on,
       finished_on: status === "finished" ? readOn(field(form, "year", 4), book.finished_on, today, field(form, "month", 2)) : null,
+      // The reader's own number; an emptied field lets the catalogues be asked again.
+      ...("pages" in book && form.has("pages") && { pages: pageCount(field(form, "pages", 5)) }),
       // Only when the database has the column and the list was on the page.
       ...("genre" in book && form.has("genre") && { genre: isGenre(field(form, "genre", 12)) ? field(form, "genre", 12) : null }),
     })

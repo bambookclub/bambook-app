@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { load, sendPicture, wrap } from "./StoryShare";
 
 export type RecapCard = {
-  title: string; total: number; finished: string; bestLabel: string;
+  title: string; total: number; finished: string; pages: string; pagesLabel: string; bestLabel: string;
   best: { title: string; cover: string; colour: string; rating: string }[];
   facts: [string, string][]; panda: string; level: string;
 };
@@ -14,7 +14,7 @@ async function draw(card: RecapCard): Promise<Blob | null> {
   const style = getComputedStyle(document.documentElement);
   const colour = (name: string) => style.getPropertyValue(name).trim();
   const serif = colour("--serif"), sans = getComputedStyle(document.body).fontFamily;
-  const sample = [card.title, card.finished, card.bestLabel, card.level, ...card.best.map((b) => b.title), ...card.facts.flat(), "BamBookClub 0123456789"].join(" ");
+  const sample = [card.title, card.finished, card.pagesLabel, card.pages, card.bestLabel, card.level, ...card.best.map((b) => b.title), ...card.facts.flat(), "BamBookClub 0123456789"].join(" ");
   await Promise.all([document.fonts.load(`700 60px ${serif}`, sample), document.fonts.load(`40px ${sans}`, sample), document.fonts.load(`700 40px ${sans}`, sample)]).catch(() => {});
   const [panda, ...covers] = await Promise.all([load(card.panda), ...card.best.map((b) => load(b.cover))]);
   const [{ QRCodeWriter, BarcodeFormat, EncodeHintType }] = await Promise.all([import("@zxing/library")]);
@@ -37,8 +37,16 @@ async function draw(card: RecapCard): Promise<Blob | null> {
   c.fillRect(0, 0, 1080, 1920);
   c.textAlign = "center";
   text(card.title, 540, 140, `700 76px ${serif}`, colour("--ink"));
-  text(String(card.total), 540, 430, `700 280px ${serif}`, colour("--bamboo"));
-  text(card.finished, 540, 510, `46px ${sans}`, colour("--muted"));
+  // Books alone in the middle; with pages known, the two numbers stand side by side.
+  const numbers: [string, string][] = [[String(card.total), card.finished], ...(card.pages ? [[card.pages, card.pagesLabel] as [string, string]] : [])];
+  numbers.forEach(([value, label], i) => {
+    const x = numbers.length > 1 ? 290 + i * 500 : 540;
+    let size = numbers.length > 1 ? 180 : 280;
+    c.font = `700 ${size}px ${serif}`;
+    while (size > 80 && c.measureText(value).width > (numbers.length > 1 ? 440 : 940)) c.font = `700 ${(size -= 10)}px ${serif}`;
+    text(value, x, 420, `700 ${size}px ${serif}`, colour("--bamboo"));
+    text(label, x, 510, `46px ${sans}`, colour("--muted"));
+  });
 
   // The three best-rated books, side by side.
   const w = 280, h = 420, gap = 40;

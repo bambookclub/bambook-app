@@ -9,7 +9,7 @@ import { hub, pace, steps } from "@/lib/pace";
 import { top } from "@/lib/diary";
 import { timerWords } from "@/lib/timer";
 import { reading, readingYear } from "@/lib/reading";
-import { recapWords, recapYear } from "@/lib/recap";
+import { recapWords, shownYear } from "@/lib/recap";
 import { avatars, friendIds, names as people } from "@/lib/people";
 import { social } from "@/lib/social";
 import { mySharing } from "@/lib/together";
@@ -82,7 +82,7 @@ export default async function Reading({ params, searchParams }: Props) {
         : !all?.length && <p className="muted">{w.empty}</p>}
       <Goal locale={locale} goal={Number(user.user_metadata?.bb_goal) || 0} done={counted.total} action={saveGoal} />
       <YearView locale={locale} name={who.get(user.id) ?? reading[locale].you} months={counted.months} total={counted.total} level={counted.level} ranking={ranking} only="year" />
-      <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>
+      <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(shownYear(undefined)))}</Link></p>
       <NavBar locale={locale} supabase={supabase} user={user} />
     </main>
   );

@@ -7,7 +7,7 @@ import BookTabs from "@/components/BookTabs";
 import Cover from "@/components/Cover";
 import FinishedShelf from "@/components/FinishedShelf";
 import { bulkWords } from "@/lib/bulk";
-import { recapWords, recapYear } from "@/lib/recap";
+import { recapWords, shownYear } from "@/lib/recap";
 import { aiReady } from "@/lib/ai";
 import { genreName, genres, isGenre, sortWords } from "@/lib/genres";
 import AutoGenres from "@/components/AutoGenres";
@@ -102,8 +102,8 @@ export default async function Books({ params, searchParams }: Props) {
 
 
       {/* Offered around New Year, when people look back. */}
-      {[11, 0].includes(new Date().getMonth()) && books.some((b) => b.finished_on?.startsWith(String(recapYear()))) && (
-        <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(recapYear()))}</Link></p>
+      {[11, 0].includes(new Date().getMonth()) && books.some((b) => (b.finished_on ?? "") >= `${shownYear(undefined) - 1}`) && (
+        <p><Link className="button quiet wide" href={`/${locale}/year`}>{recapWords[locale].title.replace("{y}", String(shownYear(undefined)))}</Link></p>
       )}
 
       <ShelfSearch books={books.map(({ id, title, author, cover }) => ({ id, title, author, cover, notes: notes.get(id) }))} locale={locale} label={extra[locale].find} nothing={extra[locale].nothing}>

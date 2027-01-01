@@ -1,6 +1,6 @@
 import { parseDc } from "./dc";
 import { toIsbn } from "./isbn";
-import { oneBarcode, plain, unique } from "./same";
+import { oneBarcode, plain, sameBook, unique } from "./same";
 
 // Book discovery through public catalogues. Queries go from our server, so visitors' IPs are not sent with them.
 export type Found = { title: string; author: string; isbn: string; url: string; source: "BamBookClub" | "Open Library" | "Google Books" | "Biblioteka Narodowa" | "Deutsche Nationalbibliothek" | "Bibliothèque nationale de France"; cover: string;
@@ -208,6 +208,25 @@ export function pickCover(title: string, results: Found[], locale?: string): str
   if (locale) fit.sort((a, b) => Number(b.lang === locale) - Number(a.lang === locale));
   const found = fit.find((r) => plain(r.title) === wanted) ?? fit.find((r) => plain(r.title).startsWith(`${wanted} `));
   return found ? coverUrl(found.cover) : null;
+}
+
+/** How long a book is, by a catalogue record of the same title and writer; null when none says. */
+export async function findPages(title: string, author: string | null, isbn: string | null): Promise<number | null> {
+  const key = process.env.GOOGLE_BOOKS_API_KEY;
+  const q = isbn ? `isbn:${isbn}` : `${title} ${author ?? ""}`.trim();
+  const fits = (t: unknown, writers: unknown) => typeof t === "string" && sameBook({ title, author }, { title: t, author: Array.isArray(writers) ? writers.join(", ") : "" });
+  const sane = (n: unknown) => typeof n === "number" && n >= 10 && n <= 20000;
+  let failed: unknown;
+  const google = await get(`https://www.googleapis.com/books/v1/volumes?maxResults=10&q=${encodeURIComponent(q)}${key ? `&key=${key}` : ""}`).catch((e) => { failed = e; });
+  for (const item of google?.items ?? []) {
+    const v = item?.volumeInfo;
+    if (v && fits(v.title, v.authors) && sane(v.pageCount)) return v.pageCount;
+  }
+  const open = await get(`https://openlibrary.org/search.json?limit=10&fields=title,author_name,number_of_pages_median&q=${encodeURIComponent(q)}`).catch((e) => { failed = e; });
+  for (const d of open?.docs ?? []) if (d && fits(d.title, d.author_name) && sane(d.number_of_pages_median)) return d.number_of_pages_median;
+  // A silent catalogue is not an answer: the caller reports it and asks again later.
+  if (failed) throw failed;
+  return null;
 }
 
 type Named = { title: string; author: string };

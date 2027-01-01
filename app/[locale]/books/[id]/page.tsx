@@ -1,3 +1,4 @@
+import { pace } from "@/lib/pace";
 import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
 import Link from "next/link";
@@ -130,7 +131,7 @@ export default async function Book({ params, searchParams }: Props) {
       </form>
 
       {book.status === "finished" && (
-        <form action={updateBook} className="stack" key={`${book.rating}-${rate}-${row.finished_on}`}>
+        <form action={updateBook} className="stack" key={`${book.rating}-${rate}-${row.finished_on}-${book.pages}`}>
           {hidden}
           <input type="hidden" name="status" value="finished" />
           {rate && <p role="alert">{r.needRating}</p>}
@@ -145,6 +146,9 @@ export default async function Book({ params, searchParams }: Props) {
               {Array.from({ length: new Date().getFullYear() - 1949 }, (_, i) => String(new Date().getFullYear() - i)).map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </label>
+          {"pages" in book && (
+            <label>{pace[locale].total}<input name="pages" type="number" inputMode="numeric" min={1} max={20000} defaultValue={String(book.pages ?? "")} /></label>
+          )}
           <ul className="muted">
             {r.hints.map((hint, i) => <li key={hint}>★ {5 - i}: {hint}</li>)}
           </ul>
