@@ -37,7 +37,10 @@ export default async function Add({ params, searchParams }: Props) {
     after(() => hurt(user.id, "/books/add"));
     return { results: [], failed: true };
   };
-  const search = !q ? null : (await allowed("SEARCH", user.id)) ? await searchBooks(q, locale).catch(broken) : { results: [], failed: true };
+  const may = q ? await allowed("SEARCH", user.id) : false;
+  const search = !q ? null : may ? await searchBooks(q, locale).catch(broken) : { results: [], failed: true };
+  // Both catalogues down: nothing threw, but the reader has no search. (A spent daily limit is not a fault.)
+  if (may && search?.failed) after(alarm);
   // Digits from a barcode: never a title, and there is nothing to complete.
   const isbn = toIsbn(q);
   // A book the catalogues lack may be one another reader has already typed in.

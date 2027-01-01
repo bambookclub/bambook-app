@@ -1,4 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { after } from "next/server";
+import { alarm } from "@/lib/alarm";
 
 type Runner = { run: (model: string, input: unknown) => Promise<unknown> };
 
@@ -29,6 +31,7 @@ export async function askJson(system: string, user: string): Promise<unknown> {
     return from >= 0 && to > from ? JSON.parse(text.slice(from, to + 1)) : null;
   } catch (e) {
     console.error("ai", String(e));
+    after(alarm);
     return null;
   }
 }

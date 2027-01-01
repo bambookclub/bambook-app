@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { alarm } from "@/lib/alarm";
 import { pace } from "@/lib/pace";
 import Back from "@/components/Back";
 import NavBar from "@/components/NavBar";
@@ -37,7 +39,12 @@ import { fix } from "@/lib/fix";
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ error?: string; sent?: string; rate?: string; tab?: string }> };
 
 async function About({ book, more, less, none }: { book: { title: string; author: string | null; legal_url: string | null }; more: string; less: string; none: string }) {
-  const text = await describe(book);
+  // Without the description the page stands; the owner still hears that it could not be asked.
+  const text = await describe(book).catch((error) => {
+    console.error("book description", String(error).replace(/key=[^&\s]+/, "key=…"));
+    after(alarm);
+    return "";
+  });
   return text ? <More text={text} more={more} less={less} /> : <p className="muted">{none}</p>;
 }
 
