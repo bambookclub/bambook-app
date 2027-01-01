@@ -34,7 +34,12 @@ try {
   page.on("pageerror", (e) => problems.push(`${page.url()}: ${e.message}`));
 
   const task = async (name, run) => {
-    try { await run(); console.log("ok   ", name); } catch (e) { problems.push(`${name}: ${e.message.split("\n")[0]}`); console.log("FAIL ", name); console.log("      page showed:", (await page.locator("main").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 400)); }
+    try {
+      await run();
+      // The page loads its neighbours ahead; leaving in the middle of that reads as an error in Safari.
+      await page.waitForTimeout(1000);
+      console.log("ok   ", name);
+    } catch (e) { problems.push(`${name}: ${e.message.split("\n")[0]}`); console.log("FAIL ", name); console.log("      page showed:", (await page.locator("main").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 400)); }
   };
   const equal = (got, wanted, what) => { if (got !== wanted) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(wanted)}`); };
   const books = (title) => rows(`select status, rating, isbn from books where title = '${title}'`);
