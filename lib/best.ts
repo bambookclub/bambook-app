@@ -97,7 +97,7 @@ export const ranked = lists.length - 1;
 
 // Covers the catalogues do not have, kept with the app in public/covers/<language>/.
 const own: Partial<Record<Locale, readonly BookKey[]>> = {
-  uk: ["mockingbird", "outlander", "wind", "narnia", "hitchhiker", "f451", "foundation", "brave", "gods", "tattoo", "blood", "proust", "night", "grapes", "meaulnes", "froth", "pippi", "lights", "agreements"],
+  uk: ["mockingbird", "outlander", "wind", "narnia", "hitchhiker", "f451", "foundation", "brave", "gods", "tattoo", "blood", "proust", "night", "grapes", "meaulnes", "froth", "pippi", "lights", "agreements", "now", "worry", "alchemist"],
 };
 export const coverFor = (key: BookKey, locale: Locale) => (own[locale]?.includes(key) ? `/covers/${locale}/${key}.webp` : `/cover/of?b=${key}&l=${locale}&v=6`);
 

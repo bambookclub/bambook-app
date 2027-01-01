@@ -13,5 +13,5 @@ for (const locale of bookOrder)
     own++;
     assert.ok(existsSync(`public${src}`), src);
   }
-assert.equal(own, 19);
+assert.equal(own, 22);
 console.log("covers: ok");
