@@ -24,7 +24,7 @@ export default function Progress({ locale, id, marks, action }: { locale: string
   const show = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 2, useGrouping: false });
   const left = daysLeft(marks);
   return (
-    <section className="reading">
+    <section className="reading" id="mark">
       {last && (
         <>
           <progress max={last.total} value={last.pos} aria-label={w.mark} />

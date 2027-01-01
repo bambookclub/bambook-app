@@ -286,6 +286,11 @@ try {
     await shut(place("Прочитано"), page.locator("dialog.sheet[open]"), 195, 8);
   });
 
+  await task("the card of the book in hand leads to marking pages by a plain button", async () => {
+    await open("/ru/timer");
+    await page.getByRole("link", { name: "Отметить прочитанное" }).first().click();
+    await page.locator('#mark input[name="pos"]').waitFor();
+  });
   await task("a visitor is offered Google sign-in only, no guest entry", async () => {
     const visitor = await browser.newContext(phone);
     const p = await visitor.newPage();

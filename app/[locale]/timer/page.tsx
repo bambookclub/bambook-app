@@ -3,6 +3,8 @@ import Back from "@/components/Back";
 import Cover from "@/components/Cover";
 import NavBar from "@/components/NavBar";
 import ReadTimer from "@/components/ReadTimer";
+import Where from "@/components/Where";
+import { marks } from "@/lib/marks";
 import { withPhotos } from "@/lib/photos";
 import { requireUser } from "@/lib/session";
 import { shelf } from "@/lib/shelf";
@@ -16,6 +18,7 @@ export default async function Timer({ params }: { params: Promise<{ locale: stri
   const { supabase, user, locale } = await requireUser((await params).locale);
   const { data } = await supabase.from("books").select("*").eq("status", "reading").order("created_at", { ascending: false });
   const books = (await withPhotos(supabase, locale, (data ?? []) as Book[])) as Book[];
+  const read = (await marks(supabase)) ?? [];
   return (
     <main className="library nowread">
       <Back href={`/${locale}`} />
@@ -27,6 +30,7 @@ export default async function Timer({ params }: { params: Promise<{ locale: stri
             <h2>{b.title}</h2>
             {/* One book only: the clock is already open, "start" is one tap away. */}
             <ReadTimer locale={locale} id={b.id} reading open={books.length === 1} save={saveMinutes} />
+            <Where locale={locale} id={b.id} marks={read} />
           </div>
         </section>
       ))}

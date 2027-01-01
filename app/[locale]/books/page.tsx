@@ -1,3 +1,5 @@
+import Where from "@/components/Where";
+import { marks } from "@/lib/marks";
 import { wish } from "@/lib/wish";
 import { invite } from "@/lib/invite";
 import Back from "@/components/Back";
@@ -38,7 +40,7 @@ export default async function Books({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const t = diary[locale];
   const w = shelf[locale];
-  const [{ data, error }, who, photos, news, notes, messages] = await Promise.all([
+  const [{ data, error }, who, photos, news, notes, messages, logged] = await Promise.all([
     supabase.from("books").select("*").neq("status", "owned").order("created_at", { ascending: false }),
     names(supabase, [user.id]),
     avatars(supabase, [user.id]),
@@ -46,7 +48,10 @@ export default async function Books({ params, searchParams }: Props) {
     swapNews(supabase, user.id, about(user.user_metadata)?.country),
     noteCounts(supabase),
     inbox(supabase, locale),
+    marks(supabase),
   ]);
+  // Marks that cannot be read leave the card without its bar, nothing more.
+  const read = logged ?? [];
   const books = (await withPhotos(supabase, locale, (data ?? []) as Book[])) as Book[];
   const { error: problem, tab, added } = await searchParams;
   const failed = Boolean(error) || Boolean(problem);
@@ -95,7 +100,8 @@ export default async function Books({ params, searchParams }: Props) {
             <small>{w.now}</small>
             <h2>{b.title}</h2>
             {b.author && <p className="muted">{b.author}</p>}
-            <p><Link className="button quiet wide" href={`/${locale}/books/${b.id}`}>{timerWords[locale].title}</Link></p>
+            <Where locale={locale} id={b.id} marks={read} />
+            <p><Link className="button quiet wide" href={`/${locale}/timer`}>{timerWords[locale].title}</Link></p>
           </div>
         </section>
       ))}
