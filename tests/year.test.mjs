@@ -18,11 +18,17 @@ const marks = [{ book_id: "a", day: "2027-01-01", pos: 10, total: 320, unit: "pa
 assert.equal(pagesOf({ id: "a", pages: null }, marks), 320);
 assert.equal(pagesOf({ id: "a", pages: 400 }, marks), 400);
 assert.equal(pagesOf({ id: "b" }, marks), null);
-// The current year by itself; a past one only when asked for and real.
-const now = new Date("2027-01-01T12:00:00Z");
-assert.equal(shownYear(undefined, now), 2027);
-assert.equal(shownYear("2026", now), 2026);
-for (const bad of ["2028", "abc", "", "1", ["2026"]]) assert.equal(shownYear(bad, now), 2027);
+// The button keeps the year just ended up to 14 January, then moves to the new one by itself.
+const at = (day) => new Date(`${day}T12:00:00Z`);
+assert.equal(shownYear(undefined, at("2027-01-01")), 2026);
+assert.equal(shownYear(undefined, at("2027-01-14")), 2026);
+assert.equal(shownYear(undefined, at("2027-01-15")), 2027);
+assert.equal(shownYear(undefined, at("2027-12-31")), 2027);
+assert.equal(shownYear(undefined, at("2028-01-02")), 2027);
+// Any real year can be asked for, the running one too.
+assert.equal(shownYear("2027", at("2027-01-01")), 2027);
+assert.equal(shownYear("2025", at("2027-03-01")), 2025);
+for (const bad of ["2028", "abc", "", "1", ["2026"]]) assert.equal(shownYear(bad, at("2027-03-01")), 2027);
 
 process.env.GOOGLE_BOOKS_API_KEY = "k";
 const { findPages } = await load("lib/books.ts");

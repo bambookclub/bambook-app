@@ -18,10 +18,10 @@ export const recapWords: Record<Locale, Words> = {
 /** Pages are counted from this year on; the years before stay as they were. */
 export const pagesSince = 2027;
 
-/** The year asked for in the address, or this one. */
+/** The year asked for in the address; otherwise the one on the button: the year just ended up to 14 January, then the running one. */
 export function shownYear(asked: unknown, now = new Date()) {
   const y = typeof asked === "string" && /^(19|20)\d\d$/.test(asked) ? Number(asked) : 0;
-  return y && y <= now.getFullYear() ? y : now.getFullYear();
+  return y && y <= now.getFullYear() ? y : now.getFullYear() - (now.getMonth() === 0 && now.getDate() <= 14 ? 1 : 0);
 }
 
 const sane = (v: unknown) => { const n = Math.round(Number(v)); return n >= 1 && n <= 20000 ? n : null; };

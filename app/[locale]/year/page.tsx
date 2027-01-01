@@ -24,7 +24,7 @@ export default async function Year({ params, searchParams }: Props) {
   const { supabase, user, locale } = await requireUser((await params).locale);
   const t = recapWords[locale];
   const year = shownYear((await searchParams).y);
-  const now = shownYear(undefined);
+  const now = new Date().getFullYear();
   const { data, error } = await supabase.from("books").select("*").eq("status", "finished");
   const all = (data ?? []) as Book[];
   // The years that have something to show, and always this one.
