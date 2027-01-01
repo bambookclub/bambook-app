@@ -630,4 +630,5 @@ main.home:has(.top-books) > header { padding-right: 3rem; }
 
 /* The card of a book in hand: how far the reader is. */
 .where { display: grid; gap: .25rem; margin-top: .6rem; }
-.where progress { width: 100%; }
+.where progress { width: 100%; height: .7rem; accent-color: var(--bamboo); }
+.where + p { margin-top: .6rem; }
