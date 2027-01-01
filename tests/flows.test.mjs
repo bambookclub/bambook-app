@@ -293,7 +293,9 @@ try {
   });
   await task("finished books can be counted for one year", async () => {
     await open("/ru/books");
-    await page.getByRole("tab", { name: /Прочитано/ }).click();
+    // A tap on the tab opens the shelf; on the open tab the next tap falls on the list itself.
+    const tab = page.getByRole("tab", { name: /Прочитано/ });
+    if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
     const choice = page.getByRole("combobox", { name: "Прочитано" });
     await choice.selectOption("2026");
     const shown = Number((await choice.locator("option:checked").innerText()).split("·")[1]);
