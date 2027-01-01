@@ -6,7 +6,7 @@ import Cover from "./Cover";
 import { monthNames } from "@/lib/bulk";
 import Send from "./Send";
 
-export type Shelved = { id: string; title: string; author: string | null; cover?: string | null; notes?: number; year: string; genre: string; rating: number };
+export type Shelved = { id: string; title: string; author: string | null; cover?: string | null; notes?: number; year: string; /** "2027-01" for a finished book. */ month?: string; genre: string; rating: number };
 type Words = { sort: string; added: string; year: string; author: string; genre: string; rating: string; title: string; none: string; covers: string; list: string; table: string; genreOne: string; yearCol: string; book: string };
 const views = ["covers", "list", "table"] as const;
 type View = (typeof views)[number];
@@ -16,6 +16,7 @@ const icons: Record<View, string> = {
   table: "M3 5h18v14H3zM3 10h18M3 14.5h18M13 5v14",
 };
 const orders = ["added", "year", "author", "genre", "rating", "title"] as const;
+const allTime: Record<string, string> = { uk: "За весь час", pl: "Od początku", en: "All time", ru: "За всё время", de: "Gesamt", fr: "Depuis le début" };
 const everyOne: Record<string, string> = { uk: "Усі", pl: "Wszystkie", en: "All", ru: "Все", de: "Alle", fr: "Tous" };
 
 type Bulk = { words: { many: string; cancel: string; all: string; chosen: string; year: string; genre: string; apply: string; month: string }; genres?: [string, string][]; save: (form: FormData) => Promise<void> };
@@ -45,12 +46,21 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
     const saved = orders.find((o) => o === localStorage.getItem("bb-order"));
     if (saved && !(unread && (saved === "year" || saved === "rating"))) setOrder(saved);
   }, [unread]);
+  // Finished books can be counted for all time, this month or one year.
+  const [period, setPeriod] = useState("");
+  const [now, setNow] = useState("");
+  useEffect(() => { const d = new Date(); setNow(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`); }, []);
+  const within = (b: Shelved, p: string) => !p || (p.length === 4 ? b.year === p : b.month === p);
+  const count = (p: string) => books.filter((b) => within(b, p)).length;
+  const inPeriod = books.filter((b) => within(b, period));
+  const monthName = now ? new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${now}-01T00:00:00Z`)) : "";
+  const years = [...new Set([now.slice(0, 4), ...books.map((b) => b.year)].filter(Boolean))].sort().reverse();
   const by = (a: string, b: string) => a.localeCompare(b, locale);
   // Surname last in most names: group and sort authors by it.
   const surname = (name: string) => name.split(",")[0].trim().split(/\s+/).pop() ?? "";
   const key = (b: Shelved) =>
     order === "year" ? b.year : order === "author" ? (b.author ?? "") : order === "genre" ? b.genre : order === "rating" ? (b.rating ? `★ ${b.rating.toLocaleString(locale)}` : "") : "";
-  const sorted = [...books].sort((a, b) =>
+  const sorted = [...inPeriod].sort((a, b) =>
     order === "year" ? by(b.year, a.year) : order === "author" ? by(surname(a.author ?? "") || "яяя", surname(b.author ?? "") || "яяя") || by(a.author ?? "", b.author ?? "") || by(a.title, b.title)
     : order === "genre" ? by(a.genre || "яяя", b.genre || "яяя") : order === "rating" ? b.rating - a.rating : order === "title" ? by(a.title, b.title) : 0);
   const change = (next: (typeof orders)[number]) => { narrow(""); setOrder(next); localStorage.setItem("bb-order", next); };
@@ -79,6 +89,15 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
   return (
     <>
       {!picked && <p><Link className="button quiet wide" href={add.href}>+ {add.label}</Link></p>}
+      {!unread && now && (
+        <label className="order period">
+          <select aria-label={allTime[locale] ?? allTime.en} value={period} onChange={(e) => { narrow(""); setPeriod(e.target.value); }}>
+            <option value="">{allTime[locale] ?? allTime.en} · {books.length}</option>
+            <option value={now}>{monthName} · {count(now)}</option>
+            {years.map((y) => <option key={y} value={y}>{y} · {count(y)}</option>)}
+          </select>
+        </label>
+      )}
       <div className="shelf-bar">
         <label className="order">
           <select aria-label={words.sort} value={order} onChange={(e) => change(e.target.value as typeof order)}>
@@ -88,7 +107,7 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
         {narrows && (
           <label className="order only">
             <select aria-label={words[order]} value={one} onChange={(e) => narrow(e.target.value)}>
-              <option value="">{everyOne[locale] ?? everyOne.en} · {books.length}</option>
+              <option value="">{everyOne[locale] ?? everyOne.en} · {inPeriod.length}</option>
               {[...counts].map(([name, n]) => <option key={name} value={name}>{name} · {n}</option>)}
             </select>
           </label>

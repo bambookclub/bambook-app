@@ -122,7 +122,7 @@ export default async function Books({ params, searchParams }: Props) {
           panels={rows.map(({ status, list }) => (
             <FinishedShelf key={status} bulk={{ words: bulkWords[locale], save: editMany, genres: books.some((b) => "genre" in b) ? genres.map((g): [string, string] => [g, genreName(locale, g)]) : undefined }} unread={status !== "finished"} locale={locale} words={sortWords[locale]} // From "want to read" or "finished" the book goes straight there, without asking again.
               add={status === "dropped" ? { href: `/${locale}/books/add`, label: w.addBook } : { href: `/${locale}/books/add?to=${status}`, label: fix[locale].addTo.replace("{s}", t.statuses[status]) }}
-              books={list.map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, notes: notes.get(b.id), year: b.finished_on?.slice(0, 4) ?? "", genre: isGenre(b.genre) ? genreName(locale, b.genre) : "", rating: status === "finished" ? Number(b.rating ?? 0) : 0 }))} />
+              books={list.map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, notes: notes.get(b.id), year: b.finished_on?.slice(0, 4) ?? "", month: b.finished_on?.slice(0, 7), genre: isGenre(b.genre) ? genreName(locale, b.genre) : "", rating: status === "finished" ? Number(b.rating ?? 0) : 0 }))} />
           ))}
         />
       )}
