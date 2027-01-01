@@ -217,7 +217,7 @@ const three: Record<string, string> = { uk: "ukr", pl: "pol", ru: "rus", en: "en
  * The cover of a well-known book in one language only: the edition has to say it is in that language
  * and be by that writer. Null rather than another language's picture.
  */
-export async function ownCover(local: Named, english: Named, locale: string, elsewhere: string[] = []): Promise<string | null> {
+export async function ownCover(local: Named & { isbn?: string }, english: Named, locale: string, elsewhere: string[] = []): Promise<string | null> {
   const writers = [local, english].map((b) => plain(b.author).split(" ").pop()!);
   // Writers are spelled many ways: a title of several words, exactly as the reader's edition has it, is enough.
   const long = plain(local.title).includes(" ");
@@ -228,6 +228,14 @@ export async function ownCover(local: Named, english: Named, locale: string, els
   const names = (r: Found) => theirs(r) && (written(r) || (long && plain(r.title) === plain(local.title)));
   const pick = (results: Found[]) => pickCover(local.title, results.filter(names));
   const quiet = (search: Promise<Found[]>) => search.catch((error) => (console.error("top cover", String(error)), [] as Found[]));
+  // An edition number names one printing, whatever language the catalogue files it under. The title
+  // still has to match, so a mistaken number brings nothing.
+  if (local.isbn) {
+    for (const search of [() => googleBooks(`isbn:${local.isbn}`), () => openLibrary(local.isbn!, locale)]) {
+      const exact = pickCover(local.title, await quiet(search()));
+      if (exact) return exact;
+    }
+  }
   // Google answers differently when the language is demanded, when it is not and when only the title is asked.
   const asks: [string, string?][] = [[`${local.title} ${local.author}`, locale], [`${local.title} ${local.author}`], [local.title, locale]];
   for (const [q, restrict] of asks) {

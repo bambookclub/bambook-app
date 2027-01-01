@@ -67,9 +67,20 @@ const b = {
 } as const;
 export type BookKey = keyof typeof b;
 export const isBook = (key: string): key is BookKey => Object.hasOwn(b, key);
+// Edition numbers from publishers' and shops' pages, for books the catalogues miss by title.
+const numbers: Partial<Record<BookKey, Partial<Record<Locale, string>>>> = {
+  mockingbird: { uk: "9786177409525", ru: "9785171047214" },
+  outlander: { uk: "9786175484845", pl: "9788365928405" },
+  pride: { uk: "9786178383855" },
+  wind: { uk: "9786178286675", pl: "9788383610146", fr: "9782072902291" },
+  narnia: { uk: "9786171511804" },
+  rings: { uk: "9786176642107", de: "9783608988000", fr: "9782267013160" },
+  charlotte: { ru: "9785170676187", pl: "9788308061800", en: "9780063448155" },
+  potter: { de: "9783551559227", fr: "9782075187541" },
+};
 export const bestBook = (key: BookKey, locale: Locale) => {
   const [title, author] = b[key].split("|")[bookOrder.indexOf(locale)].split("/");
-  return { title, author };
+  return { title, author, isbn: numbers[key]?.[locale] };
 };
 
 export const lists: BookKey[][] = [

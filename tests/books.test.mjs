@@ -99,4 +99,13 @@ globalThis.fetch = async (url) => { delete globalThis.caches; const q = decodeUR
 delete globalThis.caches;
 assert.equal(await ownCover({ title: "Гордість і упередження", author: "Джейн Остін" }, { title: "Pride and Prejudice", author: "Jane Austen" }, "uk", ["Pride and Prejudice"]), "https://covers.openlibrary.org/b/id/8-M.jpg");
 
+// A known edition number finds the exact book even when the catalogue files it under another language,
+// and a wrong number must not bring another book's picture.
+const byNumber = (title) => { globalThis.fetch = async (url) => { delete globalThis.caches; const u = decodeURIComponent(String(url)); return new Response(JSON.stringify(u.includes("google") ? { items: u.includes("q=isbn:9786177409525") ? [g(title, "", "en", 11)] : [] } : { docs: [] })); }; delete globalThis.caches; };
+const bird = [{ title: "Убити пересмішника", author: "Гарпер Лі", isbn: "9786177409525" }, { title: "To Kill a Mockingbird", author: "Harper Lee" }, "uk"];
+byNumber("Убити пересмішника");
+assert.equal(await ownCover(...bird), "https://books.google.com/books/content?id=11");
+byNumber("Зовсім інша книжка");
+assert.equal(await ownCover(...bird), null);
+
 console.log("books: ok");
