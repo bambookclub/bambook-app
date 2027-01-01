@@ -16,7 +16,6 @@ const icons: Record<View, string> = {
   table: "M3 5h18v14H3zM3 10h18M3 14.5h18M13 5v14",
 };
 const orders = ["added", "year", "author", "genre", "rating", "title"] as const;
-const allTime: Record<string, string> = { uk: "За весь час", pl: "Od początku", en: "All time", ru: "За всё время", de: "Gesamt", fr: "Depuis le début" };
 const everyOne: Record<string, string> = { uk: "Усі", pl: "Wszystkie", en: "All", ru: "Все", de: "Alle", fr: "Tous" };
 
 type Bulk = { words: { many: string; cancel: string; all: string; chosen: string; year: string; genre: string; apply: string; month: string }; genres?: [string, string][]; save: (form: FormData) => Promise<void> };
@@ -48,13 +47,14 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
   }, [unread]);
   // Finished books can be counted for all time, this month or one year.
   const [period, setPeriod] = useState("");
-  const [now, setNow] = useState("");
-  useEffect(() => { const d = new Date(); setNow(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`); }, []);
+  useEffect(() => {
+    if (unread) return;
+    const pick = (e: Event) => { setPeriod((e as CustomEvent<string>).detail); setOnly(""); setPicked((old) => (old ? new Set() : null)); };
+    window.addEventListener("bb-period", pick);
+    return () => window.removeEventListener("bb-period", pick);
+  }, [unread]);
   const within = (b: Shelved, p: string) => !p || (p.length === 4 ? b.year === p : b.month === p);
-  const count = (p: string) => books.filter((b) => within(b, p)).length;
   const inPeriod = books.filter((b) => within(b, period));
-  const monthName = now ? new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${now}-01T00:00:00Z`)) : "";
-  const years = [...new Set([now.slice(0, 4), ...books.map((b) => b.year)].filter(Boolean))].sort().reverse();
   const by = (a: string, b: string) => a.localeCompare(b, locale);
   // Surname last in most names: group and sort authors by it.
   const surname = (name: string) => name.split(",")[0].trim().split(/\s+/).pop() ?? "";
@@ -89,15 +89,6 @@ export default function FinishedShelf({ books, locale, words, add, unread, bulk 
   return (
     <>
       {!picked && <p><Link className="button quiet wide" href={add.href}>+ {add.label}</Link></p>}
-      {!unread && now && (
-        <label className="order period">
-          <select aria-label={allTime[locale] ?? allTime.en} value={period} onChange={(e) => { narrow(""); setPeriod(e.target.value); }}>
-            <option value="">{allTime[locale] ?? allTime.en} · {books.length}</option>
-            <option value={now}>{monthName} · {count(now)}</option>
-            {years.map((y) => <option key={y} value={y}>{y} · {count(y)}</option>)}
-          </select>
-        </label>
-      )}
       <div className="shelf-bar">
         <label className="order">
           <select aria-label={words.sort} value={order} onChange={(e) => change(e.target.value as typeof order)}>

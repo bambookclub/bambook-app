@@ -118,6 +118,7 @@ export default async function Books({ params, searchParams }: Props) {
         <BookTabs
           remember="bb-shelf"
           start={start}
+          periods={{ tab: rows.findIndex((row) => row.status === "finished"), locale, name: t.statuses.finished, dates: books.filter((b) => b.status === "finished").map((b) => b.finished_on?.slice(0, 7) ?? "") }}
           labels={rows.map(({ status, list }) => `${t.statuses[status]} · ${list.length}`)}
           panels={rows.map(({ status, list }) => (
             <FinishedShelf key={status} bulk={{ words: bulkWords[locale], save: editMany, genres: books.some((b) => "genre" in b) ? genres.map((g): [string, string] => [g, genreName(locale, g)]) : undefined }} unread={status !== "finished"} locale={locale} words={sortWords[locale]} // From "want to read" or "finished" the book goes straight there, without asking again.

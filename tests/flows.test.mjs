@@ -294,7 +294,7 @@ try {
   await task("finished books can be counted for one year", async () => {
     await open("/ru/books");
     await page.getByRole("tab", { name: /Прочитано/ }).click();
-    const choice = page.getByRole("combobox", { name: "За всё время" });
+    const choice = page.getByRole("combobox", { name: "Прочитано" });
     await choice.selectOption("2026");
     const shown = Number((await choice.locator("option:checked").innerText()).split("·")[1]);
     equal(await page.locator('[role="tabpanel"]:not([hidden]) .bookcase a:not(.next-book)').count(), shown, "covers of 2026");
