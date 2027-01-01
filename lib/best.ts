@@ -95,6 +95,12 @@ export const lists: BookKey[][] = [
 ];
 export const ranked = lists.length - 1;
 
+// Covers the catalogues do not have, kept with the app in public/covers/<language>/.
+const own: Partial<Record<Locale, readonly BookKey[]>> = {
+  uk: ["mockingbird", "outlander", "wind", "narnia", "hitchhiker", "f451", "foundation", "brave", "gods", "tattoo", "blood", "proust", "night", "grapes", "meaulnes", "froth", "pippi", "lights", "agreements"],
+};
+export const coverFor = (key: BookKey, locale: Locale) => (own[locale]?.includes(key) ? `/covers/${locale}/${key}.webp` : `/cover/of?b=${key}&l=${locale}&v=6`);
+
 // For each language: the list's name and, under it, whose ranking it is, in the order of `lists`.
 export const listWords: Record<Locale, { pick: string; add: string; profile: string; settings: string; names: string[]; notes: string[] }> = {
   uk: { pick: "Список", add: "Натисніть на книгу, щоб додати її.", profile: "Мій профіль", settings: "Налаштування профілю", names: ["Топ-10 у світі", "Фантастика і фентезі", "Трилери й детективи", "Книги XX століття", "Дитячі", "Саморозвиток", "Наш вибір: саморозвиток"], notes: ["Голосування читачів PBS, США, 2018.", "Голосування читачів NPR, США, 2011.", "Голосування читачів NPR, США, 2011.", "Опитування читачів Le Monde і Fnac, Франція, 1999.", "Опитування експертів BBC Culture, 2023.", "Голосування читачів Goodreads, без маловідомих книг.", "Добірка BamBookClub."] },
