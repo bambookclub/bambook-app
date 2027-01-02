@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 
 const { outputFiles } = await build({ entryPoints: ["lib/books.ts"], bundle: true, format: "esm", write: false, platform: "node" });
-const { closest, fullTitle, ownCover, pickCover, withTyped } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { closest, describe, fullTitle, ownCover, pickCover, withTyped } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const found = (q, title, subtitle, author = "") => ({ title: fullTitle(q, title, subtitle), also: subtitle, author, cover: "" });
 const q = "Женщина. Учебник для мужчин";
@@ -107,5 +107,18 @@ byNumber("Убити пересмішника");
 assert.equal(await ownCover(...bird), "https://books.google.com/books/content?id=11");
 byNumber("Зовсім інша книжка");
 assert.equal(await ownCover(...bird), null);
+
+// A catalogue that is busy for a moment (503) is asked once more at once.
+let busy = 0;
+const flaky = (failures, status = 503) => { busy = 0; delete globalThis.caches; globalThis.fetch = async () => (++busy <= failures ? new Response("", { status }) : new Response(JSON.stringify({ items: [g(potter[0].title, "Дж. К. Роулинг", "ru", 9)] }))); };
+flaky(1);
+assert.equal(await ownCover(...potter, "ru"), "https://books.google.com/books/content?id=9");
+assert.equal(busy, 2);
+// Only once: a catalogue that stays down is not hammered, and a refusal (429) is not repeated.
+for (const [status, calls] of [[503, 2], [429, 1]]) {
+  flaky(99, status);
+  await assert.rejects(describe({ title: "Dune" }), new RegExp(String(status)));
+  assert.equal(busy, calls);
+}
 
 console.log("books: ok");

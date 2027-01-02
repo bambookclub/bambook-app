@@ -21,10 +21,13 @@ const request = async (url: string) => {
   const address = url.replace(/([?&])key=[^&]*/, "$1");
   const kept = await store?.match(address).catch(() => undefined);
   if (kept) return kept;
-  const res = await fetch(url, {
+  const ask = () => fetch(url, {
     headers: { "User-Agent": "BamBookClub (bambookclub.app@gmail.com)" },
     signal: AbortSignal.timeout(4500),
   });
+  let res = await ask();
+  // "Busy, try again" is usually over at once: one more try. A refusal or a silence is not repeated.
+  if (res.status === 502 || res.status === 503 || res.status === 504) res = await ask();
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
   if (!store) return res;
   const body = await res.text();
